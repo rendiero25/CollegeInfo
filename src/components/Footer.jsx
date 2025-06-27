@@ -1,0 +1,69 @@
+import {useLocation} from "react-router-dom";
+
+import LogoPear from "../assets/pear/PEAR_LOGO.png"
+
+const Footer = () => {
+
+    const location = useLocation();
+
+    const visibleFooter = ["/"];
+    const isVisibleFooter = visibleFooter.includes(location.pathname);
+
+    return(
+        <div className="container mx-auto">
+            {isVisibleFooter && (
+                <div className="flex flex-col justify-between items-center gap-4 py-7">
+                    <div className="w-full px-6 sm:px-12 flex flex-col lg:flex-row justify-between items-center gap-10">
+                        <div className="flex flex-col justify-between items-center lg:items-start gap-4 lg:max-w-xs">
+                            <img src={LogoPear} alt="logopear" className="w-25"/>
+
+                            <p className="text-black text-lg font-semibold text-center lg:text-start">Find the right college for you and create your list and get your dream college! </p>
+
+                            <div className="flex flex-col justify-between items-center lg:items-start gap-2 w-full">
+                                <h3 className="text-black text-md font-reguler">Subscribe to Newsletter</h3>
+                                <div className="flex flex-col lg:flex-row gap-2 w-full">
+                                    <input
+                                        type="email"
+                                        placeholder="Enter your email"
+                                        className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    />
+
+                                    <button className="px-6 py-2 bg-primary text-black font-medium rounded-md cursor-pointer hover:bg-secondary hover:text-white transition-colors duration-500">
+                                        Subscribe
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="w-full">
+                            <ul className="flex flex-col lg:flex-row w-full justify-center items-center gap-10 font-bold text-black text-xl">
+                                <li>Home</li>
+                                <li>Explore College</li>
+                                <li>About</li>
+                                <li>Contact</li>
+                            </ul>
+                        </div>
+
+                        <div className="flex flex-col justify-between items-center lg:items-end gap-2">
+                            <h3 className="text-black font-reguler text-xl text-center lg:text-end">hello@pear.co.id</h3>
+                            <h3 className="text-black font-reguler text-xl text-center lg:text-end">+62 812 1234 5678</h3>
+                            <p className="text-black font-reguler text-xl text-center lg:text-end">3891 Ranchview Dr. Richardson, Jakarta Indonesia 12334</p>
+                        </div>
+                    </div>
+
+                    <div className="px-6 sm:px-12 w-full">
+                        <div className="w-full border-t-1 border-black px-6 sm:px-12" />
+                    </div>
+
+                    <p className="text-black font-reguler text-lg text-center">Copyright &copy; 2025 Pear. All rights reserved. Developed by
+                        <span>
+                    <a href="https://www.rendiero.dev" className="font-bold"> Rendiero</a>
+                </span>
+                    </p>
+                </div>
+            )}
+        </div>
+    )
+}
+
+export default Footer;

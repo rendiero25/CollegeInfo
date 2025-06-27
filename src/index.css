@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
 @theme {
+    --color-primary: #94BBD3;
+    --color-secondary: #171253;
+    --color-black: #1E1E1E;
+    --color-gray: #878787;
 
+    --font-primary: "Outfit", sans-serif;
+
+
+    /*--breakpoint-3xl: 120rem; !* 1920 x 1080 *!*/
+    /*--breakpoint-4xl: 160rem; !* 2560 x 1440 *!*/
+    /*--breakpoint-5xl: 240rem; !* 3840 x 2160 *!*/
+
+    /*--container-3xl: 120rem;*/
+    /*--container-4xl: 160rem;*/
+    /*--container-5xl: 240rem;*/
 }

@@ -1,0 +1,137 @@
+import { useState } from "react";
+import {useNavigation} from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
+
+import LogoPear from "../assets/pear/PEAR_LOGO.png"
+import { CgMenuGridO } from "react-icons/cg";
+import { IoCloseSharp } from "react-icons/io5";
+import { FaUserGraduate } from "react-icons/fa6";
+import { RxDividerVertical } from "react-icons/rx";
+import {useNavigate} from "react-router-dom";
+import { BiLogOut } from "react-icons/bi";
+
+const Header = () => {
+
+    const [isOpen, setIsOpen] = useState(false);
+    const toggleMenu = () => {setIsOpen(true)}
+    const closeMenu = () => {setIsOpen(false)}
+
+    const navigate = useNavigate();
+    const { currentUser, logout } = useAuth();
+
+    const handleSignOut = async () => {
+        try {
+            await logout();
+            navigate("/");
+            closeMenu(); // Close mobile menu if open
+        } catch (error) {
+            console.error("Error signing out:", error);
+        }
+    };
+
+    const handleAuthClick = () => {
+        if (currentUser) {
+            navigate("/dashboard-user");
+        } else {
+            navigate("/signin");
+        }
+        closeMenu(); // Close mobile menu if open
+    };
+
+    const handleSignUpClick = () => {
+        if (currentUser) {
+            handleSignOut();
+        } else {
+            navigate("/signup");
+        }
+        closeMenu(); // Close mobile menu if open
+    };
+
+    const getDisplayEmail = (email) => {
+        if (!email) return "";
+        if (email.length <= 20) return email;
+        return email.substring(0, 17) + "...";
+    };
+
+    return(
+        <div className="container mx-auto">
+            <div className="px-6 sm:px-12 py-7 justify-between items-center">
+                <div className="flex flex-row justify-between items-center">
+                    <img src={LogoPear} alt="logopear" className="w-25 cursor-pointer" onClick={() => navigate("/")}/>
+
+                    <div className="hidden lg:flex">
+                        <ul className="flex flex-row w-full justify-between items-center gap-12 font-medium text-black text-lg">
+                            <li onClick={() => navigate("/")} className="cursor-pointer">Home</li>
+                            <li onClick={() => navigate("/explore-college")} className="cursor-pointer">Explore College</li>
+                            <li onClick={() => navigate("/about")} className="cursor-pointer">About</li>
+                            <li onClick={() => navigate("/contact")} className="cursor-pointer">Contact</li>
+                        </ul>
+                    </div>
+
+                    <div onClick={toggleMenu} className="lg:hidden">
+                        <CgMenuGridO className="size-8" />
+                    </div>
+
+                    <div className="hidden lg:flex flex-row justify-between items-center w-full lg:w-auto">
+                        <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 cursor-pointer hover:text-blue-600 transition-colors">
+                            <FaUserGraduate className="size-5 text-black"/>
+                            <h3 className="text-black text-lg font-medium">
+                                {currentUser ? getDisplayEmail(currentUser.email) : "Sign In"}
+                            </h3>
+                        </div>
+
+                        <RxDividerVertical className="size-[2rem] text-black" />
+
+                        <div onClick={handleSignUpClick} className="flex flex-row justify-between items-center gap-2 cursor-pointer hover:text-blue-600 transition-colors">
+                            {currentUser && <BiLogOut className="size-5 text-black"/>}
+                            <span className="text-black text-lg font-medium">
+                                {currentUser ? "Sign Out" : "Sign Up"}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {isOpen && (
+                <div className="lg:hidden z-20 fixed inset-0 bg-gradient-to-br from-secondary to-primary w-screen min-h-screen flex flex-col justify-between items-start px-6 pt-7 pb-16 sm:px-12">
+                    <div className="flex flex-row justify-between items-center w-full">
+                        <img src={LogoPear} alt="logopear" className="w-25"/>
+
+                        <IoCloseSharp onClick={closeMenu} className="size-8 text-white" />
+                    </div>
+
+                    <div className="flex flex-col gap-8">
+                        <div className="text-white font-bold text-lg">Menu</div>
+
+                        <ul className="flex flex-col justify-between items-start text-white font-light text-5xl gap-8">
+                            <li onClick={() => navigate("/")}>Home</li>
+                            <li>Explore College</li>
+                            <li>About</li>
+                            <li>Contact</li>
+                        </ul>
+                    </div>
+
+                    <div className="flex flex-col justify-between items-start gap-6 w-full">
+                        <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 cursor-pointer hover:text-gray-200 transition-colors">
+                            <FaUserGraduate className="size-5 text-white"/>
+                            <h3 className="text-white text-xl font-regular">
+                                {currentUser ? getDisplayEmail(currentUser.email) : "Sign In"}
+                            </h3>
+                        </div>
+
+                        <div className="border-1 border-white w-5"></div>
+
+                        <div onClick={handleSignUpClick} className="flex flex-row justify-between items-center gap-2 cursor-pointer hover:text-gray-200 transition-colors">
+                            {currentUser && <BiLogOut className="size-5 text-white"/>}
+                            <span className="text-white text-xl font-regular">
+                                {currentUser ? "Sign Out" : "Sign Up"}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+}
+
+export default Header;
