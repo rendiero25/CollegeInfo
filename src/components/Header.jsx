@@ -55,14 +55,14 @@ const Header = () => {
 
     return(
         <div className="container mx-auto">
-            <div className="px-6 sm:px-12 py-7 justify-between items-center">
+            <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 py-7 justify-between items-center">
                 <div className="flex flex-row justify-between items-center">
                     <img src={LogoPear} alt="logopear" className="w-25 cursor-pointer" onClick={() => navigate("/")}/>
 
                     <div className="hidden lg:flex">
                         <ul className="flex flex-row w-full justify-between items-center gap-12 font-medium text-black text-lg">
                             <li onClick={() => navigate("/")} className="cursor-pointer">Home</li>
-                            <li onClick={() => navigate("/explore-college")} className="cursor-pointer">Explore College</li>
+                            <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">Explore College</li>
                             <li onClick={() => navigate("/about")} className="cursor-pointer">About</li>
                             <li onClick={() => navigate("/contact")} className="cursor-pointer">Contact</li>
                         </ul>

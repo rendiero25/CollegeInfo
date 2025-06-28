@@ -12,8 +12,8 @@ const Footer = () => {
     return(
         <div className="container mx-auto">
             {isVisibleFooter && (
-                <div className="flex flex-col justify-between items-center gap-4 py-7">
-                    <div className="w-full px-6 sm:px-12 flex flex-col lg:flex-row justify-between items-center gap-10">
+                <div className="flex flex-col justify-between items-center gap-4 pb-6">
+                    <div className="w-full px-6 sm:px-12 lg:px-20 3xl:px-0 2xl:py-4 flex flex-col lg:flex-row justify-between items-center gap-10">
                         <div className="flex flex-col justify-between items-center lg:items-start gap-4 lg:max-w-xs">
                             <img src={LogoPear} alt="logopear" className="w-25"/>
 
@@ -51,7 +51,7 @@ const Footer = () => {
                         </div>
                     </div>
 
-                    <div className="px-6 sm:px-12 w-full">
+                    <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 w-full">
                         <div className="w-full border-t-1 border-black px-6 sm:px-12" />
                     </div>
 

@@ -3,8 +3,10 @@
 @theme {
     --color-primary: #94BBD3;
     --color-secondary: #171253;
+    --color-tertiary: #F4F2AE;
     --color-black: #1E1E1E;
     --color-gray: #878787;
+    --color-gray2nd: #D9D9D9;
 
     --font-primary: "Outfit", sans-serif;
 
