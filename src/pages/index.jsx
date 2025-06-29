@@ -9,7 +9,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
 import Banner from "../components/Banner.jsx"
-import Secondbanner from "../components/Secondbanner.jsx"
+import SecondBanner from "../components/SecondBanner.jsx"
 import BannerCTA from "../components/BannerCTA.jsx";
 
 import BannerBg from "../assets/images/contents/bannerindex1.png"
@@ -165,13 +165,13 @@ const Index = () => {
                                                             <SwiperSlide key={university.id}>
                                                                 <div className="flex justify-between items-start lg:items-center h-auto lg:h-[19.563rem] w-auto bg-white rounded-2xl border-1 border-gray2nd">
                                                                     <div className="flex flex-col lg:flex-row justify-between items-center rounded-2xl">
-                                                                        <div className="w-full lg:w-7/10 py-4 px-4 lg:px-8 flex flex-col justify-between items-start gap-4 rounded-l-2xl">
+                                                                        <div className="w-full lg:w-7/10 py-2 2xl:py-4 px-4 2xl:px-8 flex flex-col justify-between items-start gap-4 rounded-l-2xl">
                                                                             <div className="flex flex-col justify-between items-start gap-1">
-                                                                                <h3 className="font-bold text-2xl text-black">
+                                                                                <h3 className="font-bold text-xl 2xl:text-2xl text-black">
                                                                                     {university.name || 'University Name'}
                                                                                 </h3>
 
-                                                                                <h3 className="font-normal text-lg text-black">
+                                                                                <h3 className="font-normal text-md 2xl:text-lg text-black">
                                                                                     {university.country || 'University Location'}
                                                                                 </h3>
 
@@ -185,8 +185,8 @@ const Index = () => {
                                                                             <div className="flex flex-col justify-between items-start gap-2">
                                                                                 <div className="flex flex-row justify-between items-center gap-2">
                                                                                     <BiCrown className="w-5 text-secondary" />
-                                                                                    <h4 className="text-sm font-bold text-black">Ranking</h4>
-                                                                                    <h4 className="text-sm font-normal text-black">
+                                                                                    <h4 className="text-xs 2xl:text-sm font-bold text-black">Ranking</h4>
+                                                                                    <h4 className="text-xs 2xl:text-sm font-normal text-black">
                                                                                         {university.ranking || 'University ranking'}<
                                                                                     /h4>
                                                                                 </div>
@@ -194,8 +194,8 @@ const Index = () => {
                                                                                 <div className="flex flex-row justify-between items-start lg:items-center gap-2">
                                                                                     <BiBook className="w-5 text-secondary" />
                                                                                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center lg:gap-2">
-                                                                                        <h4 className="text-sm font-bold text-black">Majors</h4>
-                                                                                        <h4 className="text-sm font-normal text-black">
+                                                                                        <h4 className="text-xs 2xl:text-sm font-bold text-black">Majors</h4>
+                                                                                        <h4 className="text-xs 2xl:text-sm font-normal text-black">
                                                                                             {formatMajors(university.majors || 'University majors')}
                                                                                         </h4>
                                                                                     </div>
@@ -205,8 +205,8 @@ const Index = () => {
                                                                                 <div className="flex flex-row justify-between items-start lg:items-center gap-2">
                                                                                     <BiAbacus className="w-5 text-secondary" />
                                                                                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center lg:gap-2">
-                                                                                        <h4 className="text-sm font-bold text-black">Requirement Scores</h4>
-                                                                                        <h4 className="text-sm text-black font-normal">
+                                                                                        <h4 className="text-xs 2xl:text-sm font-bold text-black">Requirement Scores</h4>
+                                                                                        <h4 className="text-xs 2xl:text-sm text-black font-normal">
                                                                                             {formatRequirementScores(university.requirementScores)}
                                                                                         </h4>
                                                                                     </div>
@@ -216,8 +216,8 @@ const Index = () => {
                                                                                 <div className="flex flex-row justify-between items-start lg:items-center gap-2">
                                                                                     <BiCertification className="w-5 text-secondary" />
                                                                                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center lg:gap-2">
-                                                                                        <h4 className="text-sm font-bold text-black">Programs</h4>
-                                                                                        <h4 className="text-sm text-black font-normal">
+                                                                                        <h4 className="text-xs 2xl:text-sm font-bold text-black">Programs</h4>
+                                                                                        <h4 className="text-xs 2xl:text-sm text-black font-normal">
                                                                                             {formatPrograms(university.programs || 'Universities programs')}
                                                                                         </h4>
                                                                                     </div>
@@ -278,7 +278,7 @@ const Index = () => {
                     </div>
                 </div>
 
-                <Secondbanner
+                <SecondBanner
                     fontColor="text-black"
                     secondBannerColor="bg-[#F0EEE9]"
                     title="Why Choose Us?"
@@ -303,7 +303,7 @@ const Index = () => {
                     icon4alt="Parents Icon"
                     icon4title="For Students & Parents"
                     icon4paragraf="Register and explore together"
-                ></Secondbanner>
+                ></SecondBanner>
 
                 <div className="container mx-auto">
                     <div className="px-6 sm:px-12 lg:px-20 3xl:px-0">
@@ -350,13 +350,13 @@ const Index = () => {
                                                             <SwiperSlide key={university.id}>
                                                                 <div className="flex justify-between items-start lg:items-center h-auto lg:h-[19.563rem] w-auto bg-white rounded-2xl border-1 border-gray2nd">
                                                                     <div className="flex flex-col lg:flex-row justify-between items-center rounded-2xl">
-                                                                        <div className="w-full lg:w-7/10 py-4 px-4 lg:px-8 flex flex-col justify-between items-start gap-4 rounded-l-2xl">
+                                                                        <div className="w-full lg:w-7/10 py-2 2xl:py-4 px-4 2xl:px-8 flex flex-col justify-between items-start gap-4 rounded-l-2xl">
                                                                             <div className="flex flex-col justify-between items-start gap-1">
-                                                                                <h3 className="font-bold text-2xl text-black">
+                                                                                <h3 className="font-bold text-xl 2xl:text-2xl text-black">
                                                                                     {university.name || 'University Name'}
                                                                                 </h3>
 
-                                                                                <h3 className="font-normal text-lg text-black">
+                                                                                <h3 className="font-normal text-md 2xl:text-lg text-black">
                                                                                     {university.country || 'University Location'}
                                                                                 </h3>
 
@@ -370,8 +370,8 @@ const Index = () => {
                                                                             <div className="flex flex-col justify-between items-start gap-2">
                                                                                 <div className="flex flex-row justify-between items-center gap-2">
                                                                                     <BiCrown className="w-5 text-secondary" />
-                                                                                    <h4 className="text-sm font-bold text-black">Ranking</h4>
-                                                                                    <h4 className="text-sm font-normal text-black">
+                                                                                    <h4 className="text-xs 2xl:text-sm font-bold text-black">Ranking</h4>
+                                                                                    <h4 className="text-xs 2xl:text-sm font-normal text-black">
                                                                                         {university.ranking || 'University ranking'}<
                                                                                     /h4>
                                                                                 </div>
@@ -379,8 +379,8 @@ const Index = () => {
                                                                                 <div className="flex flex-row justify-between items-start lg:items-center gap-2">
                                                                                     <BiBook className="w-5 text-secondary" />
                                                                                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center lg:gap-2">
-                                                                                        <h4 className="text-sm font-bold text-black">Majors</h4>
-                                                                                        <h4 className="text-sm font-normal text-black">
+                                                                                        <h4 className="text-xs 2xl:text-sm font-bold text-black">Majors</h4>
+                                                                                        <h4 className="text-xs 2xl:text-sm font-normal text-black">
                                                                                             {formatMajors(university.majors || 'University majors')}
                                                                                         </h4>
                                                                                     </div>
@@ -390,8 +390,8 @@ const Index = () => {
                                                                                 <div className="flex flex-row justify-between items-start lg:items-center gap-2">
                                                                                     <BiAbacus className="w-5 text-secondary" />
                                                                                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center lg:gap-2">
-                                                                                        <h4 className="text-sm font-bold text-black">Requirement Scores</h4>
-                                                                                        <h4 className="text-sm text-black font-normal">
+                                                                                        <h4 className="text-xs 2xl:text-sm font-bold text-black">Requirement Scores</h4>
+                                                                                        <h4 className="text-xs 2xl:text-sm text-black font-normal">
                                                                                             {formatRequirementScores(university.requirementScores)}
                                                                                         </h4>
                                                                                     </div>
@@ -401,8 +401,8 @@ const Index = () => {
                                                                                 <div className="flex flex-row justify-between items-start lg:items-center gap-2">
                                                                                     <BiCertification className="w-5 text-secondary" />
                                                                                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center lg:gap-2">
-                                                                                        <h4 className="text-sm font-bold text-black">Programs</h4>
-                                                                                        <h4 className="text-sm text-black font-normal">
+                                                                                        <h4 className="text-xs 2xl:text-sm font-bold text-black">Programs</h4>
+                                                                                        <h4 className="text-xs 2xl:text-sm text-black font-normal">
                                                                                             {formatPrograms(university.programs || 'Universities programs')}
                                                                                         </h4>
                                                                                     </div>
@@ -463,7 +463,7 @@ const Index = () => {
                     </div>
                 </div>
 
-                <Secondbanner
+                <SecondBanner
                     fontColor="text-white"
                     secondBannerColor="bg-secondary"
                     title="How It Works?"
@@ -483,7 +483,7 @@ const Index = () => {
                     icon3alt="Bookmark Icon"
                     icon3title="Bookmark & Apply"
                     icon3paragraf="Save and track your dream college"
-                ></Secondbanner>
+                ></SecondBanner>
 
                 <BannerCTA />
             </div>

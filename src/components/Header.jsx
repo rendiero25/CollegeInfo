@@ -1,5 +1,4 @@
 import { useState } from "react";
-import {useNavigation} from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 import LogoPear from "../assets/pear/PEAR_LOGO.png"
@@ -9,6 +8,7 @@ import { FaUserGraduate } from "react-icons/fa6";
 import { RxDividerVertical } from "react-icons/rx";
 import {useNavigate} from "react-router-dom";
 import { BiLogOut } from "react-icons/bi";
+import { FaUserShield } from "react-icons/fa";
 
 const Header = () => {
 
@@ -17,7 +17,7 @@ const Header = () => {
     const closeMenu = () => {setIsOpen(false)}
 
     const navigate = useNavigate();
-    const { currentUser, logout } = useAuth();
+    const { currentUser, userRole, logout } = useAuth();
 
     const handleSignOut = async () => {
         try {
@@ -31,7 +31,12 @@ const Header = () => {
 
     const handleAuthClick = () => {
         if (currentUser) {
-            navigate("/dashboard-user");
+            // Navigate based on user role
+            if (userRole === 'admin') {
+                navigate("/dashboard-admin");
+            } else {
+                navigate("/dashboard-user");
+            }
         } else {
             navigate("/signin");
         }
@@ -47,14 +52,20 @@ const Header = () => {
         closeMenu(); // Close mobile menu if open
     };
 
-    const getDisplayEmail = (email) => {
-        if (!email) return "";
-        if (email.length <= 20) return email;
-        return email.substring(0, 17) + "...";
+    const getDisplayName = () => {
+        if (!currentUser) return "Sign In";
+
+        if (userRole === 'admin') {
+            return "Admin";
+        } else {
+            const email = currentUser.email;
+            if (email.length <= 20) return email;
+            return email.substring(0, 17) + "...";
+        }
     };
 
     return(
-        <div className="container mx-auto">
+        <div className="container mx-auto relative z-50">
             <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 py-7 justify-between items-center">
                 <div className="flex flex-row justify-between items-center">
                     <img src={LogoPear} alt="logopear" className="w-25 cursor-pointer" onClick={() => navigate("/")}/>
@@ -73,10 +84,14 @@ const Header = () => {
                     </div>
 
                     <div className="hidden lg:flex flex-row justify-between items-center w-full lg:w-auto">
-                        <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 cursor-pointer hover:text-blue-600 transition-colors">
-                            <FaUserGraduate className="size-5 text-black"/>
-                            <h3 className="text-black text-lg font-medium">
-                                {currentUser ? getDisplayEmail(currentUser.email) : "Sign In"}
+                        <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 hover:text-blue-600 transition-colors">
+                            {userRole === 'admin' ? (
+                                <FaUserShield className="size-5 text-black"/>
+                            ) : (
+                                <FaUserGraduate className="size-5 text-black"/>
+                            )}
+                            <h3 className="text-black text-lg font-medium cursor-pointer">
+                                {getDisplayName()}
                             </h3>
                         </div>
 
@@ -112,10 +127,14 @@ const Header = () => {
                     </div>
 
                     <div className="flex flex-col justify-between items-start gap-6 w-full">
-                        <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 cursor-pointer hover:text-gray-200 transition-colors">
-                            <FaUserGraduate className="size-5 text-white"/>
+                        <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 hover:text-gray-200 transition-colors">
+                            {userRole === 'admin' ? (
+                                <FaUserShield className="size-5 text-white"/>
+                            ) : (
+                                <FaUserGraduate className="size-5 text-white"/>
+                            )}
                             <h3 className="text-white text-xl font-regular">
-                                {currentUser ? getDisplayEmail(currentUser.email) : "Sign In"}
+                                {getDisplayName()}
                             </h3>
                         </div>
 

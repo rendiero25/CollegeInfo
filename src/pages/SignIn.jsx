@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import { auth } from "../firebase/config.js";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "../firebase/config.js";
+import { useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 
@@ -14,6 +16,64 @@ const SignIn = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const navigate = useNavigate();
+
+    // Function to check if user is admin
+    const checkUserRole = async (uid) => {
+        try {
+            console.log("Checking admin role for UID:", uid);
+
+            // Check if UID exists in admins collection
+            const adminDocRef = doc(db, "admins", uid);
+            const adminDoc = await getDoc(adminDocRef);
+
+            if (adminDoc.exists()) {
+                console.log("User is admin:", adminDoc.data());
+                return 'admin';
+            } else {
+                console.log("User is not admin, checking users collection...");
+
+                // Optional: Also check if user exists in users collection
+                const userDocRef = doc(db, "users", uid);
+                const userDoc = await getDoc(userDocRef);
+
+                if (userDoc.exists()) {
+                    console.log("User found in users collection:", userDoc.data());
+                    return 'user';
+                } else {
+                    console.log("User not found in users collection, treating as regular user");
+                    return 'user';
+                }
+            }
+        } catch (error) {
+            console.error("Error checking user role:", error);
+            // Default to user if there's an error
+            return 'user';
+        }
+    };
+
+    // Function to handle successful authentication
+    const handleAuthSuccess = async (user) => {
+        try {
+            console.log("Authentication successful for user:", user.uid);
+
+            // Check user role
+            const userRole = await checkUserRole(user.uid);
+            console.log("User role determined:", userRole);
+
+            // Redirect based on role
+            if (userRole === 'admin') {
+                console.log("Redirecting to admin dashboard");
+                navigate("/dashboard-admin");
+            } else {
+                console.log("Redirecting to user dashboard");
+                navigate("/dashboard-user");
+            }
+        } catch (error) {
+            console.error("Error handling auth success:", error);
+            setError("Failed to determine user role. Please try again.");
+        }
+    };
 
     const handleEmailSignIn = async (e) => {
         e.preventDefault();
@@ -22,11 +82,40 @@ const SignIn = () => {
 
         try {
             const userCredential = await signInWithEmailAndPassword(auth, email, password);
-            console.log("User signed in:", userCredential.user);
-            // Redirect atau handle success
+            console.log("Email sign in successful:", userCredential.user.uid);
+
+            await handleAuthSuccess(userCredential.user);
+
         } catch (error) {
-            setError(error.message);
-            console.error("Sign in error:", error);
+            console.error("Email sign in error:", error);
+
+            // Handle specific Firebase auth errors
+            let errorMessage = "Sign in failed. Please try again.";
+
+            switch (error.code) {
+                case 'auth/user-not-found':
+                    errorMessage = "No account found with this email address.";
+                    break;
+                case 'auth/wrong-password':
+                    errorMessage = "Incorrect password. Please try again.";
+                    break;
+                case 'auth/invalid-email':
+                    errorMessage = "Invalid email address format.";
+                    break;
+                case 'auth/too-many-requests':
+                    errorMessage = "Too many failed attempts. Please try again later.";
+                    break;
+                case 'auth/user-disabled':
+                    errorMessage = "This account has been disabled.";
+                    break;
+                case 'auth/invalid-credential':
+                    errorMessage = "Invalid email or password.";
+                    break;
+                default:
+                    errorMessage = error.message;
+            }
+
+            setError(errorMessage);
         } finally {
             setLoading(false);
         }
@@ -38,26 +127,33 @@ const SignIn = () => {
 
         try {
             const provider = new GoogleAuthProvider();
+            console.log("Attempting Google sign in...");
+
             const result = await signInWithPopup(auth, provider);
-            console.log("Google sign in successful:", result.user);
-            // Redirect atau handle success
+            console.log("Google sign in successful:", result.user.uid);
+
+            await handleAuthSuccess(result.user);
+
         } catch (error) {
             console.error("Google sign in error:", error);
 
-            // Jangan tampilkan error jika user menutup popup secara sengaja
+            // Don't show error if user intentionally closed the popup
             if (error.code === 'auth/popup-closed-by-user') {
                 console.log("User cancelled Google sign-in");
-                // Tidak menampilkan error message
+                // Don't show error message
+            } else if (error.code === 'auth/popup-blocked') {
+                setError("Popup was blocked. Please allow popups for this site and try again.");
+            } else if (error.code === 'auth/cancelled-popup-request') {
+                console.log("Popup request was cancelled");
+                // Don't show error message
             } else {
-                // Tampilkan error untuk kasus lain
-                setError(error.message);
+                // Show error for other cases
+                setError(`Google Sign-in Error: ${error.message}`);
             }
-
         } finally {
             setLoading(false);
         }
     };
-
 
     return(
         <div className="container mx-auto flex justify-center items-center h-[calc(100vh-140px)]">
@@ -86,6 +182,7 @@ const SignIn = () => {
                                     placeholder="Email"
                                     className="w-full px-4 py-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                     required
+                                    disabled={loading}
                                 />
                             </div>
 
@@ -100,11 +197,13 @@ const SignIn = () => {
                                         placeholder="Password"
                                         className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                         required
+                                        disabled={loading}
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
                                         className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                                        disabled={loading}
                                     >
                                         {showPassword ? <FaEyeSlash /> : <FaEye />}
                                     </button>
@@ -121,6 +220,7 @@ const SignIn = () => {
                                     checked={keepSignedIn}
                                     onChange={(e) => setKeepSignedIn(e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                    disabled={loading}
                                 />
                                 <span className="font-normal text-sm text-gray">Keep me signed in</span>
                             </label>
@@ -141,7 +241,14 @@ const SignIn = () => {
                             disabled={loading}
                             className="cursor-pointer w-full py-3 bg-primary border border-b-5 border-[#80ABC6] shadow-sm text-white font-medium rounded-xl hover:bg-secondary hover:border-secondary focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-500 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {loading ? "Signing In..." : "Sign In"}
+                            {loading ? (
+                                <div className="flex items-center justify-center gap-2">
+                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    Signing In...
+                                </div>
+                            ) : (
+                                "Sign In"
+                            )}
                         </button>
                     </form>
 
@@ -159,7 +266,9 @@ const SignIn = () => {
                         className="cursor-pointer w-fit py-3 px-4 border border-b-3 border-[#F0EEE9] shadow-sm rounded-2xl flex items-center justify-center gap-3 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <FcGoogle className="size-6" />
-                        <span className="text-gray font-medium text-md">Sign in with Google</span>
+                        <span className="text-gray font-medium text-md">
+                            {loading ? "Signing in..." : "Sign in with Google"}
+                        </span>
                     </button>
 
                     <h3 className="mt-6 font-normal text-md text-gray">Don’t have an account yet? <span><a href="/signup" className="font-semibold text-black">Sign Up</a></span></h3>

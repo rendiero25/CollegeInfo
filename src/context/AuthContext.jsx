@@ -1,46 +1,78 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { auth, db } from '../firebase/config';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { auth } from '../firebase/config.js';
+import { doc, getDoc } from 'firebase/firestore';
 
+// Create the context first
 const AuthContext = createContext();
 
 export const useAuth = () => {
     return useContext(AuthContext);
 };
 
-export const AuthProvider = ({ children }) => {
-
+const AuthProvider = ({ children }) => {
     const [currentUser, setCurrentUser] = useState(null);
+    const [userRole, setUserRole] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    const logout = async () => {
-        try {
-            await signOut(auth);
-            console.log("User signed out successfully");
-        } catch (error) {
-            console.error("Error signing out:", error);
-        }
-    };
-
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            setCurrentUser(user);
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                setCurrentUser(user);
+
+                // Get user role from Firestore
+                try {
+                    // First check if user is admin
+                    const adminDoc = await getDoc(doc(db, 'admins', user.uid));
+                    if (adminDoc.exists()) {
+                        setUserRole('admin');
+                    } else {
+                        // Check users collection or default to user
+                        const userDoc = await getDoc(doc(db, 'users', user.uid));
+                        if (userDoc.exists()) {
+                            const userData = userDoc.data();
+                            setUserRole(userData.role || 'user');
+                        } else {
+                            setUserRole('user'); // Default role
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error fetching user role:', error);
+                    setUserRole('user'); // Default role on error
+                }
+            } else {
+                setCurrentUser(null);
+                setUserRole(null);
+            }
             setLoading(false);
         });
 
         return unsubscribe;
     }, []);
 
+    const logout = async () => {
+        try {
+            await signOut(auth);
+            setCurrentUser(null);
+            setUserRole(null);
+        } catch (error) {
+            console.error('Error signing out:', error);
+            throw error;
+        }
+    };
+
     const value = {
         currentUser,
-        logout
+        userRole,
+        loading,
+        logout,
     };
 
     return (
         <AuthContext.Provider value={value}>
-            {!loading && children}
+            {children}
         </AuthContext.Provider>
-    )
-}
+    );
+};
 
 export default AuthProvider;
