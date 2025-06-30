@@ -168,21 +168,40 @@ const ManageUniversities = () => {
     };
 
     const handleDeleteUniversity = async (universityId) => {
+        console.log('Delete clicked for:', universityId);
+        console.log('Current deleteConfirm state:', deleteConfirm);
+
+        // Jika belum dikonfirmasi atau ID berbeda, set konfirmasi
         if (!deleteConfirm || deleteConfirm !== universityId) {
+            console.log('Setting delete confirmation for:', universityId);
             setDeleteConfirm(universityId);
-            setTimeout(() => setDeleteConfirm(null), 5000);
+            // Auto reset konfirmasi setelah 5 detik
+            setTimeout(() => {
+                console.log('Auto resetting delete confirmation');
+                setDeleteConfirm(null);
+            }, 5000);
             return;
         }
 
+        // Jika sudah dikonfirmasi, lakukan delete
+        console.log('Proceeding with delete for:', universityId);
         setError('');
 
         try {
+            console.log('Deleting university document...');
             await deleteDoc(doc(db, 'universities', universityId));
+            console.log('University deleted successfully');
+
+            console.log('Reloading universities...');
             await loadUniversities();
+            console.log('Universities reloaded');
+
             setDeleteConfirm(null);
+            console.log('Delete process completed');
         } catch (err) {
             console.error('Error deleting university:', err);
             setError('Failed to delete university. Please try again.');
+            setDeleteConfirm(null); // Reset confirmation on error
         }
     };
 
@@ -404,14 +423,17 @@ const ManageUniversities = () => {
                                         </button>
                                         <button
                                             onClick={() => handleDeleteUniversity(university.id)}
-                                            className={`p-1 rounded ${
+                                            className={`p-2 rounded transition-colors ${
                                                 deleteConfirm === university.id
-                                                    ? 'text-red-800 bg-red-100'
-                                                    : 'text-red-600 hover:text-red-900'
+                                                    ? 'text-white bg-red-600 hover:bg-red-700'
+                                                    : 'text-red-600 hover:text-red-900 hover:bg-red-50'
                                             }`}
-                                            title={deleteConfirm === university.id ? 'Click again to confirm' : 'Delete'}
+                                            title={deleteConfirm === university.id ? 'Click again to confirm deletion' : 'Delete university'}
                                         >
                                             <FaTrash />
+                                            {deleteConfirm === university.id && (
+                                                <span className="ml-1 text-xs">Confirm?</span>
+                                            )}
                                         </button>
                                     </div>
                                 </td>

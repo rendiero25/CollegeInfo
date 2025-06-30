@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { FaTimes, FaImage } from 'react-icons/fa';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
@@ -11,7 +10,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         majors: [],
         programs: [],
         ranking: '',
-        requirements: '',
+        requirements: [], // Ubah dari string menjadi array
         tuitionFee: '',
         scholarships: [],
         description: '',
@@ -28,6 +27,10 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const [availableScholarships, setAvailableScholarships] = useState([]);
     const [availableRequirements, setAvailableRequirements] = useState([]);
     const [loadingMetadata, setLoadingMetadata] = useState(true);
+
+    // State untuk requirement yang sedang dipilih
+    const [currentRequirement, setCurrentRequirement] = useState('');
+    const [requirementValue, setRequirementValue] = useState('');
 
     useEffect(() => {
         if (isOpen) {
@@ -127,12 +130,16 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majors: university.majors || [],
                 programs: university.programs || [],
                 ranking: university.ranking || '',
-                requirements: university.requirements || '',
+                requirements: Array.isArray(university.requirements) ? university.requirements :
+                    (university.requirements ? [university.requirements] : []), // Handle backward compatibility
                 tuitionFee: university.tuitionFee || '',
                 scholarships: university.scholarships || [],
                 description: university.description || '',
                 image: typeof university.image === 'string' ? university.image : (university.image?.url || '')
             });
+
+            setCurrentRequirement('');
+            setRequirementValue('');
         } else {
             setFormData({
                 name: '',
@@ -140,12 +147,14 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majors: [],
                 programs: [],
                 ranking: '',
-                requirements: '',
+                requirements: [],
                 tuitionFee: '',
                 scholarships: [],
                 description: '',
                 image: ''
             });
+            setCurrentRequirement('');
+            setRequirementValue('');
         }
         setErrors({});
     }, [university, isOpen]);
@@ -160,7 +169,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         if (!formData.ranking || formData.ranking < 1) newErrors.ranking = 'Valid ranking is required';
         if (!formData.tuitionFee || formData.tuitionFee < 0) newErrors.tuitionFee = 'Valid tuition fee is required';
         if (!formData.description.trim()) newErrors.description = 'Description is required';
-        if (!formData.requirements.trim()) newErrors.requirements = 'Admission requirements are required';
+        if (formData.requirements.length === 0) newErrors.requirements = 'At least one admission requirement is required';
 
         if (formData.image && formData.image.trim()) {
             try {
@@ -189,21 +198,42 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     };
 
     const handleDropdownSelect = (field, value) => {
-        if (field === 'requirements') {
-            // For requirements, store as string
+        // For other fields (majors, programs, scholarships), store as array
+        setFormData(prev => ({
+            ...prev,
+            [field]: prev[field].includes(value)
+                ? prev[field].filter(item => item !== value)
+                : [...prev[field], value]
+        }));
+    };
+
+    // Fungsi untuk menambahkan requirement
+    const addRequirement = () => {
+        if (currentRequirement && requirementValue.trim()) {
+            const newRequirement = `${currentRequirement}: ${requirementValue.trim()}`;
+
             setFormData(prev => ({
                 ...prev,
-                [field]: value
+                requirements: [...prev.requirements, newRequirement]
             }));
-        } else {
-            // For other fields (majors, programs, scholarships), store as array
-            setFormData(prev => ({
-                ...prev,
-                [field]: prev[field].includes(value)
-                    ? prev[field].filter(item => item !== value)
-                    : [...prev[field], value]
-            }));
+
+            // Reset inputs
+            setCurrentRequirement('');
+            setRequirementValue('');
         }
+    };
+
+    // Fungsi untuk menghapus requirement
+    const removeRequirement = (index) => {
+        setFormData(prev => ({
+            ...prev,
+            requirements: prev.requirements.filter((_, i) => i !== index)
+        }));
+    };
+
+    // Fungsi untuk mendapatkan requirement types yang sudah dipilih
+    const getUsedRequirementTypes = () => {
+        return formData.requirements.map(req => req.split(':')[0].trim());
     };
 
     const removeMajor = (index) => {
@@ -243,7 +273,15 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
         try {
             console.log('Starting to save university...', formData);
-            await onSave(formData);
+
+            // Convert requirements array back to string for backward compatibility if needed
+            const dataToSave = {
+                ...formData,
+                // Keep as array for new format, or convert to string if your backend expects string
+                requirements: formData.requirements // Keep as array
+            };
+
+            await onSave(dataToSave);
             clearTimeout(timeoutId);
             console.log('University saved successfully');
             onClose();
@@ -423,23 +461,109 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                             Admission Requirements *
                         </label>
-                        <select
-                            value={formData.requirements}
-                            onChange={(e) => handleDropdownSelect('requirements', e.target.value)}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
-                            <option value="">Select Admission Requirements</option>
-                            {availableRequirements.map((requirement, index) => (
-                                <option key={index} value={requirement}>
-                                    {requirement}
-                                </option>
-                            ))}
-                        </select>
-                        {formData.requirements && (
-                            <div className="mt-2 p-2 bg-gray-100 rounded-lg">
-                                <span className="text-sm text-gray-700">Selected: {formData.requirements}</span>
+
+                        <div className="space-y-4">
+                            {/* Form untuk menambah requirement baru */}
+                            <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
+                                <h4 className="text-sm font-medium text-gray-700 mb-3">Add New Requirement</h4>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                    {/* Dropdown untuk memilih requirement type */}
+                                    <select
+                                        value={currentRequirement}
+                                        onChange={(e) => setCurrentRequirement(e.target.value)}
+                                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    >
+                                        <option value="">Select Requirement Type</option>
+                                        {availableRequirements
+                                            .filter(req => !getUsedRequirementTypes().includes(req)) // Filter yang sudah dipilih
+                                            .map((requirement, index) => (
+                                                <option key={index} value={requirement}>
+                                                    {requirement}
+                                                </option>
+                                            ))
+                                        }
+                                    </select>
+
+                                    {/* Input untuk nilai requirement */}
+                                    <input
+                                        type="text"
+                                        placeholder="e.g., minimal 6.5, above 80, etc."
+                                        value={requirementValue}
+                                        onChange={(e) => setRequirementValue(e.target.value)}
+                                        disabled={!currentRequirement}
+                                        onKeyPress={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addRequirement();
+                                            }
+                                        }}
+                                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
+                                    />
+
+                                    {/* Tombol Add */}
+                                    <button
+                                        type="button"
+                                        onClick={addRequirement}
+                                        disabled={!currentRequirement || !requirementValue.trim()}
+                                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        Add Requirement
+                                    </button>
+                                </div>
+
+                                <p className="text-xs text-gray-500 mt-2">
+                                    Select a requirement type and enter its value, then click "Add Requirement"
+                                </p>
                             </div>
-                        )}
+
+                            {/* List requirements yang sudah ditambahkan */}
+                            {formData.requirements.length > 0 && (
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Added Requirements:
+                                    </label>
+                                    <div className="space-y-2">
+                                        {formData.requirements.map((requirement, index) => (
+                                            <div
+                                                key={index}
+                                                className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg"
+                                            >
+                                                <span className="text-sm font-medium text-green-800">
+                                                    {requirement}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeRequirement(index)}
+                                                    className="text-green-600 hover:text-green-800 ml-2"
+                                                    title="Remove requirement"
+                                                >
+                                                    <FaTimes className="text-sm" />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Summary display */}
+                                    <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                        <div className="text-sm font-medium text-blue-700 mb-1">
+                                            Requirements Summary:
+                                        </div>
+                                        <div className="text-sm text-blue-600">
+                                            {formData.requirements.join(', ')}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Pesan jika belum ada requirements */}
+                            {formData.requirements.length === 0 && (
+                                <div className="text-center py-4 text-gray-500 text-sm">
+                                    No admission requirements added yet. Please add at least one requirement.
+                                </div>
+                            )}
+                        </div>
+
                         {errors.requirements && (
                             <p className="text-sm text-red-600 mt-1">{errors.requirements}</p>
                         )}
