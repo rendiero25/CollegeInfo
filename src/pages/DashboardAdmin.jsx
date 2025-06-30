@@ -5,6 +5,7 @@ import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaRobot, FaDatabase } from 'react-icons/fa';
 import {FaUser} from "react-icons/fa6";
+import ManageUniversities from '../components/ManageUniversities';
 
 // Register Chart.js components
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
@@ -531,12 +532,7 @@ const DashboardAdmin = () => {
                     </div>
                 );
             case 'manage-universities':
-                return (
-                    <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-4">Manage Universities</h2>
-                        <p className="text-gray-600">University management content will be implemented here.</p>
-                    </div>
-                );
+                return <ManageUniversities />;
             case 'manage-scholarships':
                 return (
                     <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
