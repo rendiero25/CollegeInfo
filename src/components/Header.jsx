@@ -17,7 +17,7 @@ const Header = () => {
     const closeMenu = () => {setIsOpen(false)}
 
     const navigate = useNavigate();
-    const { currentUser, userRole, logout } = useAuth();
+    const { currentUser, userRole, logout, loading } = useAuth();
 
     const handleSignOut = async () => {
         try {
@@ -55,6 +55,11 @@ const Header = () => {
     const getDisplayName = () => {
         if (!currentUser) return "Sign In";
 
+        // Show loading state while role is being determined
+        if (loading || userRole === null) {
+            return "Loading...";
+        }
+
         if (userRole === 'admin') {
             return "Admin";
         } else {
@@ -74,6 +79,7 @@ const Header = () => {
                         <ul className="flex flex-row w-full justify-between items-center gap-12 font-medium text-black text-lg">
                             <li onClick={() => navigate("/")} className="cursor-pointer">Home</li>
                             <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">Explore College</li>
+                            <li onClick={() => navigate("/explore-scholarships")} className="cursor-pointer">Explore Scholarships</li>
                             <li onClick={() => navigate("/about")} className="cursor-pointer">About</li>
                             <li onClick={() => navigate("/contact")} className="cursor-pointer">Contact</li>
                         </ul>
@@ -120,9 +126,10 @@ const Header = () => {
 
                         <ul className="flex flex-col justify-between items-start text-white font-light text-5xl gap-8">
                             <li onClick={() => navigate("/")}>Home</li>
-                            <li>Explore College</li>
-                            <li>About</li>
-                            <li>Contact</li>
+                            <li onClick={() => navigate("/explore-collage")}>Explore College</li>
+                            <li onClick={() => navigate("/explore-scholarships")}>Explore Scholarships</li>
+                            <li onClick={() => navigate("/about")}>About</li>
+                            <li onClick={() => navigate("/contact")}>Contact</li>
                         </ul>
                     </div>
 

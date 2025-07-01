@@ -6,6 +6,9 @@ import { db } from '../firebase/config';
 import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaRobot, FaDatabase } from 'react-icons/fa';
 import {FaUser} from "react-icons/fa6";
 import ManageUniversities from '../components/ManageUniversities';
+import ManageScholarships from '../components/ManageScholarships';
+import ManageUsers from '../components/ManageUsers';
+import ManageMetadata from '../components/ManageMetadata';
 
 // Register Chart.js components
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
@@ -55,13 +58,7 @@ const DashboardAdmin = () => {
             icon: FaUsers,
             component: 'manage-users'
         },
-        {
-            id: 'admin-settings',
-            title: 'Admin Settings',
-            path: '/admin/settings',
-            icon: FaCog,
-            component: 'admin-settings'
-        },
+
         {
             id: 'recommendation-engine',
             title: 'Recommendation Engine',
@@ -533,27 +530,13 @@ const DashboardAdmin = () => {
                 );
             case 'manage-universities':
                 return <ManageUniversities />;
+
             case 'manage-scholarships':
-                return (
-                    <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-4">Manage Scholarships</h2>
-                        <p className="text-gray-600">Scholarship management content will be implemented here.</p>
-                    </div>
-                );
+                return <ManageScholarships />;
+
             case 'manage-users':
-                return (
-                    <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-4">Manage Users</h2>
-                        <p className="text-gray-600">User management content will be implemented here.</p>
-                    </div>
-                );
-            case 'admin-settings':
-                return (
-                    <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-4">Admin Settings</h2>
-                        <p className="text-gray-600">Admin settings content will be implemented here.</p>
-                    </div>
-                );
+                return <ManageUsers />;
+
             case 'recommendation-engine':
                 return (
                     <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
@@ -562,12 +545,8 @@ const DashboardAdmin = () => {
                     </div>
                 );
             case 'metadata-management':
-                return (
-                    <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-4">Metadata Management</h2>
-                        <p className="text-gray-600">Metadata management content will be implemented here.</p>
-                    </div>
-                );
+            return <ManageMetadata />
+
             default:
                 return null;
         }
