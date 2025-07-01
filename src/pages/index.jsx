@@ -54,7 +54,7 @@ const Index = () => {
     const formatMajors = (majors) => {
         if (!majors || !Array.isArray(majors)) return 'University majors';
 
-        const displayMajors = majors.slice(0, 3);
+        const displayMajors = majors.slice(0, 2);
         const formattedMajors = displayMajors.join(', ');
 
         return majors.length > 3 ? `${formattedMajors} , etc` : formattedMajors;
@@ -167,7 +167,7 @@ const Index = () => {
                                                                     <div className="flex flex-col lg:flex-row justify-between items-center rounded-2xl">
                                                                         <div className="w-full lg:w-7/10 py-2 2xl:py-4 px-4 2xl:px-8 flex flex-col justify-between items-start gap-4 rounded-l-2xl">
                                                                             <div className="flex flex-col justify-between items-start gap-1">
-                                                                                <h3 className="font-bold text-xl 2xl:text-2xl text-black">
+                                                                                <h3 className="font-bold text-xl text-black">
                                                                                     {university.name || 'University Name'}
                                                                                 </h3>
 
