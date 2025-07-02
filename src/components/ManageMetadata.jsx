@@ -22,7 +22,7 @@ import {
     addMetadataItem,
     removeMetadataItem,
     updateMetadataItem
-} from '../services/metadataService';
+} from '../services/MetadataService.js';
 
 const ManageMetadata = () => {
     const [metadataCollections, setMetadataCollections] = useState([]);
