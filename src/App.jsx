@@ -9,6 +9,7 @@ import SignIn from "./pages/SignIn.jsx"
 import SignUp from "./pages/SignUp.jsx"
 import DashboardUser from "./pages/DashboardUser.jsx"
 import DashboardAdmin from "./pages/DashboardAdmin.jsx"
+import ExploreColleges from "./pages/ExploreColleges.jsx"
 
 const App = () => {
     return(
@@ -39,7 +40,7 @@ const App = () => {
                         }
                     />
 
-                    <Route path="/explore-colleges" element={<div>Explore Colleges Page - Coming Soon</div>} />
+                    <Route path="/explore-colleges" element={<ExploreColleges />} />
                     <Route path="/about" element={<div>About Page - Coming Soon</div>} />
                     <Route path="/contact" element={<div>Contact Page - Coming Soon</div>} />
                 </Routes>
