@@ -126,7 +126,7 @@ const Header = () => {
 
                         <ul className="flex flex-col justify-between items-start text-white font-light text-5xl gap-8">
                             <li onClick={() => navigate("/")}>Home</li>
-                            <li onClick={() => navigate("/explore-collage")}>Explore Colleges</li>
+                            <li onClick={() => navigate("/explore-colleges")}>Explore Colleges</li>
                             <li onClick={() => navigate("/explore-scholarships")}>Explore Scholarships</li>
                             <li onClick={() => navigate("/about")}>About</li>
                             <li onClick={() => navigate("/contact")}>Contact</li>
