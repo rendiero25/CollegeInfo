@@ -45,8 +45,8 @@ const App = () => {
 
                     <Route path="/explore-colleges" element={<ExploreColleges />} />
                     <Route path="/explore-scholarships" element={<ExploreScholarships />} />
-                    <Route path="/about" element={<div>About Page - Coming Soon</div>} />
-                    <Route path="/contact" element={<div>Contact Page - Coming Soon</div>} />
+                    <Route path="/about" element={<About />} />
+                    <Route path="/contact" element={<Contact />} />
                 </Routes>
                 <Footer />
             </BrowserRouter>

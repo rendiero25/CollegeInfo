@@ -6,7 +6,7 @@ const Footer = () => {
 
     const location = useLocation();
 
-    const visibleFooter = ["/"];
+    const visibleFooter = ["/", "/explore-colleges", "/explore-scholarships", "/about", "/contact"];
     const isVisibleFooter = visibleFooter.includes(location.pathname);
 
     return(
@@ -37,10 +37,11 @@ const Footer = () => {
 
                         <div className="w-full">
                             <ul className="flex flex-col lg:flex-row w-full justify-center items-center gap-10 font-bold text-black text-xl">
-                                <li>Home</li>
-                                <li>Explore College</li>
-                                <li>About</li>
-                                <li>Contact</li>
+                                <li onClick={() => navigate("/")}>Home</li>
+                                <li onClick={() => navigate("/explore-colleges")}>Explore Colleges</li>
+                                <li onClick={() => navigate("/explore-scholarships")}>Explore Scholarships</li>
+                                <li onClick={() => navigate("/about")}>About</li>
+                                <li onClick={() => navigate("/contact")}>Contact</li>
                             </ul>
                         </div>
 

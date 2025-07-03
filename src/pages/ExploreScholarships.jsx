@@ -11,36 +11,31 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar } from 'react-icons/fi';
-import { motion, AnimatePresence } from 'framer-motion';
-import BannerBg from "../assets/images/contents/bannerexplorecolleges.png";
+import BannerBg from "../assets/images/contents/bannerexplorescholarships.png";
 import Banner from "../components/Banner.jsx";
 
 const ExploreScholarships = () => {
     // State management
-    const [scholarships, setScholarships] = useState([]);
+    const [allScholarships, setAllScholarships] = useState([]);
+    const [displayedScholarships, setDisplayedScholarships] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filters, setFilters] = useState({
         country: '',
-        type: '',
-        eligibility: ''
+        type: ''
     });
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [filterOptions, setFilterOptions] = useState({
         countries: [],
-        types: [],
-        eligibilities: []
+        types: []
     });
     const [dropdownOpen, setDropdownOpen] = useState({
         country: false,
-        type: false,
-        eligibility: false
+        type: false
     });
 
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
-    const [totalScholarships, setTotalScholarships] = useState(0);
-    const [lastDoc, setLastDoc] = useState(null);
     const [hasMore, setHasMore] = useState(true);
     const scholarshipsPerPage = 15;
 
@@ -48,148 +43,108 @@ const ExploreScholarships = () => {
     const dropdownRefs = useRef({});
     const dropdownOpenRef = useRef({
         country: false,
-        type: false,
-        eligibility: false
+        type: false
     });
 
-    // Fetch filter options (only once)
-    const fetchFilterOptions = async () => {
+    // Skeleton loader component
+    const SkeletonCard = () => (
+        <div className="bg-white rounded-2xl border border-gray2nd overflow-hidden p-6 animate-pulse">
+            <div className="flex items-start justify-between mb-4">
+                <div className="flex-1">
+                    <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
+                    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                </div>
+                <div className="ml-4 w-20 h-8 bg-gray-200 rounded-full"></div>
+            </div>
+            <div className="flex items-center gap-2 mb-3">
+                <div className="w-4 h-4 bg-gray-200 rounded"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+            </div>
+            <div className="space-y-2 mb-4">
+                <div className="h-4 bg-gray-200 rounded w-full"></div>
+                <div className="h-4 bg-gray-200 rounded w-5/6"></div>
+                <div className="h-4 bg-gray-200 rounded w-4/6"></div>
+            </div>
+            <div className="flex gap-2 mb-4">
+                <div className="h-6 bg-gray-200 rounded-full w-16"></div>
+                <div className="h-6 bg-gray-200 rounded-full w-20"></div>
+                <div className="h-6 bg-gray-200 rounded-full w-14"></div>
+            </div>
+            <div className="h-12 bg-gray-200 rounded-lg"></div>
+        </div>
+    );
+
+    // Fetch all scholarships and filter options
+    const fetchAllScholarships = async () => {
         try {
-            const q = query(collection(db, 'scholarships'));
+            setLoading(true);
+            const q = query(collection(db, 'scholarships'), orderBy('name'));
             const querySnapshot = await getDocs(q);
 
             const countries = new Set();
             const types = new Set();
-            const eligibilities = new Set();
 
-            querySnapshot.docs.forEach(doc => {
-                const data = doc.data();
+            const scholarshipsData = querySnapshot.docs.map(doc => {
+                const data = { id: doc.id, ...doc.data() };
 
+                // Build filter options
                 if (data.country) countries.add(data.country);
                 if (data.type) types.add(data.type);
-                if (data.eligibility && Array.isArray(data.eligibility)) {
-                    data.eligibility.forEach(item => eligibilities.add(item));
-                }
+
+                return data;
             });
 
+            setAllScholarships(scholarshipsData);
+            setDisplayedScholarships(scholarshipsData);
             setFilterOptions({
                 countries: Array.from(countries).sort(),
-                types: Array.from(types).sort(),
-                eligibilities: Array.from(eligibilities).sort()
+                types: Array.from(types).sort()
             });
-
-            // Set total for pagination calculation
-            setTotalScholarships(querySnapshot.size);
-        } catch (error) {
-            console.error('Error fetching filter options:', error);
-        }
-    };
-
-    // Build Firestore query based on filters
-    const buildQuery = useCallback(() => {
-        let q = collection(db, 'scholarships');
-
-        // Apply filters
-        const conditions = [];
-
-        if (filters.country) {
-            conditions.push(where('country', '==', filters.country));
-        }
-
-        if (filters.type) {
-            conditions.push(where('type', '==', filters.type));
-        }
-
-        if (filters.eligibility) {
-            conditions.push(where('eligibility', 'array-contains', filters.eligibility));
-        }
-
-        // Apply search term (note: Firestore has limited text search capabilities)
-        // For better search, consider using Algolia or client-side filtering
-        if (searchTerm.trim()) {
-            // This is a simple approach - you might want to implement full-text search
-            // For now, we'll do client-side filtering after fetching
-        }
-
-        // Build query with conditions
-        if (conditions.length > 0) {
-            q = query(q, ...conditions, orderBy('name'), limit(scholarshipsPerPage));
-        } else {
-            q = query(q, orderBy('name'), limit(scholarshipsPerPage));
-        }
-
-        return q;
-    }, [filters, searchTerm]);
-
-    // Fetch scholarships with pagination
-    const fetchScholarships = async (page = 1, isLoadMore = false) => {
-        try {
-            if (isLoadMore) {
-                setLoadingMore(true);
-            } else {
-                setLoading(true);
-                setScholarships([]);
-            }
-
-            let q = buildQuery();
-
-            // Add pagination if not first page
-            if (page > 1 && lastDoc) {
-                q = query(q, startAfter(lastDoc));
-            }
-
-            const querySnapshot = await getDocs(q);
-
-            if (querySnapshot.empty) {
-                setHasMore(false);
-                return;
-            }
-
-            const newScholarships = querySnapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-
-            // Filter by search term client-side (since Firestore doesn't support full-text search)
-            let filteredScholarships = newScholarships;
-            if (searchTerm.trim()) {
-                const search = searchTerm.toLowerCase();
-                filteredScholarships = newScholarships.filter(scholarship =>
-                    scholarship.name?.toLowerCase().includes(search) ||
-                    scholarship.country?.toLowerCase().includes(search) ||
-                    scholarship.description?.toLowerCase().includes(search) ||
-                    scholarship.type?.toLowerCase().includes(search) ||
-                    (scholarship.eligibility && scholarship.eligibility.some(item =>
-                        item.toLowerCase().includes(search)
-                    ))
-                );
-            }
-
-            if (isLoadMore) {
-                setScholarships(prev => [...prev, ...filteredScholarships]);
-            } else {
-                setScholarships(filteredScholarships);
-            }
-
-            // Update pagination state
-            setLastDoc(querySnapshot.docs[querySnapshot.docs.length - 1]);
-            setHasMore(querySnapshot.docs.length === scholarshipsPerPage);
 
         } catch (error) {
             console.error('Error fetching scholarships:', error);
         } finally {
             setLoading(false);
-            setLoadingMore(false);
         }
     };
 
-    // Search handler
+    // Client-side filtering function
+    const filterScholarships = useCallback(() => {
+        let filtered = [...allScholarships];
+
+        // Apply search filter
+        if (searchTerm.trim()) {
+            const search = searchTerm.toLowerCase().trim();
+            filtered = filtered.filter(scholarship =>
+                scholarship.name?.toLowerCase().includes(search) ||
+                scholarship.country?.toLowerCase().includes(search) ||
+                scholarship.description?.toLowerCase().includes(search) ||
+                scholarship.type?.toLowerCase().includes(search) ||
+                (scholarship.eligibility && scholarship.eligibility.some(item =>
+                    item.toLowerCase().includes(search)
+                ))
+            );
+        }
+
+        // Apply country filter
+        if (filters.country) {
+            filtered = filtered.filter(scholarship => scholarship.country === filters.country);
+        }
+
+        // Apply type filter
+        if (filters.type) {
+            filtered = filtered.filter(scholarship => scholarship.type === filters.type);
+        }
+
+        setDisplayedScholarships(filtered);
+        setCurrentPage(1);
+        setHasMore(filtered.length > scholarshipsPerPage);
+    }, [allScholarships, searchTerm, filters]);
+
+    // Search handler with debounce
     const handleSearchChange = useCallback((e) => {
         const value = e.target.value;
         setSearchTerm(value);
-        setCurrentPage(1);
-        setLastDoc(null);
-        setHasMore(true);
     }, []);
 
     // Filter handler
@@ -198,11 +153,6 @@ const ExploreScholarships = () => {
             ...prev,
             [filterType]: value
         }));
-
-        // Reset pagination
-        setCurrentPage(1);
-        setLastDoc(null);
-        setHasMore(true);
 
         // Close dropdown
         const newDropdownOpen = {
@@ -226,9 +176,13 @@ const ExploreScholarships = () => {
     // Load more handler
     const handleLoadMore = () => {
         if (hasMore && !loadingMore) {
-            const nextPage = currentPage + 1;
-            setCurrentPage(nextPage);
-            fetchScholarships(nextPage, true);
+            setLoadingMore(true);
+            setTimeout(() => {
+                const nextPage = currentPage + 1;
+                setCurrentPage(nextPage);
+                setHasMore(displayedScholarships.length > nextPage * scholarshipsPerPage);
+                setLoadingMore(false);
+            }, 500);
         }
     };
 
@@ -247,8 +201,7 @@ const ExploreScholarships = () => {
                 if (isOutside) {
                     const newDropdownOpen = {
                         country: false,
-                        type: false,
-                        eligibility: false
+                        type: false
                     };
                     dropdownOpenRef.current = newDropdownOpen;
                     setDropdownOpen(newDropdownOpen);
@@ -262,30 +215,34 @@ const ExploreScholarships = () => {
 
     // Initial data loading
     useEffect(() => {
-        const initializeData = async () => {
-            await fetchFilterOptions();
-            await fetchScholarships();
-        };
-        initializeData();
+        fetchAllScholarships();
     }, []);
 
-    // Fetch scholarships when filters or search change
+    // Apply filtering when search term or filters change
     useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            fetchScholarships();
-        }, 300); // Debounce search
+        if (allScholarships.length > 0) {
+            const timeoutId = setTimeout(() => {
+                filterScholarships();
+            }, 300); // Debounce search
 
-        return () => clearTimeout(timeoutId);
-    }, [searchTerm, filters, buildQuery]);
+            return () => clearTimeout(timeoutId);
+        }
+    }, [searchTerm, filters, allScholarships, filterScholarships]);
 
     // Get available options for dropdown
     const getAvailableOptions = useMemo(() => {
         return {
             country: filterOptions.countries || [],
-            type: filterOptions.types || [],
-            eligibility: filterOptions.eligibilities || []
+            type: filterOptions.types || []
         };
     }, [filterOptions]);
+
+    // Get paginated scholarships
+    const paginatedScholarships = useMemo(() => {
+        const startIndex = 0;
+        const endIndex = currentPage * scholarshipsPerPage;
+        return displayedScholarships.slice(startIndex, endIndex);
+    }, [displayedScholarships, currentPage, scholarshipsPerPage]);
 
     // Dropdown Filter Component
     const DropdownFilter = ({ type, label, placeholder }) => (
@@ -301,35 +258,27 @@ const ExploreScholarships = () => {
                     <FiChevronDown className={`transform transition-transform duration-200 ${dropdownOpen[type] ? 'rotate-180' : ''}`} />
                 </button>
 
-                <AnimatePresence>
-                    {dropdownOpen[type] && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                            transition={{ duration: 0.15, ease: "easeOut" }}
-                            className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden"
-                        >
-                            <div className="max-h-60 overflow-y-auto">
+                {dropdownOpen[type] && (
+                    <div className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden">
+                        <div className="max-h-60 overflow-y-auto">
+                            <button
+                                onClick={() => handleFilterChange(type, '')}
+                                className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
+                            >
+                                All {label}
+                            </button>
+                            {getAvailableOptions[type].map((option, index) => (
                                 <button
-                                    onClick={() => handleFilterChange(type, '')}
+                                    key={index}
+                                    onClick={() => handleFilterChange(type, option)}
                                     className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
                                 >
-                                    Semua {label}
+                                    {option}
                                 </button>
-                                {getAvailableOptions[type].map((option, index) => (
-                                    <button
-                                        key={index}
-                                        onClick={() => handleFilterChange(type, option)}
-                                        className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
-                                    >
-                                        {option}
-                                    </button>
-                                ))}
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -404,23 +353,25 @@ const ExploreScholarships = () => {
     const renderScholarshipsGrid = () => {
         if (loading) {
             return (
-                <div className="flex justify-center items-center py-20">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-secondary"></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    {[...Array(6)].map((_, index) => (
+                        <SkeletonCard key={index} />
+                    ))}
                 </div>
             );
         }
 
-        if (scholarships.length === 0) {
+        if (paginatedScholarships.length === 0) {
             return (
                 <div className="text-center py-20">
                     <div className="text-gray-400 mb-4">
                         <FiSearch className="w-16 h-16 mx-auto" />
                     </div>
                     <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                        Tidak ada beasiswa ditemukan
+                        No scholarships found
                     </h3>
                     <p className="text-gray-600">
-                        Coba ubah kata kunci pencarian atau filter yang Anda gunakan
+                        Try adjusting your search keywords or filters
                     </p>
                 </div>
             );
@@ -430,7 +381,7 @@ const ExploreScholarships = () => {
             <>
                 {/* Scholarships Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    {scholarships.map((scholarship) => (
+                    {paginatedScholarships.map((scholarship) => (
                         <ScholarshipCard
                             key={scholarship.id}
                             scholarship={scholarship}
@@ -508,18 +459,13 @@ const ExploreScholarships = () => {
                                     <div className="flex flex-col sm:flex-row justify-start items-start w-full gap-2">
                                         <DropdownFilter
                                             type="country"
-                                            label="Negara"
-                                            placeholder="Pilih Negara"
+                                            label="Countries"
+                                            placeholder="Select Country"
                                         />
                                         <DropdownFilter
                                             type="type"
-                                            label="Jenis Beasiswa"
-                                            placeholder="Pilih Jenis"
-                                        />
-                                        <DropdownFilter
-                                            type="eligibility"
-                                            label="Eligibilitas"
-                                            placeholder="Pilih Eligibilitas"
+                                            label="Types"
+                                            placeholder="Select Type"
                                         />
                                     </div>
                                 </div>
@@ -529,8 +475,8 @@ const ExploreScholarships = () => {
                             <div className="flex flex-col justify-center items-start gap-1">
                                 <h4 className="text-lg text-black font-semibold">Scholarships Found</h4>
                                 <p className="text-gray-600 text-lg">
-                                    Showing {scholarships.length} scholarships
-                                    {(searchTerm || filters.country || filters.type || filters.eligibility) &&
+                                    Showing {paginatedScholarships.length} of {displayedScholarships.length} scholarships
+                                    {(searchTerm || filters.country || filters.type) &&
                                         ` matching your criteria`
                                     }
                                 </p>

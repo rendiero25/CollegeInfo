@@ -5,7 +5,7 @@ import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
 import { useState, useEffect } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
 import Banner from "../components/Banner.jsx"
@@ -27,6 +27,7 @@ import BagIcon from "../assets/images/contents/bag.png";
 const Index = () => {
 
     const [universities, setUniversities] = useState([]);
+    const [rankingOneUniversities, setRankingOneUniversities] = useState([]);
     const [loading, setLoading] = useState(true);
 
     // Fetch universities data from Firebase
@@ -47,7 +48,26 @@ const Index = () => {
             }
         };
 
+        const fetchRankingOneUniversities = async () => {
+            try {
+                const q = query(
+                    collection(db, 'universities'),
+                    where('ranking', '==', 1),
+                    limit(10)
+                );
+                const querySnapshot = await getDocs(q);
+                const rankingOneData = querySnapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+                setRankingOneUniversities(rankingOneData);
+            } catch (error) {
+                console.error('Error fetching ranking 1 universities:', error);
+            }
+        };
+
         fetchUniversities();
+        fetchRankingOneUniversities();
     }, []);
 
     // Function to format majors with spacing and limit to 3
@@ -120,13 +140,13 @@ const Index = () => {
                                 <div className="flex flex-col justify-between items-start gap-2">
                                     <h3 className="text-2xl sm:text-3xl text-black font-bold">Find the right college for you</h3>
                                     <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
-                                        Use the filters right side to narrow your search to schools that are a good fit for you,
-                                        or use search down below.
+                                        Not sure where to start? Let us help you discover and compare the best universities that
+                                        align with your passion and career goals.
                                     </h4>
                                 </div>
 
                                 <div className="flex flex-col justify-between items-start gap-4 w-full">
-                                    <h4 className="text-lg text-black font-semibold">Top 10 colleges</h4>
+                                    <h4 className="text-lg text-black font-semibold">Newly added universities</h4>
 
                                     <div className="w-full">
                                         <div className="w-full">
@@ -187,8 +207,8 @@ const Index = () => {
                                                                                     <BiCrown className="w-5 text-secondary" />
                                                                                     <h4 className="text-xs 2xl:text-sm font-bold text-black">Ranking</h4>
                                                                                     <h4 className="text-xs 2xl:text-sm font-normal text-black">
-                                                                                        {university.ranking || 'University ranking'}<
-                                                                                    /h4>
+                                                                                        {university.ranking || 'University ranking'}
+                                                                                    </h4>
                                                                                 </div>
 
                                                                                 <div className="flex flex-row justify-between items-start lg:items-center gap-2">
@@ -311,7 +331,7 @@ const Index = () => {
                             <div className="w-full flex flex-col justify-between items-center xl:items-start gap-10">
 
                                 <div className="flex flex-col justify-between items-start gap-4 w-full">
-                                    <h4 className="text-lg text-black font-semibold">Top 10 most bookmarked colleges</h4>
+                                    <h4 className="text-lg text-black font-semibold">Top 10 universities in the world</h4>
 
                                     <div className="w-full">
                                         <div className="w-full">
@@ -346,7 +366,7 @@ const Index = () => {
                                                         }}
                                                         className="university-swiper2"
                                                     >
-                                                        {universities.map((university) => (
+                                                        {rankingOneUniversities.map((university) => (
                                                             <SwiperSlide key={university.id}>
                                                                 <div className="flex justify-between items-start lg:items-center h-auto lg:h-[19.563rem] w-auto bg-white rounded-2xl border-1 border-gray2nd">
                                                                     <div className="flex flex-col lg:flex-row justify-between items-center rounded-2xl">
@@ -372,8 +392,8 @@ const Index = () => {
                                                                                     <BiCrown className="w-5 text-secondary" />
                                                                                     <h4 className="text-xs 2xl:text-sm font-bold text-black">Ranking</h4>
                                                                                     <h4 className="text-xs 2xl:text-sm font-normal text-black">
-                                                                                        {university.ranking || 'University ranking'}<
-                                                                                    /h4>
+                                                                                        {university.ranking || 'University ranking'}
+                                                                                    </h4>
                                                                                 </div>
 
                                                                                 <div className="flex flex-row justify-between items-start lg:items-center gap-2">
@@ -500,21 +520,21 @@ const Index = () => {
                         cursor: pointer;
                         transition: all 0.3s ease;
                     }
-                    
+
                     .custom-bullet-active {
                         background-color: #3B82F6;
                         transform: scale(1.2);
                     }
-                    
+
                     .custom-bullet:hover {
                         background-color: #9CA3AF;
                     }
-                    
+
                     .custom-bullet-active:hover {
                         background-color: #2563EB;
                     }
-    
-    
+
+
                     .custom-bullet2 {
                         width: 8px;
                         height: 8px;
@@ -524,16 +544,16 @@ const Index = () => {
                         cursor: pointer;
                         transition: all 0.3s ease;
                     }
-    
+
                     .custom-bullet2-active {
                         background-color: #3B82F6;
                         transform: scale(1.2);
                     }
-    
+
                     .custom-bullet2:hover {
                         background-color: #9CA3AF;
                     }
-    
+
                     .custom-bullet2-active:hover {
                         background-color: #2563EB;
                     }

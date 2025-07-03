@@ -404,17 +404,17 @@ const ExploreColleges = () => {
                                         <DropdownFilter
                                             type="country"
                                             label="Negara"
-                                            placeholder="Pilih Negara"
+                                            placeholder="Country"
                                         />
                                         <DropdownFilter
                                             type="programs"
                                             label="Program Studi"
-                                            placeholder="Pilih Program Studi"
+                                            placeholder="Major"
                                         />
                                         <DropdownFilter
                                             type="ranking"
                                             label="Ranking"
-                                            placeholder="Pilih Ranking"
+                                            placeholder="Ranking"
                                         />
                                     </div>
                                 </div>

@@ -75,8 +75,8 @@ const Header = () => {
                 <div className="flex flex-row justify-between items-center">
                     <img src={LogoPear} alt="logopear" className="w-25 cursor-pointer" onClick={() => navigate("/")}/>
 
-                    <div className="hidden lg:flex">
-                        <ul className="flex flex-row w-full justify-between items-center gap-12 font-medium text-black text-lg">
+                    <div className="hidden xl:flex">
+                        <ul className="flex flex-row w-full justify-between items-center gap-6 2xl:gap-12 font-medium text-black text-lg">
                             <li onClick={() => navigate("/")} className="cursor-pointer">Home</li>
                             <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">Explore Colleges</li>
                             <li onClick={() => navigate("/explore-scholarships")} className="cursor-pointer">Explore Scholarships</li>
@@ -85,7 +85,7 @@ const Header = () => {
                         </ul>
                     </div>
 
-                    <div onClick={toggleMenu} className="lg:hidden">
+                    <div onClick={toggleMenu} className="xl:hidden">
                         <CgMenuGridO className="size-8" />
                     </div>
 
@@ -114,7 +114,7 @@ const Header = () => {
             </div>
 
             {isOpen && (
-                <div className="lg:hidden z-20 fixed inset-0 bg-gradient-to-br from-secondary to-primary w-screen min-h-screen flex flex-col justify-between items-start px-6 pt-7 pb-16 sm:px-12">
+                <div className="xl:hidden z-20 fixed inset-0 bg-gradient-to-br from-secondary to-primary w-screen min-h-screen flex flex-col justify-between items-start px-6 pt-7 pb-16 sm:px-12">
                     <div className="flex flex-row justify-between items-center w-full">
                         <img src={LogoPear} alt="logopear" className="w-25"/>
 

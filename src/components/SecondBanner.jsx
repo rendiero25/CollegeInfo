@@ -1,9 +1,9 @@
 const SecondBanner = ({
                           secondBannerColor, title, subtitle, fontColor,
-                          icon1, icon1alt, icon1title, icon1paragraf,
-                          icon2, icon2alt, icon2title, icon2paragraf,
-                          icon3, icon3alt, icon3title, icon3paragraf,
-                          icon4, icon4alt, icon4title, icon4paragraf,
+                          icon1, icon1alt, icon1title, icon1paragraf, icon1className,
+                          icon2, icon2alt, icon2title, icon2paragraf, icon2className,
+                          icon3, icon3alt, icon3title, icon3paragraf, icon3className,
+                          icon4, icon4alt, icon4title, icon4paragraf, icon4className,
                           icon5, icon5alt, icon5title, icon5paragraf
                       } ) => {
     return(
@@ -17,25 +17,25 @@ const SecondBanner = ({
                         </div>
 
                         <div className="flex flex-col justify-between items-center xl:items-start gap-2">
-                            <img src={icon1} alt={icon1alt} className="w-13"/>
+                            <img src={icon1} alt={icon1alt} className={icon1className}/>
                             <h3 className={`${fontColor} font-bold text-lg text-center xl:text-left`}>{icon1title}</h3>
                             <h4 className={`${fontColor} font-normal text-md text-center xl:text-left`}>{icon1paragraf}</h4>
                         </div>
 
                         <div className="flex flex-col justify-between items-center xl:items-start gap-2">
-                            <img src={icon2} alt={icon2alt} className="w-11"/>
+                            <img src={icon2} alt={icon2alt} className={icon2className}/>
                             <h3 className={`${fontColor} font-bold text-lg text-center xl:text-left`}>{icon2title}</h3>
                             <h4 className={`${fontColor} font-normal text-md text-center xl:text-left`}>{icon2paragraf}</h4>
                         </div>
 
                         <div className="flex flex-col justify-between items-center xl:items-start gap-2">
-                            <img src={icon3} alt={icon3alt} className="w-13"/>
+                            <img src={icon3} alt={icon3alt} className={icon3className}/>
                             <h3 className={`${fontColor} font-bold text-lg text-center xl:text-left`}>{icon3title}</h3>
                             <h4 className={`${fontColor} font-normal text-md text-center xl:text-left`}>{icon3paragraf}</h4>
                         </div>
 
                         <div className="flex flex-col justify-between items-center xl:items-start gap-2">
-                            <img src={icon4} alt={icon4alt} className="w-16"/>
+                            <img src={icon4} alt={icon4alt} className={icon4className}/>
                             <h3 className={`${fontColor} font-bold text-lg text-center xl:text-left`}>{icon4title}</h3>
                             <h4 className={`${fontColor} font-normal text-md text-center xl:text-left`}>{icon4paragraf}</h4>
                         </div>
