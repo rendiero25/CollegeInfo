@@ -18,7 +18,7 @@ const Contact = () => {
 
             <div className="container mx-auto">
                 <div className="px-6 sm:px-12 lg:px-20 3xl:px-0">
-                    <div className="flex flex-col justify-between items-ceter gap-8 mb-20 lg:mb-50">
+                    <div className="flex flex-col justify-between items-ceter gap-8 2xl:gap-16 mb-20 lg:mb-50">
                         <div className="flex flex-col xl:flex-row justify-between items-center gap-8 w-full">
                             <div className="flex flex-col justify-between items-center xl:items-start">
                                 <h3 className="text-xl font-bold text-black text-center xl:text-left">General Inquires</h3>

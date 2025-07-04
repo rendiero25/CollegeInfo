@@ -10,12 +10,13 @@ import {
     documentId
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar } from 'react-icons/fi';
+import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { motion, AnimatePresence } from 'framer-motion';
 import BannerBg from "../assets/images/contents/bannerexplorescholarships.png";
 import Banner from "../components/Banner.jsx";
 
 const ExploreScholarships = () => {
-    // State management
+    // Updated state management
     const [allScholarships, setAllScholarships] = useState([]);
     const [displayedScholarships, setDisplayedScholarships] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -24,7 +25,6 @@ const ExploreScholarships = () => {
         type: ''
     });
     const [loading, setLoading] = useState(true);
-    const [loadingMore, setLoadingMore] = useState(false);
     const [filterOptions, setFilterOptions] = useState({
         countries: [],
         types: []
@@ -36,8 +36,9 @@ const ExploreScholarships = () => {
 
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
-    const [hasMore, setHasMore] = useState(true);
-    const scholarshipsPerPage = 15;
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalScholarships, setTotalScholarships] = useState(0);
+    const [scholarshipsPerPage] = useState(15);
 
     // Refs
     const dropdownRefs = useRef({});
@@ -100,19 +101,45 @@ const ExploreScholarships = () => {
                 countries: Array.from(countries).sort(),
                 types: Array.from(types).sort()
             });
-
+            setLoading(false);
         } catch (error) {
             console.error('Error fetching scholarships:', error);
-        } finally {
             setLoading(false);
         }
     };
 
-    // Client-side filtering function
-    const filterScholarships = useCallback(() => {
+    // Fetch filter options
+    const fetchFilterOptions = async () => {
+        try {
+            const q = query(collection(db, 'scholarships'), orderBy('name'));
+            const querySnapshot = await getDocs(q);
+
+            const countries = new Set();
+            const types = new Set();
+
+            querySnapshot.docs.forEach(doc => {
+                const data = doc.data();
+                if (data.country) countries.add(data.country);
+                if (data.type) types.add(data.type);
+            });
+
+            setFilterOptions({
+                countries: Array.from(countries).sort(),
+                types: Array.from(types).sort()
+            });
+        } catch (error) {
+            console.error('Error fetching filter options:', error);
+        }
+    };
+
+    // Filtering & pagination client-side
+    useEffect(() => {
+        if (allScholarships.length === 0) return; // Don't process if no data yet
+        
+        setLoading(true);
         let filtered = [...allScholarships];
 
-        // Apply search filter
+        // Search
         if (searchTerm.trim()) {
             const search = searchTerm.toLowerCase().trim();
             filtered = filtered.filter(scholarship =>
@@ -122,24 +149,55 @@ const ExploreScholarships = () => {
                 scholarship.type?.toLowerCase().includes(search) ||
                 (scholarship.eligibility && scholarship.eligibility.some(item =>
                     item.toLowerCase().includes(search)
-                ))
-            );
+                )));
         }
-
-        // Apply country filter
+        // Country
         if (filters.country) {
             filtered = filtered.filter(scholarship => scholarship.country === filters.country);
         }
-
-        // Apply type filter
+        // Type
         if (filters.type) {
             filtered = filtered.filter(scholarship => scholarship.type === filters.type);
         }
 
-        setDisplayedScholarships(filtered);
+        const totalCount = filtered.length;
+        const calculatedTotalPages = Math.ceil(totalCount / scholarshipsPerPage);
+        
+        setTotalScholarships(totalCount);
+        setTotalPages(calculatedTotalPages);
+
+        // Pagination
+        const startIdx = (currentPage - 1) * scholarshipsPerPage;
+        const endIdx = startIdx + scholarshipsPerPage;
+        setDisplayedScholarships(filtered.slice(startIdx, endIdx));
+        
+        console.log('Pagination Debug:', {
+            totalCount,
+            calculatedTotalPages,
+            currentPage,
+            scholarshipsPerPage,
+            displayedCount: filtered.slice(startIdx, endIdx).length
+        });
+        
+        setLoading(false);
+    }, [allScholarships, searchTerm, filters, scholarshipsPerPage, currentPage]);
+
+    // Reset page ke 1 jika filter/search berubah
+    useEffect(() => {
         setCurrentPage(1);
-        setHasMore(filtered.length > scholarshipsPerPage);
-    }, [allScholarships, searchTerm, filters]);
+    }, [searchTerm, filters]);
+
+    // Fetch all scholarships on mount
+    useEffect(() => {
+        fetchAllScholarships();
+    }, []);
+
+    // Handle page change
+    const handlePageChange = (newPage) => {
+        if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
+            setCurrentPage(newPage);
+        }
+    };
 
     // Search handler with debounce
     const handleSearchChange = useCallback((e) => {
@@ -173,19 +231,6 @@ const ExploreScholarships = () => {
         setDropdownOpen(newDropdownOpen);
     }, []);
 
-    // Load more handler
-    const handleLoadMore = () => {
-        if (hasMore && !loadingMore) {
-            setLoadingMore(true);
-            setTimeout(() => {
-                const nextPage = currentPage + 1;
-                setCurrentPage(nextPage);
-                setHasMore(displayedScholarships.length > nextPage * scholarshipsPerPage);
-                setLoadingMore(false);
-            }, 500);
-        }
-    };
-
     // Close dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -213,44 +258,18 @@ const ExploreScholarships = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Initial data loading
-    useEffect(() => {
-        fetchAllScholarships();
-    }, []);
+    // Helper: apakah sedang filter/search?
+    const isClientSide = useMemo(() => {
+        return searchTerm.trim() || filters.country || filters.type;
+    }, [searchTerm, filters]);
 
-    // Apply filtering when search term or filters change
-    useEffect(() => {
-        if (allScholarships.length > 0) {
-            const timeoutId = setTimeout(() => {
-                filterScholarships();
-            }, 300); // Debounce search
-
-            return () => clearTimeout(timeoutId);
-        }
-    }, [searchTerm, filters, allScholarships, filterScholarships]);
-
-    // Get available options for dropdown
-    const getAvailableOptions = useMemo(() => {
-        return {
-            country: filterOptions.countries || [],
-            type: filterOptions.types || []
-        };
-    }, [filterOptions]);
-
-    // Get paginated scholarships
-    const paginatedScholarships = useMemo(() => {
-        const startIndex = 0;
-        const endIndex = currentPage * scholarshipsPerPage;
-        return displayedScholarships.slice(startIndex, endIndex);
-    }, [displayedScholarships, currentPage, scholarshipsPerPage]);
-
-    // Dropdown Filter Component
+    // Updated Dropdown Filter Component
     const DropdownFilter = ({ type, label, placeholder }) => (
         <div className="" ref={el => dropdownRefs.current[type] = el}>
             <div className="relative">
                 <button
                     onClick={() => handleDropdownToggle(type)}
-                    className="px-4 py-3 border border-gray2nd rounded-full bg-white flex justify-between items-center gap-2 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary w-full min-w-[200px]"
+                    className="px-4 py-3 border border-gray2nd rounded-full bg-white flex justify-between items-center gap-8 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary w-auto"
                 >
                     <span className={filters[type] ? 'text-gray-900' : 'text-gray-500'}>
                         {filters[type] || placeholder}
@@ -258,27 +277,35 @@ const ExploreScholarships = () => {
                     <FiChevronDown className={`transform transition-transform duration-200 ${dropdownOpen[type] ? 'rotate-180' : ''}`} />
                 </button>
 
-                {dropdownOpen[type] && (
-                    <div className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden">
-                        <div className="max-h-60 overflow-y-auto">
-                            <button
-                                onClick={() => handleFilterChange(type, '')}
-                                className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
-                            >
-                                All {label}
-                            </button>
-                            {getAvailableOptions[type].map((option, index) => (
+                <AnimatePresence>
+                    {dropdownOpen[type] && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden"
+                        >
+                            <div className="max-h-60 overflow-y-auto">
                                 <button
-                                    key={index}
-                                    onClick={() => handleFilterChange(type, option)}
+                                    onClick={() => handleFilterChange(type, '')}
                                     className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
                                 >
-                                    {option}
+                                    All {label}
                                 </button>
-                            ))}
-                        </div>
-                    </div>
-                )}
+                                {getAvailableOptions[type].map((option, index) => (
+                                    <button
+                                        key={index}
+                                        onClick={() => handleFilterChange(type, option)}
+                                        className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
+                                    >
+                                        {option}
+                                    </button>
+                                ))}
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
         </div>
     );
@@ -310,9 +337,9 @@ const ExploreScholarships = () => {
                 {scholarship.eligibility && scholarship.eligibility.length > 0 && (
                     <div className="mb-4">
                         <p className="text-sm font-medium text-gray-700 mb-2">Eligibility:</p>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-col gap-2">
                             {scholarship.eligibility.slice(0, 3).map((item, index) => (
-                                <span key={index} className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
+                                <span key={index} className="px-3 py-2 bg-gray-100 text-black text-xs rounded-xl">
                                     {item}
                                 </span>
                             ))}
@@ -349,19 +376,50 @@ const ExploreScholarships = () => {
         </div>
     );
 
-    // Render scholarships grid
+    // Get available options for dropdown
+    const getAvailableOptions = useMemo(() => {
+        return {
+            country: filterOptions.countries || [],
+            type: filterOptions.types || []
+        };
+    }, [filterOptions]);
+
+    // Get page numbers for pagination
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+
+        if (totalPages <= maxVisiblePages) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + maxVisiblePages - 1);
+
+            if (end - start < maxVisiblePages - 1) {
+                start = Math.max(1, end - maxVisiblePages + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
+    };
+
+    // Updated render scholarships grid
     const renderScholarshipsGrid = () => {
         if (loading) {
             return (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    {[...Array(6)].map((_, index) => (
-                        <SkeletonCard key={index} />
-                    ))}
+                <div className="flex justify-center items-center py-20">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
                 </div>
             );
         }
 
-        if (paginatedScholarships.length === 0) {
+        if (displayedScholarships.length === 0 && totalScholarships === 0) {
             return (
                 <div className="text-center py-20">
                     <div className="text-gray-400 mb-4">
@@ -381,7 +439,7 @@ const ExploreScholarships = () => {
             <>
                 {/* Scholarships Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    {paginatedScholarships.map((scholarship) => (
+                    {displayedScholarships.map((scholarship) => (
                         <ScholarshipCard
                             key={scholarship.id}
                             scholarship={scholarship}
@@ -389,23 +447,57 @@ const ExploreScholarships = () => {
                     ))}
                 </div>
 
-                {/* Load More Button */}
-                {hasMore && (
-                    <div className="text-center">
-                        <button
-                            onClick={handleLoadMore}
-                            disabled={loadingMore}
-                            className="bg-secondary text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 mx-auto"
-                        >
-                            {loadingMore ? (
-                                <>
-                                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                                    Loading...
-                                </>
-                            ) : (
-                                `Load More Scholarships`
-                            )}
-                        </button>
+                {/* Pagination - Always show when there are scholarships */}
+                {totalScholarships > 0 && (
+                    <div className="flex flex-col justify-center items-center gap-4 mb-10 xl:mb-20 w-full">
+                        {/* Pagination Info */}
+                        <div className="text-sm text-gray-600">
+                            Showing {((currentPage - 1) * scholarshipsPerPage) + 1} - {Math.min(currentPage * scholarshipsPerPage, totalScholarships)} from {totalScholarships} scholarships
+                        </div>
+
+                        {/* Pagination Controls - Always show when there are scholarships */}
+                        <div className="flex items-center space-x-2">
+                            {/* Previous Button */}
+                            <button
+                                onClick={() => handlePageChange(currentPage - 1)}
+                                disabled={currentPage === 1}
+                                className={`px-4 py-2 cursor-pointer rounded-lg border transition-colors ${
+                                    currentPage === 1
+                                        ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                <FiChevronLeft className="w-5 h-5" />
+                            </button>
+
+                            {/* Page Numbers */}
+                            {getPageNumbers().map((pageNum) => (
+                                <button
+                                    key={pageNum}
+                                    onClick={() => handlePageChange(pageNum)}
+                                    className={`px-4 py-2 cursor-pointer rounded-lg border transition-colors ${
+                                        currentPage === pageNum
+                                            ? 'border-blue-500 bg-blue-500 text-white'
+                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                    }`}
+                                >
+                                    {pageNum}
+                                </button>
+                            ))}
+
+                            {/* Next Button */}
+                            <button
+                                onClick={() => handlePageChange(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                                className={`px-4 py-2 cursor-pointer rounded-lg border transition-colors ${
+                                    currentPage === totalPages
+                                        ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                <FiChevronRight className="w-5 h-5" />
+                            </button>
+                        </div>
                     </div>
                 )}
             </>
@@ -456,16 +548,16 @@ const ExploreScholarships = () => {
 
                                 <div className="w-full xl:w-1/2">
                                     {/* Filters */}
-                                    <div className="flex flex-col sm:flex-row justify-start items-start w-full gap-2">
+                                    <div className="flex flex-col sm:flex-row justify-end items-center w-full gap-2">
                                         <DropdownFilter
                                             type="country"
                                             label="Countries"
-                                            placeholder="Select Country"
+                                            placeholder="Country"
                                         />
                                         <DropdownFilter
                                             type="type"
                                             label="Types"
-                                            placeholder="Select Type"
+                                            placeholder="Type"
                                         />
                                     </div>
                                 </div>
@@ -473,16 +565,15 @@ const ExploreScholarships = () => {
 
                             {/* Scholarships Count */}
                             <div className="flex flex-col justify-center items-start gap-1">
-                                <h4 className="text-lg text-black font-semibold">Scholarships Found</h4>
+                                <h4 className="text-lg text-black font-semibold">Scholarships</h4>
                                 <p className="text-gray-600 text-lg">
-                                    Showing {paginatedScholarships.length} of {displayedScholarships.length} scholarships
-                                    {(searchTerm || filters.country || filters.type) &&
-                                        ` matching your criteria`
-                                    }
+                                    Showing {displayedScholarships.length} scholarships (Page {currentPage} from {totalPages})
                                 </p>
+                                {/* Debug info - remove after testing */}
+                                
                             </div>
 
-                            {/* Scholarships Grid */}
+                            {/* Scholarships Grid with pagination */}
                             {renderScholarshipsGrid()}
                         </div>
                     </div>
