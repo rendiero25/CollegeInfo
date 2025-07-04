@@ -3,7 +3,7 @@ import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearSca
 import { Pie, Bar } from 'react-chartjs-2';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaRobot, FaDatabase } from 'react-icons/fa';
+import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaRobot, FaDatabase, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import {FaUser} from "react-icons/fa6";
 import ManageUniversities from '../components/ManageUniversities';
 import ManageScholarships from '../components/ManageScholarships';
@@ -26,7 +26,11 @@ const DashboardAdmin = () => {
     const [popularSearches, setPopularSearches] = useState([]);
     const [topViewedCampuses, setTopViewedCampuses] = useState([]);
     const [recentActivities, setRecentActivities] = useState([]);
+    const [allActivities, setAllActivities] = useState([]); // Store all activities for pagination
+    const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
+
+    const ITEMS_PER_PAGE = 10;
 
     // Navigation buttons data
     const navigationButtons = [
@@ -78,6 +82,17 @@ const DashboardAdmin = () => {
     useEffect(() => {
         loadAllData();
     }, []);
+
+    // Update displayed activities when page changes
+    useEffect(() => {
+        updateDisplayedActivities();
+    }, [allActivities, currentPage]);
+
+    const updateDisplayedActivities = () => {
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        setRecentActivities(allActivities.slice(startIndex, endIndex));
+    };
 
     const loadAllData = async () => {
         setLoading(true);
@@ -146,45 +161,123 @@ const DashboardAdmin = () => {
 
     const loadChartData = async () => {
         try {
-            // Get activity logs for chart data
-            const activityLogsCollection = collection(db, 'activityLogs');
-            const activityLogsSnapshot = await getDocs(activityLogsCollection);
+            console.log('Starting loadChartData...');
+            // Get all users to access their activityLogs
+            const usersCollection = collection(db, 'users');
+            const usersSnapshot = await getDocs(usersCollection);
 
-            const searchKeywords = {};
+            const popularTargets = {}; // Changed from searchKeywords
             const universityViews = {};
 
-            activityLogsSnapshot.docs.forEach(doc => {
-                const activity = doc.data();
+            // Loop through each user to get their activityLogs
+            for (const userDoc of usersSnapshot.docs) {
+                const userId = userDoc.id;
 
-                // Count popular searches
-                if (activity.type === 'search' && activity.keyword) {
-                    searchKeywords[activity.keyword] = (searchKeywords[activity.keyword] || 0) + 1;
+                try {
+                    // Get activityLogs subcollection for each user
+                    const userActivityLogsCollection = collection(db, 'users', userId, 'activityLogs');
+                    const userActivityLogsSnapshot = await getDocs(userActivityLogsCollection);
+                    console.log(`User ${userId} has ${userActivityLogsSnapshot.size} activity logs`);
+
+                    for (const activityDoc of userActivityLogsSnapshot.docs) {
+                        const activity = activityDoc.data();
+                        console.log('Processing activity:', activity);
+
+                        // Count popular targets (universities and scholarships) based on targetId
+                        if (activity.targetId && (activity.type === 'view_profile' || activity.type === 'apply' || activity.type === 'bookmark')) {
+                            popularTargets[activity.targetId] = (popularTargets[activity.targetId] || 0) + 1;
+                            console.log(`Added count for targetId: ${activity.targetId}`);
+                        }
+
+                        // Count university views (keep existing logic)
+                        if (activity.type === 'view_profile' && activity.targetId) {
+                            console.log('Found view_profile activity with targetId:', activity.targetId);
+                            universityViews[activity.targetId] = (universityViews[activity.targetId] || 0) + 1;
+                        }
+                    }
+                } catch (error) {
+                    console.error(`Error loading activity logs for user ${userId}:`, error);
+                    // Continue with next user even if this one fails
                 }
+            }
 
-                // Count university views
-                if (activity.type === 'view_profile' && activity.universityId) {
-                    universityViews[activity.universityId] = (universityViews[activity.universityId] || 0) + 1;
-                }
-            });
+            console.log('Popular targets collected:', popularTargets);
 
-            // Process popular searches
-            const popularSearchesArray = Object.entries(searchKeywords)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 5)
-                .map(([keyword, count]) => ({ keyword, count }));
+            // Process popular searches (now showing universities and scholarships)
+            const popularSearchesArray = await Promise.all(
+                Object.entries(popularTargets)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5)
+                    .map(async ([targetId, count]) => {
+                        console.log(`Processing targetId: ${targetId} with count: ${count}`);
 
+                        // First try to get from universities collection
+                        try {
+                            const universityDoc = await getDoc(doc(db, 'universities', targetId));
+                            if (universityDoc.exists()) {
+                                const universityData = universityDoc.data();
+                                console.log(`Found university: ${universityData.name}`);
+                                return {
+                                    keyword: universityData.name || `University ${targetId}`,
+                                    count,
+                                    type: 'University'
+                                };
+                            }
+                        } catch (error) {
+                            console.error(`Error getting university ${targetId}:`, error);
+                        }
+
+                        // If not found in universities, try scholarships collection
+                        try {
+                            const scholarshipDoc = await getDoc(doc(db, 'scholarships', targetId));
+                            if (scholarshipDoc.exists()) {
+                                const scholarshipData = scholarshipDoc.data();
+                                console.log(`Found scholarship: ${scholarshipData.name}`);
+                                return {
+                                    keyword: scholarshipData.name || `Scholarship ${targetId}`,
+                                    count,
+                                    type: 'Scholarship'
+                                };
+                            }
+                        } catch (error) {
+                            console.error(`Error getting scholarship ${targetId}:`, error);
+                        }
+
+                        // If not found in either collection, return fallback
+                        console.log(`Target not found in any collection: ${targetId}`);
+                        return {
+                            keyword: `Unknown Target ${targetId}`,
+                            count,
+                            type: 'Unknown'
+                        };
+                    })
+            );
+
+            console.log('Final popularSearchesArray:', popularSearchesArray);
             setPopularSearches(popularSearchesArray);
 
-            // Process top viewed campuses
+            // Process top viewed campuses (keep existing logic)
+            console.log('Processing top viewed campuses...');
             const topViewedArray = await Promise.all(
                 Object.entries(universityViews)
                     .sort((a, b) => b[1] - a[1])
                     .slice(0, 5)
                     .map(async ([universityId, views]) => {
+                        console.log(`Processing university ID: ${universityId} with ${views} views`);
                         try {
                             const universityDoc = await getDoc(doc(db, 'universities', universityId));
+                            console.log(`University doc exists: ${universityDoc.exists()}`);
+
+                            if (universityDoc.exists()) {
+                                const universityData = universityDoc.data();
+                                console.log(`University data:`, universityData);
+                                console.log(`University name: ${universityData.name}`);
+                            }
+
                             const universityName = universityDoc.exists() ?
                                 universityDoc.data().name : `University ${universityId}`;
+                            console.log(`Final university name: ${universityName}`);
+
                             return { university: universityName, views };
                         } catch (error) {
                             console.error(`Error getting university ${universityId}:`, error);
@@ -193,6 +286,7 @@ const DashboardAdmin = () => {
                     })
             );
 
+            console.log('Final topViewedArray:', topViewedArray);
             setTopViewedCampuses(topViewedArray);
 
         } catch (error) {
@@ -203,94 +297,180 @@ const DashboardAdmin = () => {
 
     const loadRecentActivities = async () => {
         try {
-            const activityLogsCollection = collection(db, 'activityLogs');
-            const activityLogsSnapshot = await getDocs(activityLogsCollection);
+            // Get all users to access their activityLogs
+            const usersCollection = collection(db, 'users');
+            const usersSnapshot = await getDocs(usersCollection);
 
             const activities = [];
 
-            for (const activityDoc of activityLogsSnapshot.docs) {
-                const activity = activityDoc.data();
+            // Loop through each user to get their activityLogs
+            for (const userDoc of usersSnapshot.docs) {
+                const userId = userDoc.id;
+                const userData = userDoc.data();
+                const userName = userData.name || userData.email || `User ${userId}`;
 
-                // Get user info
-                let userName = 'Unknown User';
-                if (activity.userId) {
-                    try {
-                        const userDoc = await getDoc(doc(db, 'users', activity.userId));
-                        if (userDoc.exists()) {
-                            const userData = userDoc.data();
-                            userName = userData.name || userData.email || `User ${activity.userId}`;
+                try {
+                    // Get activityLogs subcollection for each user
+                    const userActivityLogsCollection = collection(db, 'users', userId, 'activityLogs');
+                    const userActivityLogsSnapshot = await getDocs(userActivityLogsCollection);
+
+                    for (const activityDoc of userActivityLogsSnapshot.docs) {
+                        const activity = activityDoc.data();
+
+                        // Format activity data
+                        let activityType = 'Unknown';
+                        let target = 'Unknown';
+
+                        switch (activity.type) {
+                            case 'search':
+                                activityType = 'Searched';
+                                target = activity.keyword || 'Unknown keyword';
+                                break;
+                            case 'view_profile':
+                                activityType = 'Viewed University';
+                                // Get university name from targetId
+                                if (activity.targetId) {
+                                    try {
+                                        const universityDoc = await getDoc(doc(db, 'universities', activity.targetId));
+                                        target = universityDoc.exists() ?
+                                            universityDoc.data().name :
+                                            `University ${activity.targetId}`;
+                                    } catch (error) {
+                                        target = `University ${activity.targetId}`;
+                                    }
+                                } else {
+                                    target = 'Unknown University';
+                                }
+                                break;
+                            case 'apply':
+                                activityType = 'Applied';
+                                // Get university name from targetId
+                                if (activity.targetId) {
+                                    try {
+                                        const universityDoc = await getDoc(doc(db, 'universities', activity.targetId));
+                                        target = universityDoc.exists() ?
+                                            universityDoc.data().name :
+                                            `University ${activity.targetId}`;
+                                    } catch (error) {
+                                        target = `University ${activity.targetId}`;
+                                    }
+                                } else {
+                                    target = 'Unknown University';
+                                }
+                                break;
+                            case 'bookmark':
+                                activityType = 'Bookmarked';
+                                // Get university name from targetId
+                                if (activity.targetId) {
+                                    try {
+                                        const universityDoc = await getDoc(doc(db, 'universities', activity.targetId));
+                                        target = universityDoc.exists() ?
+                                            universityDoc.data().name :
+                                            `University ${activity.targetId}`;
+                                    } catch (error) {
+                                        target = `University ${activity.targetId}`;
+                                    }
+                                } else {
+                                    target = 'Unknown University';
+                                }
+                                break;
+                            default:
+                                activityType = activity.type || 'Unknown';
+                                target = activity.target || 'Unknown target';
                         }
-                    } catch (error) {
-                        console.error(`Error getting user ${activity.userId}:`, error);
+
+                        // Format timestamp
+                        let timeString = 'Unknown time';
+                        if (activity.timestamp) {
+                            try {
+                                const date = activity.timestamp.toDate ?
+                                    activity.timestamp.toDate() :
+                                    new Date(activity.timestamp);
+                                const now = Date.now();
+                                const diff = now - date.getTime();
+
+                                if (diff < 60000) timeString = 'Just now';
+                                else if (diff < 3600000) timeString = `${Math.floor(diff / 60000)} minutes ago`;
+                                else if (diff < 86400000) timeString = `${Math.floor(diff / 3600000)} hours ago`;
+                                else timeString = `${Math.floor(diff / 86400000)} days ago`;
+                            } catch (error) {
+                                console.error('Error formatting timestamp:', error);
+                            }
+                        }
+
+                        activities.push({
+                            id: `${userId}_${activityDoc.id}`,
+                            user: userName,
+                            activity: activityType,
+                            target: target,
+                            timestamp: timeString,
+                            activityTimestamp: activity.timestamp // Keep original timestamp for sorting
+                        });
                     }
+                } catch (error) {
+                    console.error(`Error loading activity logs for user ${userId}:`, error);
+                    // Continue with next user even if this one fails
                 }
-
-                // Format activity data
-                let activityType = 'Unknown';
-                let target = 'Unknown';
-
-                switch (activity.type) {
-                    case 'search':
-                        activityType = 'Searched';
-                        target = activity.keyword || 'Unknown keyword';
-                        break;
-                    case 'view_profile':
-                        activityType = 'Viewed University';
-                        target = activity.universityName || `University ${activity.universityId}`;
-                        break;
-                    case 'apply':
-                        activityType = 'Applied';
-                        target = activity.universityName || `University ${activity.universityId}`;
-                        break;
-                    case 'bookmark':
-                        activityType = 'Bookmarked';
-                        target = activity.universityName || `University ${activity.universityId}`;
-                        break;
-                    default:
-                        activityType = activity.type || 'Unknown';
-                        target = activity.target || 'Unknown target';
-                }
-
-                // Format timestamp
-                let timeString = 'Unknown time';
-                if (activity.timestamp) {
-                    try {
-                        const date = activity.timestamp.toDate ?
-                            activity.timestamp.toDate() :
-                            new Date(activity.timestamp);
-                        const now = Date.now();
-                        const diff = now - date.getTime();
-
-                        if (diff < 60000) timeString = 'Just now';
-                        else if (diff < 3600000) timeString = `${Math.floor(diff / 60000)} minutes ago`;
-                        else if (diff < 86400000) timeString = `${Math.floor(diff / 3600000)} hours ago`;
-                        else timeString = `${Math.floor(diff / 86400000)} days ago`;
-                    } catch (error) {
-                        console.error('Error formatting timestamp:', error);
-                    }
-                }
-
-                activities.push({
-                    id: activityDoc.id,
-                    user: userName,
-                    activity: activityType,
-                    target: target,
-                    timestamp: timeString
-                });
             }
 
-            // Sort by most recent and take top 10
+            // Sort by most recent timestamp
             activities.sort((a, b) => {
-                // This is a simple sort, you might want to use actual timestamp
+                // Sort by actual timestamp if available
+                if (a.activityTimestamp && b.activityTimestamp) {
+                    const dateA = a.activityTimestamp.toDate ?
+                        a.activityTimestamp.toDate() :
+                        new Date(a.activityTimestamp);
+                    const dateB = b.activityTimestamp.toDate ?
+                        b.activityTimestamp.toDate() :
+                        new Date(b.activityTimestamp);
+                    return dateB.getTime() - dateA.getTime();
+                }
+                // Fallback to ID comparison
                 return b.id.localeCompare(a.id);
             });
 
-            setRecentActivities(activities.slice(0, 10));
+            // Store all activities and reset to first page
+            setAllActivities(activities);
+            setCurrentPage(1);
 
         } catch (error) {
             console.error('Error loading recent activities:', error);
             // Keep empty array if error occurs
+            setAllActivities([]);
         }
+    };
+
+    // Pagination functions
+    const totalPages = Math.ceil(allActivities.length / ITEMS_PER_PAGE);
+
+    const handlePageChange = (newPage) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+        }
+    };
+
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+
+        if (totalPages <= maxVisiblePages) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + maxVisiblePages - 1);
+
+            if (end - start < maxVisiblePages - 1) {
+                start = Math.max(1, end - maxVisiblePages + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
     };
 
     // Chart data configurations with fallback data
@@ -345,6 +525,17 @@ const DashboardAdmin = () => {
             legend: {
                 position: 'bottom',
             },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        const item = popularSearches[context.dataIndex];
+                        if (item && item.type) {
+                            return `${item.keyword} (${item.type}): ${item.count} views`;
+                        }
+                        return `${context.label}: ${context.parsed}`;
+                    }
+                }
+            }
         },
     };
 
@@ -433,10 +624,29 @@ const DashboardAdmin = () => {
                                 <div className="h-64">
                                     <Pie data={popularSearchesData} options={chartOptions} />
                                 </div>
-                                {popularSearches.length === 0 && (
+                                {popularSearches.length === 0 ? (
                                     <p className="text-center text-sm text-gray-500 mt-2">
-                                        Chart will display search data when available
+                                        Chart will display university and scholarship interaction data when available
                                     </p>
+                                ) : (
+                                    <div className="mt-4">
+                                        <h4 className="text-sm font-medium text-gray-700 mb-2">Legend:</h4>
+                                        <div className="space-y-1">
+                                            {popularSearches.map((item, index) => (
+                                                <div key={index} className="flex items-center text-xs text-gray-600">
+                                                    <div
+                                                        className="w-3 h-3 rounded-full mr-2"
+                                                        style={{
+                                                            backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'][index]
+                                                        }}
+                                                    ></div>
+                                                    <span className="truncate">
+                            {item.keyword} ({item.type}) - {item.count} interactions
+                        </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
                                 )}
                             </div>
 
@@ -462,12 +672,24 @@ const DashboardAdmin = () => {
                         {/* Recent Activity Table */}
                         <div className="bg-white rounded-3xl border border-gray2nd">
                             <div className="p-6 border-b border-gray2nd">
-                                <h3 className="text-lg font-semibold text-black">
-                                    Recent Activity
-                                    {recentActivities.length === 0 && (
-                                        <span className="text-sm font-normal text-gray ml-2">(No activities yet)</span>
+                                <div className="flex justify-between items-center">
+                                    <h3 className="text-lg font-semibold text-black">
+                                        Recent Activity
+                                        {allActivities.length === 0 && (
+                                            <span className="text-sm font-normal text-gray ml-2">(No activities yet)</span>
+                                        )}
+                                        {allActivities.length > 0 && (
+                                            <span className="text-sm font-normal text-gray ml-2">
+                                                ({allActivities.length} total activities)
+                                            </span>
+                                        )}
+                                    </h3>
+                                    {allActivities.length > ITEMS_PER_PAGE && (
+                                        <div className="text-sm text-gray-500">
+                                            Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, allActivities.length)} of {allActivities.length} activities
+                                        </div>
                                     )}
-                                </h3>
+                                </div>
                             </div>
                             <div className="overflow-x-auto">
                                 <table className="w-full">
@@ -525,6 +747,57 @@ const DashboardAdmin = () => {
                                     </tbody>
                                 </table>
                             </div>
+
+                            {/* Pagination */}
+                            {allActivities.length > ITEMS_PER_PAGE && (
+                                <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                                    <div className="flex items-center text-sm text-gray-500">
+                                        Page {currentPage} of {totalPages}
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                        {/* Previous Button */}
+                                        <button
+                                            onClick={() => handlePageChange(currentPage - 1)}
+                                            disabled={currentPage === 1}
+                                            className={`px-3 py-2 rounded-lg border ${
+                                                currentPage === 1
+                                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                            }`}
+                                        >
+                                            <FaChevronLeft className="text-sm" />
+                                        </button>
+
+                                        {/* Page Numbers */}
+                                        {getPageNumbers().map((pageNum) => (
+                                            <button
+                                                key={pageNum}
+                                                onClick={() => handlePageChange(pageNum)}
+                                                className={`px-3 py-2 rounded-lg border text-sm ${
+                                                    currentPage === pageNum
+                                                        ? 'border-blue-500 bg-blue-500 text-white'
+                                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                }`}
+                                            >
+                                                {pageNum}
+                                            </button>
+                                        ))}
+
+                                        {/* Next Button */}
+                                        <button
+                                            onClick={() => handlePageChange(currentPage + 1)}
+                                            disabled={currentPage === totalPages}
+                                            className={`px-3 py-2 rounded-lg border ${
+                                                currentPage === totalPages
+                                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                            }`}
+                                        >
+                                            <FaChevronRight className="text-sm" />
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 );
@@ -545,7 +818,7 @@ const DashboardAdmin = () => {
                     </div>
                 );
             case 'metadata-management':
-            return <ManageMetadata />
+                return <ManageMetadata />
 
             default:
                 return null;

@@ -11,7 +11,12 @@ import {
     FaSpinner,
     FaExclamationTriangle,
     FaList,
-    FaInfo
+    FaInfo,
+    FaChevronLeft,
+    FaChevronRight,
+    FaSort,
+    FaSortUp,
+    FaSortDown
 } from 'react-icons/fa';
 import {
     getAllMetadata,
@@ -26,10 +31,16 @@ import {
 
 const ManageMetadata = () => {
     const [metadataCollections, setMetadataCollections] = useState([]);
+    const [filteredCollections, setFilteredCollections] = useState([]);
+    const [displayedCollections, setDisplayedCollections] = useState([]);
     const [selectedMetadata, setSelectedMetadata] = useState(null);
+    const [displayedItems, setDisplayedItems] = useState([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [currentItemPage, setCurrentItemPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [itemSearchTerm, setItemSearchTerm] = useState('');
 
     // Modal states
     const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
@@ -45,6 +56,16 @@ const ManageMetadata = () => {
     });
     const [itemForm, setItemForm] = useState('');
 
+    // Sorting states
+    const [sortConfig, setSortConfig] = useState({
+        key: null,
+        direction: 'asc'
+    });
+    const [itemSortConfig, setItemSortConfig] = useState({
+        key: null,
+        direction: 'asc'
+    });
+
     // Confirm delete states
     const [deleteConfirm, setDeleteConfirm] = useState({
         type: null, // 'collection' or 'item'
@@ -52,9 +73,47 @@ const ManageMetadata = () => {
         collectionName: null
     });
 
+    const ITEMS_PER_PAGE = 10;
+
     useEffect(() => {
         loadMetadataCollections();
     }, []);
+
+    useEffect(() => {
+        filterAndSortCollections();
+        setCurrentPage(1);
+    }, [metadataCollections, searchTerm, sortConfig]);
+
+    useEffect(() => {
+        updateDisplayedCollections();
+    }, [filteredCollections, currentPage]);
+
+    useEffect(() => {
+        if (selectedMetadata) {
+            filterAndSortItems();
+        }
+    }, [selectedMetadata, itemSearchTerm, itemSortConfig]);
+
+    useEffect(() => {
+        updateDisplayedItems();
+    }, [selectedMetadata?.filteredList, currentItemPage]);
+
+    const updateDisplayedCollections = () => {
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        setDisplayedCollections(filteredCollections.slice(startIndex, endIndex));
+    };
+
+    const updateDisplayedItems = () => {
+        if (!selectedMetadata?.filteredList) {
+            setDisplayedItems([]);
+            return;
+        }
+
+        const startIndex = (currentItemPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        setDisplayedItems(selectedMetadata.filteredList.slice(startIndex, endIndex));
+    };
 
     const loadMetadataCollections = async () => {
         setLoading(true);
@@ -63,6 +122,7 @@ const ManageMetadata = () => {
         try {
             const collections = await getAllMetadata();
             setMetadataCollections(collections);
+            setCurrentPage(1);
         } catch (err) {
             console.error('Error loading metadata collections:', err);
             setError('Failed to load metadata collections. Please try again.');
@@ -74,17 +134,140 @@ const ManageMetadata = () => {
     const loadMetadataDetails = async (metadataName) => {
         try {
             const metadata = await getMetadata(metadataName);
+            if (metadata) {
+                metadata.filteredList = metadata.list || [];
+            }
             setSelectedMetadata(metadata);
+            setCurrentItemPage(1);
         } catch (err) {
             console.error('Error loading metadata details:', err);
             setError(`Failed to load ${metadataName} details.`);
         }
     };
 
-    const filteredCollections = metadataCollections.filter(collection =>
-        collection.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (collection.description || '').toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const sortData = (data, config, isItems = false) => {
+        if (!config.key) return data;
+
+        return [...data].sort((a, b) => {
+            let aValue, bValue;
+
+            if (isItems) {
+                // For items, we're just sorting strings
+                aValue = a.toString().toLowerCase();
+                bValue = b.toString().toLowerCase();
+            } else {
+                // For collections
+                switch (config.key) {
+                    case 'name':
+                    case 'description':
+                        aValue = (a[config.key] || '').toString().toLowerCase();
+                        bValue = (b[config.key] || '').toString().toLowerCase();
+                        break;
+                    case 'itemCount':
+                        aValue = a.itemCount || 0;
+                        bValue = b.itemCount || 0;
+                        break;
+                    case 'updatedAt':
+                    case 'createdAt':
+                        aValue = a[config.key];
+                        bValue = b[config.key];
+
+                        // Convert to timestamp for comparison
+                        if (aValue && aValue.toDate) aValue = aValue.toDate().getTime();
+                        else if (aValue) aValue = new Date(aValue).getTime();
+                        else aValue = 0;
+
+                        if (bValue && bValue.toDate) bValue = bValue.toDate().getTime();
+                        else if (bValue) bValue = new Date(bValue).getTime();
+                        else bValue = 0;
+                        break;
+                    default:
+                        aValue = a[config.key] || '';
+                        bValue = b[config.key] || '';
+                }
+            }
+
+            if (aValue < bValue) {
+                return config.direction === 'asc' ? -1 : 1;
+            }
+            if (aValue > bValue) {
+                return config.direction === 'asc' ? 1 : -1;
+            }
+            return 0;
+        });
+    };
+
+    const filterAndSortCollections = () => {
+        let filtered = [...metadataCollections];
+
+        // Apply search filter
+        if (searchTerm) {
+            filtered = filtered.filter(collection =>
+                (collection.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (collection.description || '').toLowerCase().includes(searchTerm.toLowerCase())
+            );
+        }
+
+        // Apply sorting
+        const sorted = sortData(filtered, sortConfig);
+
+        setFilteredCollections(sorted);
+        // setCurrentPage(1); // Reset to first page when filters or sorting change
+    };
+
+    const filterAndSortItems = () => {
+        if (!selectedMetadata || !selectedMetadata.list) return;
+
+        let filtered = [...selectedMetadata.list];
+
+        // Apply search filter
+        if (itemSearchTerm) {
+            filtered = filtered.filter(item =>
+                item.toLowerCase().includes(itemSearchTerm.toLowerCase())
+            );
+        }
+
+        // Apply sorting
+        const sorted = sortData(filtered, itemSortConfig, true);
+
+        setSelectedMetadata(prev => ({
+            ...prev,
+            filteredList: sorted
+        }));
+        setCurrentItemPage(1);
+    };
+
+    const handleSort = (key) => {
+        let direction = 'asc';
+
+        if (sortConfig.key === key && sortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
+
+        setSortConfig({ key, direction });
+    };
+
+    const handleItemSort = (key) => {
+        let direction = 'asc';
+
+        if (itemSortConfig.key === key && itemSortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
+
+        setItemSortConfig({ key, direction });
+    };
+
+    const getSortIcon = (columnKey, isItems = false) => {
+        const config = isItems ? itemSortConfig : sortConfig;
+
+        if (config.key !== columnKey) {
+            return <FaSort className="text-gray-400" />;
+        }
+
+        return config.direction === 'asc'
+            ? <FaSortUp className="text-blue-500" />
+            : <FaSortDown className="text-blue-500" />;
+    };
 
     const handleCreateCollection = () => {
         setEditingCollection(null);
@@ -141,17 +324,24 @@ const ManageMetadata = () => {
     };
 
     const handleDeleteCollection = async (collectionName) => {
+        console.log('Delete collection clicked for:', collectionName);
+        console.log('Current deleteConfirm state:', deleteConfirm);
+
         if (deleteConfirm.type !== 'collection' || deleteConfirm.target !== collectionName) {
+            console.log('Setting delete confirmation for collection:', collectionName);
             setDeleteConfirm({
                 type: 'collection',
                 target: collectionName,
                 collectionName: null
             });
             setTimeout(() => {
+                console.log('Auto resetting delete confirmation');
                 setDeleteConfirm({ type: null, target: null, collectionName: null });
             }, 5000);
             return;
         }
+
+        console.log('Proceeding with collection delete for:', collectionName);
 
         try {
             await deleteMetadata(collectionName);
@@ -163,9 +353,10 @@ const ManageMetadata = () => {
             }
 
             setDeleteConfirm({ type: null, target: null, collectionName: null });
+            console.log('Collection deleted successfully');
         } catch (err) {
             console.error('Error deleting collection:', err);
-            setError('Failed to delete collection');
+            setError(`Failed to delete collection: ${err.message || 'Unknown error'}`);
         }
     };
 
@@ -211,26 +402,34 @@ const ManageMetadata = () => {
     };
 
     const handleDeleteItem = async (item) => {
+        console.log('Delete item clicked for:', item);
+        console.log('Current deleteConfirm state:', deleteConfirm);
+
         if (deleteConfirm.type !== 'item' || deleteConfirm.target !== item) {
+            console.log('Setting delete confirmation for item:', item);
             setDeleteConfirm({
                 type: 'item',
                 target: item,
                 collectionName: selectedMetadata.name
             });
             setTimeout(() => {
+                console.log('Auto resetting delete confirmation');
                 setDeleteConfirm({ type: null, target: null, collectionName: null });
             }, 5000);
             return;
         }
+
+        console.log('Proceeding with item delete for:', item);
 
         try {
             await removeMetadataItem(selectedMetadata.name, item);
             await loadMetadataDetails(selectedMetadata.name);
             await loadMetadataCollections(); // Refresh to update item counts
             setDeleteConfirm({ type: null, target: null, collectionName: null });
+            console.log('Item deleted successfully');
         } catch (err) {
             console.error('Error deleting item:', err);
-            setError('Failed to delete item');
+            setError(`Failed to delete item: ${err.message || 'Unknown error'}`);
         }
     };
 
@@ -249,6 +448,74 @@ const ManageMetadata = () => {
         } catch (error) {
             return 'Invalid Date';
         }
+    };
+
+    // Pagination functions for collections
+    const totalPages = Math.ceil(filteredCollections.length / ITEMS_PER_PAGE);
+
+    const handlePageChange = (newPage) => {
+        console.log('handlePageChange called:', newPage); // Debug log
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+        }
+    };
+
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+
+        if (totalPages <= maxVisiblePages) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + maxVisiblePages - 1);
+
+            if (end - start < maxVisiblePages - 1) {
+                start = Math.max(1, end - maxVisiblePages + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
+    };
+
+    // Pagination functions for items
+    const totalItemPages = selectedMetadata?.filteredList ? Math.ceil(selectedMetadata.filteredList.length / ITEMS_PER_PAGE) : 0;
+
+    const handleItemPageChange = (newPage) => {
+        console.log('handleItemPageChange called:', newPage); // Debug log
+        if (newPage >= 1 && newPage <= totalItemPages) {
+            setCurrentItemPage(newPage);
+        }
+    };
+
+    const getItemPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+
+        if (totalItemPages <= maxVisiblePages) {
+            for (let i = 1; i <= totalItemPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            let start = Math.max(1, currentItemPage - 2);
+            let end = Math.min(totalItemPages, start + maxVisiblePages - 1);
+
+            if (end - start < maxVisiblePages - 1) {
+                start = Math.max(1, end - maxVisiblePages + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
     };
 
     if (loading) {
@@ -273,6 +540,9 @@ const ManageMetadata = () => {
                         </h2>
                         <p className="text-gray-600 mt-1">
                             Manage system metadata collections and their data
+                            {filteredCollections.length > 0 && (
+                                <span className="ml-2">({filteredCollections.length} total collections)</span>
+                            )}
                         </p>
                     </div>
                     <button
@@ -284,16 +554,88 @@ const ManageMetadata = () => {
                     </button>
                 </div>
 
-                {/* Search */}
-                <div className="relative max-w-md">
-                    <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                    <input
-                        type="text"
-                        placeholder="Search collections..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
+                {/* Search and Sorting Info */}
+                <div className="space-y-4">
+                    <div className="relative max-w-md">
+                        <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                        <input
+                            type="text"
+                            placeholder="Search collections..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                    </div>
+
+                    {/* Sorting Info */}
+                    {sortConfig.key && (
+                        <div className="text-sm text-gray-500">
+                            Sorted by: <span className="font-medium capitalize">
+                                {sortConfig.key === 'itemCount' ? 'Item Count' :
+                                    sortConfig.key === 'updatedAt' ? 'Updated Date' :
+                                        sortConfig.key === 'createdAt' ? 'Created Date' :
+                                            sortConfig.key}
+                            </span>
+                            <span className="ml-1">({sortConfig.direction === 'asc' ? 'A-Z / Low-High / Oldest-Newest' : 'Z-A / High-Low / Newest-Oldest'})</span>
+                            <button
+                                onClick={() => setSortConfig({ key: null, direction: 'asc' })}
+                                className="ml-2 text-blue-500 hover:text-blue-700 underline"
+                            >
+                                Clear sorting
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Pagination Info */}
+                    {filteredCollections.length > ITEMS_PER_PAGE && (
+                        <div className="mt-4 flex items-center justify-between border-t pt-4">
+                            <div className="text-xs text-gray-500">
+                                Page {currentPage} of {totalPages}
+                            </div>
+                            <div className="flex items-center space-x-1">
+                                <button
+                                    onClick={() => handlePageChange(currentPage - 1)}
+                                    disabled={currentPage === 1}
+                                    className={`px-2 py-1 rounded border text-xs transition-colors ${
+                                        currentPage === 1
+                                            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
+                                    }`}
+                                    style={{ pointerEvents: currentPage === 1 ? 'none' : 'auto' }} // Tambahkan ini
+                                >
+                                    <FaChevronLeft />
+                                </button>
+
+                                {getPageNumbers().map((pageNum) => (
+                                    <button
+                                        key={pageNum}
+                                        onClick={() => handlePageChange(pageNum)}
+                                        className={`px-2 py-1 rounded border text-xs transition-colors ${
+                                            currentPage === pageNum
+                                                ? 'border-blue-500 bg-blue-500 text-white'
+                                                : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
+                                        }`}
+                                        style={{ pointerEvents: 'auto' }} // Pastikan selalu bisa diklik
+                                    >
+                                        {pageNum}
+                                    </button>
+                                ))}
+
+                                <button
+                                    onClick={() => handlePageChange(currentPage + 1)}
+                                    disabled={currentPage === totalPages}
+                                    className={`px-34 py-1 rounded border text-xs transition-colors ${
+                                        currentPage === totalPages
+                                            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
+                                    }`}
+                                    style={{ pointerEvents: currentPage === totalPages ? 'none' : 'auto' }} // Tambahkan ini
+                                >
+                                    <FaChevronRight />
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -330,73 +672,145 @@ const ManageMetadata = () => {
                                 </p>
                             </div>
                         ) : (
-                            <div className="space-y-2">
-                                {filteredCollections.map((collection) => (
-                                    <div
-                                        key={collection.id}
-                                        className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                                            selectedMetadata?.name === collection.name
-                                                ? 'bg-blue-50 border-blue-300'
-                                                : 'hover:bg-gray-50'
-                                        }`}
-                                        onClick={() => loadMetadataDetails(collection.name)}
-                                    >
-                                        <div className="flex justify-between items-start">
-                                            <div className="flex-1">
-                                                <h4 className="font-medium text-gray-900">
-                                                    {collection.name}
-                                                </h4>
-                                                {collection.description && (
-                                                    <p className="text-sm text-gray-600 mt-1">
-                                                        {collection.description}
-                                                    </p>
-                                                )}
-                                                <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
-                                                    <span className="flex items-center gap-1">
-                                                        <FaList />
-                                                        {collection.itemCount} items
-                                                    </span>
-                                                    {collection.updatedAt && (
-                                                        <span>
-                                                            Updated: {formatDate(collection.updatedAt)}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-1 ml-2">
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleEditCollection(collection);
-                                                    }}
-                                                    className="p-1 text-gray-400 hover:text-blue-500"
-                                                    title="Edit collection"
-                                                >
-                                                    <FaEdit className="text-sm" />
-                                                </button>
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDeleteCollection(collection.name);
-                                                    }}
-                                                    className={`p-1 transition-colors ${
-                                                        deleteConfirm.type === 'collection' && deleteConfirm.target === collection.name
-                                                            ? 'text-red-600 bg-red-100'
-                                                            : 'text-gray-400 hover:text-red-500'
-                                                    }`}
-                                                    title={
-                                                        deleteConfirm.type === 'collection' && deleteConfirm.target === collection.name
-                                                            ? 'Click again to confirm'
-                                                            : 'Delete collection'
-                                                    }
-                                                >
-                                                    <FaTrash className="text-sm" />
-                                                </button>
-                                            </div>
+                            <>
+                                {/* Collections Table */}
+                                <div className="space-y-2">
+                                    {/* Table Header */}
+                                    <div className="bg-gray-50 p-2 rounded-lg">
+                                        <div className="flex items-center justify-between text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            <button
+                                                onClick={() => handleSort('name')}
+                                                className="flex items-center gap-1 hover:text-gray-700"
+                                            >
+                                                Name {getSortIcon('name')}
+                                            </button>
+                                            <button
+                                                onClick={() => handleSort('itemCount')}
+                                                className="flex items-center gap-1 hover:text-gray-700"
+                                            >
+                                                Items {getSortIcon('itemCount')}
+                                            </button>
                                         </div>
                                     </div>
-                                ))}
-                            </div>
+
+                                    {displayedCollections.map((collection) => (
+                                        <div
+                                            key={collection.id}
+                                            className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                                                selectedMetadata?.name === collection.name
+                                                    ? 'bg-blue-50 border-blue-300'
+                                                    : 'hover:bg-gray-50'
+                                            }`}
+                                            onClick={() => loadMetadataDetails(collection.name)}
+                                        >
+                                            <div className="flex justify-between items-start">
+                                                <div className="flex-1">
+                                                    <h4 className="font-medium text-gray-900">
+                                                        {collection.name}
+                                                    </h4>
+                                                    {collection.description && (
+                                                        <p className="text-sm text-gray-600 mt-1 truncate">
+                                                            {collection.description}
+                                                        </p>
+                                                    )}
+                                                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                                                        <span className="flex items-center gap-1">
+                                                            <FaList />
+                                                            {collection.itemCount} items
+                                                        </span>
+                                                        {collection.updatedAt && (
+                                                            <span>
+                                                                Updated: {formatDate(collection.updatedAt)}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-1 ml-2">
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleEditCollection(collection);
+                                                        }}
+                                                        className="p-1 text-gray-400 hover:text-blue-500"
+                                                        title="Edit collection"
+                                                    >
+                                                        <FaEdit className="text-sm" />
+                                                    </button>
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDeleteCollection(collection.name);
+                                                        }}
+                                                        className={`p-1 transition-colors ${
+                                                            deleteConfirm.type === 'collection' && deleteConfirm.target === collection.name
+                                                                ? 'text-white bg-red-600 px-2 py-1 rounded'
+                                                                : 'text-gray-400 hover:text-red-500'
+                                                        }`}
+                                                        title={
+                                                            deleteConfirm.type === 'collection' && deleteConfirm.target === collection.name
+                                                                ? 'Click again to confirm'
+                                                                : 'Delete collection'
+                                                        }
+                                                    >
+                                                        <FaTrash className="text-sm" />
+                                                        {deleteConfirm.type === 'collection' && deleteConfirm.target === collection.name && (
+                                                            <span className="ml-1 text-xs">Confirm?</span>
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* Collections Pagination */}
+                                {filteredCollections.length > ITEMS_PER_PAGE && (
+                                    <div className="mt-4 flex items-center justify-between border-t pt-4">
+                                        <div className="text-xs text-gray-500">
+                                            Page {currentPage} of {totalPages}
+                                        </div>
+                                        <div className="flex items-center space-x-1">
+                                            <button
+                                                onClick={() => handlePageChange(currentPage - 1)}
+                                                disabled={currentPage === 1}
+                                                className={`px-2 py-1 rounded border text-xs ${
+                                                    currentPage === 1
+                                                        ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                }`}
+                                            >
+                                                <FaChevronLeft />
+                                            </button>
+
+                                            {getPageNumbers().map((pageNum) => (
+                                                <button
+                                                    key={pageNum}
+                                                    onClick={() => handlePageChange(pageNum)}
+                                                    className={`px-2 py-1 rounded border text-xs ${
+                                                        currentPage === pageNum
+                                                            ? 'border-blue-500 bg-blue-500 text-white'
+                                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    {pageNum}
+                                                </button>
+                                            ))}
+
+                                            <button
+                                                onClick={() => handlePageChange(currentPage + 1)}
+                                                disabled={currentPage === totalPages}
+                                                className={`px-2 py-1 rounded border text-xs ${
+                                                    currentPage === totalPages
+                                                        ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                }`}
+                                            >
+                                                <FaChevronRight />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </>
                         )}
                     </div>
                 </div>
@@ -416,7 +830,8 @@ const ManageMetadata = () => {
                                         </p>
                                     )}
                                     <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                                        <span>{selectedMetadata.list?.length || 0} items</span>
+                                        <span>{selectedMetadata.filteredList?.length || 0} items shown</span>
+                                        <span>({selectedMetadata.list?.length || 0} total items)</span>
                                         {selectedMetadata.createdAt && (
                                             <span>Created: {formatDate(selectedMetadata.createdAt)}</span>
                                         )}
@@ -434,51 +849,166 @@ const ManageMetadata = () => {
                                 </button>
                             </div>
 
-                            {/* Items List */}
-                            {selectedMetadata.list && selectedMetadata.list.length > 0 ? (
-                                <div className="space-y-2">
-                                    {selectedMetadata.list.map((item, index) => (
-                                        <div
-                                            key={index}
-                                            className="flex justify-between items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                            {/* Item Search and Sorting */}
+                            <div className="mb-4 space-y-2">
+                                <div className="relative max-w-md">
+                                    <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                    <input
+                                        type="text"
+                                        placeholder="Search items..."
+                                        value={itemSearchTerm}
+                                        onChange={(e) => setItemSearchTerm(e.target.value)}
+                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    />
+                                </div>
+
+                                {/* Item Sorting Info */}
+                                {itemSortConfig.key && (
+                                    <div className="text-sm text-gray-500">
+                                        Items sorted: <span className="font-medium">
+                                            {itemSortConfig.direction === 'asc' ? 'A-Z' : 'Z-A'}
+                                        </span>
+                                        <button
+                                            onClick={() => setItemSortConfig({ key: null, direction: 'asc' })}
+                                            className="ml-2 text-blue-500 hover:text-blue-700 underline"
                                         >
-                                            <span className="font-medium text-gray-900">{item}</span>
-                                            <div className="flex items-center gap-2">
+                                            Clear sorting
+                                        </button>
+                                    </div>
+                                )}
+
+                                {/* Item Pagination Info */}
+                                {selectedMetadata.filteredList && selectedMetadata.filteredList.length > ITEMS_PER_PAGE && (
+                                    <div className="text-sm text-gray-500">
+                                        Showing {((currentItemPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentItemPage * ITEMS_PER_PAGE, selectedMetadata.filteredList.length)} of {selectedMetadata.filteredList.length} items
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Items List */}
+                            {selectedMetadata.filteredList && selectedMetadata.filteredList.length > 0 ? (
+                                <>
+                                    {/* Items Table Header */}
+                                    <div className="bg-gray-50 p-3 rounded-lg mb-2">
+                                        <div className="flex items-center justify-between">
+                                            <button
+                                                onClick={() => handleItemSort('item')}
+                                                className="flex items-center gap-2 text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
+                                            >
+                                                Item Value {getSortIcon('item', true)}
+                                            </button>
+                                            <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Actions
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Items */}
+                                    <div className="space-y-2">
+                                        {displayedItems.map((item, index) => (
+                                            <div
+                                                key={index}
+                                                className="flex justify-between items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                                                onClick={() => handleEditItem(item)} // Tambahkan onClick handler
+                                            >
+                                                <span className="font-medium text-gray-900">{item}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation(); // Prevent event bubbling
+                                                            handleEditItem(item);
+                                                        }}
+                                                        className="p-1 text-gray-400 hover:text-blue-500 cursor-pointer"
+                                                        title="Edit item"
+                                                    >
+                                                        <FaEdit className="text-sm" />
+                                                    </button>
+
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation(); // Prevent event bubbling
+                                                            handleDeleteItem(item);
+                                                        }}
+                                                        className={`p-1 transition-colors cursor-pointer ${
+                                                            deleteConfirm.type === 'item' && deleteConfirm.target === item
+                                                                ? 'text-white bg-red-600 px-2 py-1 rounded'
+                                                                : 'text-gray-400 hover:text-red-500'
+                                                        }`}
+                                                        title={
+                                                            deleteConfirm.type === 'item' && deleteConfirm.target === item
+                                                                ? 'Click again to confirm'
+                                                                : 'Delete item'
+                                                        }
+                                                    >
+                                                        <FaTrash className="text-sm" />
+                                                        {deleteConfirm.type === 'item' && deleteConfirm.target === item && (
+                                                            <span className="ml-1 text-xs">Confirm?</span>
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Items Pagination */}
+                                    {selectedMetadata.filteredList && selectedMetadata.filteredList.length > ITEMS_PER_PAGE && (
+                                        <div className="mt-4 flex items-center justify-between border-t pt-4">
+                                            <div className="text-sm text-gray-500">
+                                                Page {currentItemPage} of {totalItemPages}
+                                            </div>
+                                            <div className="flex items-center space-x-2">
                                                 <button
-                                                    onClick={() => handleEditItem(item)}
-                                                    className="p-1 text-gray-400 hover:text-blue-500"
-                                                    title="Edit item"
-                                                >
-                                                    <FaEdit className="text-sm" />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDeleteItem(item)}
-                                                    className={`p-1 transition-colors ${
-                                                        deleteConfirm.type === 'item' && deleteConfirm.target === item
-                                                            ? 'text-red-600 bg-red-100 px-2 py-1 rounded'
-                                                            : 'text-gray-400 hover:text-red-500'
+                                                    onClick={() => handleItemPageChange(currentItemPage - 1)}
+                                                    disabled={currentItemPage === 1}
+                                                    className={`px-3 py-2 rounded-lg border transition-colors relative z-80 ${
+                                                        currentItemPage === 1
+                                                            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
                                                     }`}
-                                                    title={
-                                                        deleteConfirm.type === 'item' && deleteConfirm.target === item
-                                                            ? 'Click again to confirm'
-                                                            : 'Delete item'
-                                                    }
                                                 >
-                                                    <FaTrash className="text-sm" />
-                                                    {deleteConfirm.type === 'item' && deleteConfirm.target === item && (
-                                                        <span className="ml-1 text-xs">Confirm?</span>
-                                                    )}
+                                                    <FaChevronLeft className="text-sm" />
+                                                </button>
+
+                                                {getItemPageNumbers().map((pageNum) => (
+                                                    <button
+                                                        key={pageNum}
+                                                        onClick={() => handleItemPageChange(pageNum)}
+                                                        className={`px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer ${
+                                                            currentItemPage === pageNum
+                                                                ? 'border-blue-500 bg-blue-500 text-white'
+                                                                : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                        }`}
+                                                    >
+                                                        {pageNum}
+                                                    </button>
+                                                ))}
+
+                                                <button
+                                                    onClick={() => handleItemPageChange(currentItemPage + 1)}
+                                                    disabled={currentItemPage === totalItemPages}
+                                                    className={`px-3 py-2 rounded-lg border transition-colors relative z-80 ${
+                                                        currentItemPage === totalItemPages
+                                                            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
+                                                    }`}
+                                                >
+                                                    <FaChevronRight className="text-sm" />
                                                 </button>
                                             </div>
                                         </div>
-                                    ))}
-                                </div>
+                                    )}
+                                </>
                             ) : (
                                 <div className="text-center py-12">
                                     <FaList className="text-4xl text-gray-300 mx-auto mb-4" />
-                                    <p className="text-gray-500 text-lg font-medium mb-2">No Items Found</p>
+                                    <p className="text-gray-500 text-lg font-medium mb-2">
+                                        {selectedMetadata.list && selectedMetadata.list.length > 0 ? 'No items match your search' : 'No Items Found'}
+                                    </p>
                                     <p className="text-gray-400">
-                                        This collection is empty. Add some items to get started.
+                                        {selectedMetadata.list && selectedMetadata.list.length > 0
+                                            ? 'Try adjusting your search criteria'
+                                            : 'This collection is empty. Add some items to get started.'
+                                        }
                                     </p>
                                 </div>
                             )}

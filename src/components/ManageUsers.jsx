@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import {
     collection,
@@ -22,12 +21,19 @@ import {
     FaUserTag,
     FaToggleOn,
     FaToggleOff,
-    FaMapMarkerAlt
+    FaMapMarkerAlt,
+    FaChevronLeft,
+    FaChevronRight,
+    FaSort,
+    FaSortUp,
+    FaSortDown
 } from 'react-icons/fa';
 
 const ManageUsers = () => {
     const [users, setUsers] = useState([]);
     const [filteredUsers, setFilteredUsers] = useState([]);
+    const [displayedUsers, setDisplayedUsers] = useState([]);
+    const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,13 +46,31 @@ const ManageUsers = () => {
     const [cityFilter, setCityFilter] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState(null);
 
+    // Sorting states
+    const [sortConfig, setSortConfig] = useState({
+        key: null,
+        direction: 'asc'
+    });
+
+    const ITEMS_PER_PAGE = 10;
+
     useEffect(() => {
         loadUsers();
     }, []);
 
     useEffect(() => {
-        filterUsers();
-    }, [users, searchTerm, roleFilter, statusFilter, countryFilter, provinceFilter, cityFilter]);
+        filterAndSortUsers();
+    }, [users, searchTerm, roleFilter, statusFilter, countryFilter, provinceFilter, cityFilter, sortConfig]);
+
+    useEffect(() => {
+        updateDisplayedUsers();
+    }, [filteredUsers, currentPage]);
+
+    const updateDisplayedUsers = () => {
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        setDisplayedUsers(filteredUsers.slice(startIndex, endIndex));
+    };
 
     const loadUsers = async () => {
         setLoading(true);
@@ -87,6 +111,7 @@ const ManageUsers = () => {
             });
 
             setUsers(usersList);
+            setCurrentPage(1); // Reset to first page when data is loaded
         } catch (err) {
             console.error('Error loading users:', err);
             setError('Failed to load users. Please try again.');
@@ -95,9 +120,65 @@ const ManageUsers = () => {
         }
     };
 
-    const filterUsers = () => {
+    const sortData = (data, config) => {
+        if (!config.key) return data;
+
+        return [...data].sort((a, b) => {
+            let aValue = a[config.key];
+            let bValue = b[config.key];
+
+            // Handle special cases for different field types
+            switch (config.key) {
+                case 'name':
+                case 'email':
+                case 'role':
+                case 'status':
+                case 'country':
+                case 'province':
+                case 'city':
+                    aValue = (aValue || '').toString().toLowerCase();
+                    bValue = (bValue || '').toString().toLowerCase();
+                    break;
+                case 'location':
+                    aValue = formatLocation(a).toLowerCase();
+                    bValue = formatLocation(b).toLowerCase();
+                    break;
+                case 'applications':
+                    aValue = getApplicationCount(a.applicationStatus);
+                    bValue = getApplicationCount(b.applicationStatus);
+                    break;
+                case 'signupDate':
+                    aValue = a.signupDate || a.createdAt;
+                    bValue = b.signupDate || b.createdAt;
+
+                    // Convert to timestamp for comparison
+                    if (aValue && aValue.toDate) aValue = aValue.toDate().getTime();
+                    else if (aValue) aValue = new Date(aValue).getTime();
+                    else aValue = 0;
+
+                    if (bValue && bValue.toDate) bValue = bValue.toDate().getTime();
+                    else if (bValue) bValue = new Date(bValue).getTime();
+                    else bValue = 0;
+                    break;
+                default:
+                    aValue = aValue || '';
+                    bValue = bValue || '';
+            }
+
+            if (aValue < bValue) {
+                return config.direction === 'asc' ? -1 : 1;
+            }
+            if (aValue > bValue) {
+                return config.direction === 'asc' ? 1 : -1;
+            }
+            return 0;
+        });
+    };
+
+    const filterAndSortUsers = () => {
         let filtered = [...users];
 
+        // Apply filters first
         // Search by name, email, or location
         if (searchTerm) {
             filtered = filtered.filter(user =>
@@ -135,7 +216,31 @@ const ManageUsers = () => {
             filtered = filtered.filter(user => user.city === cityFilter);
         }
 
-        setFilteredUsers(filtered);
+        // Apply sorting
+        const sorted = sortData(filtered, sortConfig);
+
+        setFilteredUsers(sorted);
+        setCurrentPage(1); // Reset to first page when filters or sorting change
+    };
+
+    const handleSort = (key) => {
+        let direction = 'asc';
+
+        if (sortConfig.key === key && sortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
+
+        setSortConfig({ key, direction });
+    };
+
+    const getSortIcon = (columnKey) => {
+        if (sortConfig.key !== columnKey) {
+            return <FaSort className="text-gray-400" />;
+        }
+
+        return sortConfig.direction === 'asc'
+            ? <FaSortUp className="text-blue-500" />
+            : <FaSortDown className="text-blue-500" />;
     };
 
     const handleUpdateUser = async (userId, updateData) => {
@@ -236,6 +341,39 @@ const ManageUsers = () => {
         return locationParts.length > 0 ? locationParts.join(', ') : 'Unknown Location';
     };
 
+    // Pagination functions
+    const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE);
+
+    const handlePageChange = (newPage) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+        }
+    };
+
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+
+        if (totalPages <= maxVisiblePages) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + maxVisiblePages - 1);
+
+            if (end - start < maxVisiblePages - 1) {
+                start = Math.max(1, end - maxVisiblePages + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
+    };
+
     if (loading) {
         return (
             <div className="bg-white p-6 rounded-3xl border border-gray-200">
@@ -258,12 +396,15 @@ const ManageUsers = () => {
                         </h2>
                         <p className="text-gray mt-1">
                             View, edit, and manage user accounts
+                            {filteredUsers.length > 0 && (
+                                <span className="ml-2">({filteredUsers.length} total users)</span>
+                            )}
                         </p>
                     </div>
                 </div>
 
                 {/* Filters */}
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
                     <div className="relative">
                         <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                         <input
@@ -328,6 +469,29 @@ const ManageUsers = () => {
                         ))}
                     </select>
                 </div>
+
+                {/* Sorting Info */}
+                {sortConfig.key && (
+                    <div className="text-sm text-gray-500 mb-2">
+                        Sorted by: <span className="font-medium capitalize">
+                            {sortConfig.key === 'signupDate' ? 'Signup Date' : sortConfig.key}
+                        </span>
+                        <span className="ml-1">({sortConfig.direction === 'asc' ? 'A-Z / Low-High / Oldest-Newest' : 'Z-A / High-Low / Newest-Oldest'})</span>
+                        <button
+                            onClick={() => setSortConfig({ key: null, direction: 'asc' })}
+                            className="ml-2 text-blue-500 hover:text-blue-700 underline"
+                        >
+                            Clear sorting
+                        </button>
+                    </div>
+                )}
+
+                {/* Pagination Info */}
+                {filteredUsers.length > ITEMS_PER_PAGE && (
+                    <div className="text-sm text-gray-500">
+                        Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredUsers.length)} of {filteredUsers.length} users
+                    </div>
+                )}
             </div>
 
             {/* Error Message */}
@@ -356,23 +520,59 @@ const ManageUsers = () => {
                     <table className="w-full">
                         <thead className="bg-gray-50">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                User
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('name')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>User</span>
+                                    {getSortIcon('name')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Role
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('role')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Role</span>
+                                    {getSortIcon('role')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Status
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('status')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Status</span>
+                                    {getSortIcon('status')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Location
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('location')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Location</span>
+                                    {getSortIcon('location')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Applications
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('applications')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Applications</span>
+                                    {getSortIcon('applications')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Signup Date
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('signupDate')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Signup Date</span>
+                                    {getSortIcon('signupDate')}
+                                </div>
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Actions
@@ -380,7 +580,7 @@ const ManageUsers = () => {
                         </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200">
-                        {filteredUsers.map((user) => (
+                        {displayedUsers.map((user) => (
                             <tr key={user.id} className="hover:bg-gray-50">
                                 <td className="px-6 py-4 whitespace-nowrap">
                                     <div className="flex items-center">
@@ -478,6 +678,57 @@ const ManageUsers = () => {
                     </table>
                 )}
             </div>
+
+            {/* Pagination */}
+            {filteredUsers.length > ITEMS_PER_PAGE && (
+                <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                    <div className="flex items-center text-sm text-gray-500">
+                        Page {currentPage} of {totalPages}
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        {/* Previous Button */}
+                        <button
+                            onClick={() => handlePageChange(currentPage - 1)}
+                            disabled={currentPage === 1}
+                            className={`px-3 py-2 rounded-lg border ${
+                                currentPage === 1
+                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                            <FaChevronLeft className="text-sm" />
+                        </button>
+
+                        {/* Page Numbers */}
+                        {getPageNumbers().map((pageNum) => (
+                            <button
+                                key={pageNum}
+                                onClick={() => handlePageChange(pageNum)}
+                                className={`px-3 py-2 rounded-lg border text-sm ${
+                                    currentPage === pageNum
+                                        ? 'border-blue-500 bg-blue-500 text-white'
+                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                {pageNum}
+                            </button>
+                        ))}
+
+                        {/* Next Button */}
+                        <button
+                            onClick={() => handlePageChange(currentPage + 1)}
+                            disabled={currentPage === totalPages}
+                            className={`px-3 py-2 rounded-lg border ${
+                                currentPage === totalPages
+                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                            <FaChevronRight className="text-sm" />
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* User Detail Modal */}
             <UserModal

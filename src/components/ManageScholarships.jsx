@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import {
     collection,
@@ -5,7 +6,8 @@ import {
     addDoc,
     updateDoc,
     deleteDoc,
-    doc
+    doc,
+    arrayRemove
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import ScholarshipModal from './ScholarshipsModal.jsx';
@@ -18,12 +20,21 @@ import {
     FaGlobe,
     FaExternalLinkAlt,
     FaListUl,
-    FaTag
+    FaTag,
+    FaUniversity,
+    FaChevronLeft,
+    FaChevronRight,
+    FaSort,
+    FaSortUp,
+    FaSortDown
 } from 'react-icons/fa';
 
 const ManageScholarships = () => {
     const [scholarships, setScholarships] = useState([]);
     const [filteredScholarships, setFilteredScholarships] = useState([]);
+    const [displayedScholarships, setDisplayedScholarships] = useState([]);
+    const [universities, setUniversities] = useState([]);
+    const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -31,26 +42,58 @@ const ManageScholarships = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [countryFilter, setCountryFilter] = useState('');
     const [typeFilter, setTypeFilter] = useState('');
+    const [universityFilter, setUniversityFilter] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState(null);
 
+    // Sorting states
+    const [sortConfig, setSortConfig] = useState({
+        key: null,
+        direction: 'asc'
+    });
+
+    const ITEMS_PER_PAGE = 10;
+
     useEffect(() => {
-        loadScholarships();
+        loadData();
     }, []);
 
     useEffect(() => {
-        filterScholarships();
-    }, [scholarships, searchTerm, countryFilter, typeFilter]);
+        filterAndSortScholarships();
+    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig]);
 
-    const loadScholarships = async () => {
+    useEffect(() => {
+        updateDisplayedScholarships();
+    }, [filteredScholarships, currentPage]);
+
+    const updateDisplayedScholarships = () => {
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        setDisplayedScholarships(filteredScholarships.slice(startIndex, endIndex));
+    };
+
+    const loadData = async () => {
         setLoading(true);
         setError('');
 
         try {
+            // Load scholarships
             const scholarshipsCollection = collection(db, 'scholarships');
-            const snapshot = await getDocs(scholarshipsCollection);
+            const scholarshipsSnapshot = await getDocs(scholarshipsCollection);
 
-            const scholarshipsList = snapshot.docs.map(doc => {
+            // Load universities
+            const universitiesCollection = collection(db, 'universities');
+            const universitiesSnapshot = await getDocs(universitiesCollection);
+
+            const universitiesData = universitiesSnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setUniversities(universitiesData);
+
+            const scholarshipsList = scholarshipsSnapshot.docs.map(doc => {
                 const data = doc.data();
+                const university = universitiesData.find(uni => uni.id === data.university);
+
                 return {
                     id: doc.id,
                     ...data,
@@ -60,28 +103,70 @@ const ManageScholarships = () => {
                     description: data.description || '',
                     eligibility: data.eligibility || [],
                     link: data.link || '',
-                    type: data.type || ''
+                    type: data.type || '',
+                    university: data.university || '',
+                    universityName: university ? university.name : 'Unknown University',
+                    majors: data.majors || []
                 };
             });
 
             setScholarships(scholarshipsList);
+            setCurrentPage(1); // Reset to first page when data is loaded
         } catch (err) {
-            console.error('Error loading scholarships:', err);
-            setError('Failed to load scholarships. Please try again.');
+            console.error('Error loading data:', err);
+            setError('Failed to load data. Please try again.');
         } finally {
             setLoading(false);
         }
     };
 
-    const filterScholarships = () => {
+    const sortData = (data, config) => {
+        if (!config.key) return data;
+
+        return [...data].sort((a, b) => {
+            let aValue = a[config.key];
+            let bValue = b[config.key];
+
+            // Handle special cases for different field types
+            switch (config.key) {
+                case 'name':
+                case 'country':
+                case 'type':
+                case 'universityName':
+                    aValue = (aValue || '').toString().toLowerCase();
+                    bValue = (bValue || '').toString().toLowerCase();
+                    break;
+                case 'majors':
+                case 'eligibility':
+                    aValue = (aValue && Array.isArray(aValue)) ? aValue.length : 0;
+                    bValue = (bValue && Array.isArray(bValue)) ? bValue.length : 0;
+                    break;
+                default:
+                    aValue = aValue || '';
+                    bValue = bValue || '';
+            }
+
+            if (aValue < bValue) {
+                return config.direction === 'asc' ? -1 : 1;
+            }
+            if (aValue > bValue) {
+                return config.direction === 'asc' ? 1 : -1;
+            }
+            return 0;
+        });
+    };
+
+    const filterAndSortScholarships = () => {
         let filtered = [...scholarships];
 
-        // Search by name, country, or description
+        // Apply filters first
+        // Search by name, country, description, or university
         if (searchTerm) {
             filtered = filtered.filter(scholarship =>
                 (scholarship.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (scholarship.country || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (scholarship.description || '').toLowerCase().includes(searchTerm.toLowerCase())
+                (scholarship.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (scholarship.universityName || '').toLowerCase().includes(searchTerm.toLowerCase())
             );
         }
 
@@ -95,7 +180,36 @@ const ManageScholarships = () => {
             filtered = filtered.filter(scholarship => scholarship.type === typeFilter);
         }
 
-        setFilteredScholarships(filtered);
+        // Filter by university
+        if (universityFilter) {
+            filtered = filtered.filter(scholarship => scholarship.university === universityFilter);
+        }
+
+        // Apply sorting
+        const sorted = sortData(filtered, sortConfig);
+
+        setFilteredScholarships(sorted);
+        setCurrentPage(1); // Reset to first page when filters or sorting change
+    };
+
+    const handleSort = (key) => {
+        let direction = 'asc';
+
+        if (sortConfig.key === key && sortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
+
+        setSortConfig({ key, direction });
+    };
+
+    const getSortIcon = (columnKey) => {
+        if (sortConfig.key !== columnKey) {
+            return <FaSort className="text-gray-400" />;
+        }
+
+        return sortConfig.direction === 'asc'
+            ? <FaSortUp className="text-blue-500" />
+            : <FaSortDown className="text-blue-500" />;
     };
 
     const handleSaveScholarship = async (scholarshipData) => {
@@ -107,7 +221,8 @@ const ManageScholarships = () => {
                 ...scholarshipData,
                 updatedAt: new Date(),
                 // Ensure all fields have proper defaults
-                eligibility: scholarshipData.eligibility || []
+                eligibility: scholarshipData.eligibility || [],
+                majors: scholarshipData.majors || []
             };
 
             console.log('Final data to save:', finalData);
@@ -117,6 +232,19 @@ const ManageScholarships = () => {
                 console.log('Updating scholarship:', selectedScholarship.id);
                 const scholarshipDoc = doc(db, 'scholarships', selectedScholarship.id);
                 await updateDoc(scholarshipDoc, finalData);
+
+                // Remove old scholarship name from old university if university changed
+                if (selectedScholarship.university && selectedScholarship.university !== scholarshipData.university) {
+                    try {
+                        const oldUniversityRef = doc(db, 'universities', selectedScholarship.university);
+                        await updateDoc(oldUniversityRef, {
+                            scholarships: arrayRemove(selectedScholarship.name)
+                        });
+                    } catch (error) {
+                        console.error('Error removing scholarship from old university:', error);
+                    }
+                }
+
                 console.log('Scholarship updated successfully');
             } else {
                 // Add new scholarship
@@ -126,10 +254,10 @@ const ManageScholarships = () => {
                 console.log('Scholarship added successfully with ID:', docRef.id);
             }
 
-            // Reload scholarships
-            console.log('Reloading scholarships...');
-            await loadScholarships();
-            console.log('Scholarships reloaded');
+            // Reload data
+            console.log('Reloading data...');
+            await loadData();
+            console.log('Data reloaded');
 
             setIsModalOpen(false);
             setSelectedScholarship(null);
@@ -173,13 +301,28 @@ const ManageScholarships = () => {
         setError('');
 
         try {
+            const scholarshipToDelete = scholarships.find(s => s.id === scholarshipId);
+
             console.log('Deleting scholarship document...');
             await deleteDoc(doc(db, 'scholarships', scholarshipId));
             console.log('Scholarship deleted successfully');
 
-            console.log('Reloading scholarships...');
-            await loadScholarships();
-            console.log('Scholarships reloaded');
+            // Remove scholarship from university
+            if (scholarshipToDelete && scholarshipToDelete.university) {
+                try {
+                    const universityRef = doc(db, 'universities', scholarshipToDelete.university);
+                    await updateDoc(universityRef, {
+                        scholarships: arrayRemove(scholarshipToDelete.name)
+                    });
+                    console.log('Removed scholarship from university');
+                } catch (error) {
+                    console.error('Error removing scholarship from university:', error);
+                }
+            }
+
+            console.log('Reloading data...');
+            await loadData();
+            console.log('Data reloaded');
 
             setDeleteConfirm(null);
             console.log('Delete process completed');
@@ -200,9 +343,47 @@ const ManageScholarships = () => {
         return types.sort();
     };
 
+    const getUniqueUniversities = () => {
+        const unis = [...new Set(scholarships.map(scholarship => scholarship.universityName).filter(Boolean))];
+        return unis.sort();
+    };
+
     const truncateText = (text, maxLength = 100) => {
         if (!text || text.length <= maxLength) return text;
         return text.substring(0, maxLength) + '...';
+    };
+
+    // Pagination functions
+    const totalPages = Math.ceil(filteredScholarships.length / ITEMS_PER_PAGE);
+
+    const handlePageChange = (newPage) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+        }
+    };
+
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+
+        if (totalPages <= maxVisiblePages) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + maxVisiblePages - 1);
+
+            if (end - start < maxVisiblePages - 1) {
+                start = Math.max(1, end - maxVisiblePages + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
     };
 
     if (loading) {
@@ -227,6 +408,9 @@ const ManageScholarships = () => {
                         </h2>
                         <p className="text-gray mt-1">
                             Add, edit, and manage scholarship information
+                            {filteredScholarships.length > 0 && (
+                                <span className="ml-2">({filteredScholarships.length} total scholarships)</span>
+                            )}
                         </p>
                     </div>
                     <button
@@ -242,7 +426,7 @@ const ManageScholarships = () => {
                 </div>
 
                 {/* Filters */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                     <div className="relative">
                         <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                         <input
@@ -275,7 +459,39 @@ const ManageScholarships = () => {
                             <option key={type} value={type}>{type}</option>
                         ))}
                     </select>
+
+                    <select
+                        value={universityFilter}
+                        onChange={(e) => setUniversityFilter(e.target.value)}
+                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                        <option value="">All Universities</option>
+                        {universities.map(university => (
+                            <option key={university.id} value={university.id}>{university.name}</option>
+                        ))}
+                    </select>
                 </div>
+
+                {/* Sorting Info */}
+                {sortConfig.key && (
+                    <div className="text-sm text-gray-500 mb-2">
+                        Sorted by: <span className="font-medium capitalize">{sortConfig.key === 'universityName' ? 'University' : sortConfig.key}</span>
+                        <span className="ml-1">({sortConfig.direction === 'asc' ? 'A-Z / Low-High' : 'Z-A / High-Low'})</span>
+                        <button
+                            onClick={() => setSortConfig({ key: null, direction: 'asc' })}
+                            className="ml-2 text-blue-500 hover:text-blue-700 underline"
+                        >
+                            Clear sorting
+                        </button>
+                    </div>
+                )}
+
+                {/* Pagination Info */}
+                {filteredScholarships.length > ITEMS_PER_PAGE && (
+                    <div className="text-sm text-gray-500">
+                        Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredScholarships.length)} of {filteredScholarships.length} scholarships
+                    </div>
+                )}
             </div>
 
             {/* Error Message */}
@@ -304,20 +520,59 @@ const ManageScholarships = () => {
                     <table className="w-full">
                         <thead className="bg-gray-50">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Scholarship Name
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('name')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Scholarship Name</span>
+                                    {getSortIcon('name')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Country
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('universityName')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>University</span>
+                                    {getSortIcon('universityName')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Type
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('country')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Country</span>
+                                    {getSortIcon('country')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Description
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('type')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Type</span>
+                                    {getSortIcon('type')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Eligibility
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('majors')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Majors</span>
+                                    {getSortIcon('majors')}
+                                </div>
+                            </th>
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('eligibility')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Eligibility</span>
+                                    {getSortIcon('eligibility')}
+                                </div>
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Link
@@ -328,11 +583,17 @@ const ManageScholarships = () => {
                         </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200">
-                        {filteredScholarships.map((scholarship) => (
+                        {displayedScholarships.map((scholarship) => (
                             <tr key={scholarship.id} className="hover:bg-gray-50">
                                 <td className="px-6 py-4 whitespace-nowrap">
                                     <div className="text-sm font-medium text-gray-900">
                                         {scholarship.name || 'Unnamed Scholarship'}
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="flex items-center text-sm text-gray-900">
+                                        <FaUniversity className="text-purple-500 mr-2" />
+                                        {scholarship.universityName || 'Unknown'}
                                     </div>
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap">
@@ -348,8 +609,18 @@ const ManageScholarships = () => {
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
-                                    <div className="text-sm text-gray-900 max-w-xs">
-                                        {truncateText(scholarship.description)}
+                                    <div className="flex items-center">
+                                        <FaGraduationCap className="text-green-500 mr-2" />
+                                        <span className={`px-2 py-1 text-xs rounded-full ${
+                                            scholarship.majors && scholarship.majors.length > 0
+                                                ? 'bg-green-100 text-green-800'
+                                                : 'bg-gray-100 text-gray-800'
+                                        }`}>
+                                            {scholarship.majors && scholarship.majors.length > 0
+                                                ? `${scholarship.majors.length} Major${scholarship.majors.length > 1 ? 's' : ''}`
+                                                : 'None'
+                                            }
+                                        </span>
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
@@ -413,6 +684,57 @@ const ManageScholarships = () => {
                     </table>
                 )}
             </div>
+
+            {/* Pagination */}
+            {filteredScholarships.length > ITEMS_PER_PAGE && (
+                <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                    <div className="flex items-center text-sm text-gray-500">
+                        Page {currentPage} of {totalPages}
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        {/* Previous Button */}
+                        <button
+                            onClick={() => handlePageChange(currentPage - 1)}
+                            disabled={currentPage === 1}
+                            className={`px-3 py-2 rounded-lg border ${
+                                currentPage === 1
+                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                            <FaChevronLeft className="text-sm" />
+                        </button>
+
+                        {/* Page Numbers */}
+                        {getPageNumbers().map((pageNum) => (
+                            <button
+                                key={pageNum}
+                                onClick={() => handlePageChange(pageNum)}
+                                className={`px-3 py-2 rounded-lg border text-sm ${
+                                    currentPage === pageNum
+                                        ? 'border-blue-500 bg-blue-500 text-white'
+                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                {pageNum}
+                            </button>
+                        ))}
+
+                        {/* Next Button */}
+                        <button
+                            onClick={() => handlePageChange(currentPage + 1)}
+                            disabled={currentPage === totalPages}
+                            className={`px-3 py-2 rounded-lg border ${
+                                currentPage === totalPages
+                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                            <FaChevronRight className="text-sm" />
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Scholarship Modal */}
             <ScholarshipModal

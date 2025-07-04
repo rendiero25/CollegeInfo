@@ -20,12 +20,19 @@ import {
     FaGlobe,
     FaDollarSign,
     FaTrophy,
-    FaGraduationCap
+    FaGraduationCap,
+    FaChevronLeft,
+    FaChevronRight,
+    FaSort,
+    FaSortUp,
+    FaSortDown
 } from 'react-icons/fa';
 
 const ManageUniversities = () => {
     const [universities, setUniversities] = useState([]);
     const [filteredUniversities, setFilteredUniversities] = useState([]);
+    const [displayedUniversities, setDisplayedUniversities] = useState([]);
+    const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -35,13 +42,31 @@ const ManageUniversities = () => {
     const [scholarshipFilter, setScholarshipFilter] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState(null);
 
+    // Sorting states
+    const [sortConfig, setSortConfig] = useState({
+        key: null,
+        direction: 'asc'
+    });
+
+    const ITEMS_PER_PAGE = 10;
+
     useEffect(() => {
         loadUniversities();
     }, []);
 
     useEffect(() => {
-        filterUniversities();
-    }, [universities, searchTerm, countryFilter, scholarshipFilter]);
+        filterAndSortUniversities();
+    }, [universities, searchTerm, countryFilter, scholarshipFilter, sortConfig]);
+
+    useEffect(() => {
+        updateDisplayedUniversities();
+    }, [filteredUniversities, currentPage]);
+
+    const updateDisplayedUniversities = () => {
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        setDisplayedUniversities(filteredUniversities.slice(startIndex, endIndex));
+    };
 
     const loadUniversities = async () => {
         setLoading(true);
@@ -72,6 +97,7 @@ const ManageUniversities = () => {
             });
 
             setUniversities(universitiesList);
+            setCurrentPage(1); // Reset to first page when data is loaded
         } catch (err) {
             console.error('Error loading universities:', err);
             setError('Failed to load universities. Please try again.');
@@ -80,9 +106,52 @@ const ManageUniversities = () => {
         }
     };
 
-    const filterUniversities = () => {
+    const sortData = (data, config) => {
+        if (!config.key) return data;
+
+        return [...data].sort((a, b) => {
+            let aValue = a[config.key];
+            let bValue = b[config.key];
+
+            // Handle special cases for different field types
+            switch (config.key) {
+                case 'name':
+                case 'country':
+                    aValue = (aValue || '').toString().toLowerCase();
+                    bValue = (bValue || '').toString().toLowerCase();
+                    break;
+                case 'ranking':
+                case 'tuitionFee':
+                    aValue = Number(aValue) || 0;
+                    bValue = Number(bValue) || 0;
+                    break;
+                case 'scholarships':
+                    aValue = (aValue && Array.isArray(aValue)) ? aValue.length : 0;
+                    bValue = (bValue && Array.isArray(bValue)) ? bValue.length : 0;
+                    break;
+                case 'programs':
+                    aValue = (aValue && Array.isArray(aValue)) ? aValue.length : 0;
+                    bValue = (bValue && Array.isArray(bValue)) ? bValue.length : 0;
+                    break;
+                default:
+                    aValue = aValue || '';
+                    bValue = bValue || '';
+            }
+
+            if (aValue < bValue) {
+                return config.direction === 'asc' ? -1 : 1;
+            }
+            if (aValue > bValue) {
+                return config.direction === 'asc' ? 1 : -1;
+            }
+            return 0;
+        });
+    };
+
+    const filterAndSortUniversities = () => {
         let filtered = [...universities];
 
+        // Apply filters first
         // Search by name
         if (searchTerm) {
             filtered = filtered.filter(uni =>
@@ -105,7 +174,31 @@ const ManageUniversities = () => {
             }
         }
 
-        setFilteredUniversities(filtered);
+        // Apply sorting
+        const sorted = sortData(filtered, sortConfig);
+
+        setFilteredUniversities(sorted);
+        setCurrentPage(1); // Reset to first page when filters or sorting change
+    };
+
+    const handleSort = (key) => {
+        let direction = 'asc';
+
+        if (sortConfig.key === key && sortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
+
+        setSortConfig({ key, direction });
+    };
+
+    const getSortIcon = (columnKey) => {
+        if (sortConfig.key !== columnKey) {
+            return <FaSort className="text-gray-400" />;
+        }
+
+        return sortConfig.direction === 'asc'
+            ? <FaSortUp className="text-blue-500" />
+            : <FaSortDown className="text-blue-500" />;
     };
 
     const handleSaveUniversity = async (universityData) => {
@@ -220,6 +313,39 @@ const ManageUniversities = () => {
         }).format(amount);
     };
 
+    // Pagination functions
+    const totalPages = Math.ceil(filteredUniversities.length / ITEMS_PER_PAGE);
+
+    const handlePageChange = (newPage) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+        }
+    };
+
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+
+        if (totalPages <= maxVisiblePages) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + maxVisiblePages - 1);
+
+            if (end - start < maxVisiblePages - 1) {
+                start = Math.max(1, end - maxVisiblePages + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
+    };
+
     if (loading) {
         return (
             <div className="bg-white p-6 rounded-3xl border border-gray-200">
@@ -242,6 +368,9 @@ const ManageUniversities = () => {
                         </h2>
                         <p className="text-gray mt-1">
                             Add, edit, and manage university information
+                            {filteredUniversities.length > 0 && (
+                                <span className="ml-2">({filteredUniversities.length} total universities)</span>
+                            )}
                         </p>
                     </div>
                     <button
@@ -256,8 +385,8 @@ const ManageUniversities = () => {
                     </button>
                 </div>
 
-                {/* Filters */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Filters and Pagination Info */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                     <div className="relative">
                         <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                         <input
@@ -290,6 +419,27 @@ const ManageUniversities = () => {
                         <option value="no-scholarships">No Scholarships</option>
                     </select>
                 </div>
+
+                {/* Sorting Info */}
+                {sortConfig.key && (
+                    <div className="text-sm text-gray-500 mb-2">
+                        Sorted by: <span className="font-medium capitalize">{sortConfig.key}</span>
+                        <span className="ml-1">({sortConfig.direction === 'asc' ? 'A-Z / Low-High' : 'Z-A / High-Low'})</span>
+                        <button
+                            onClick={() => setSortConfig({ key: null, direction: 'asc' })}
+                            className="ml-2 text-blue-500 hover:text-blue-700 underline"
+                        >
+                            Clear sorting
+                        </button>
+                    </div>
+                )}
+
+                {/* Pagination Info */}
+                {filteredUniversities.length > ITEMS_PER_PAGE && (
+                    <div className="text-sm text-gray-500">
+                        Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredUniversities.length)} of {filteredUniversities.length} universities
+                    </div>
+                )}
             </div>
 
             {/* Error Message */}
@@ -318,23 +468,59 @@ const ManageUniversities = () => {
                     <table className="w-full">
                         <thead className="bg-gray-50">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                University
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('name')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>University</span>
+                                    {getSortIcon('name')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Country
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('country')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Country</span>
+                                    {getSortIcon('country')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Ranking
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('ranking')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Ranking</span>
+                                    {getSortIcon('ranking')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Tuition Fee
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('tuitionFee')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Tuition Fee</span>
+                                    {getSortIcon('tuitionFee')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Scholarships
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('scholarships')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Scholarships</span>
+                                    {getSortIcon('scholarships')}
+                                </div>
                             </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Programs
+                            <th
+                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                onClick={() => handleSort('programs')}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span>Programs</span>
+                                    {getSortIcon('programs')}
+                                </div>
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Actions
@@ -342,7 +528,7 @@ const ManageUniversities = () => {
                         </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200">
-                        {filteredUniversities.map((university) => (
+                        {displayedUniversities.map((university) => (
                             <tr key={university.id} className="hover:bg-gray-50">
                                 <td className="px-6 py-4 whitespace-nowrap">
                                     <div className="flex items-center">
@@ -443,6 +629,57 @@ const ManageUniversities = () => {
                     </table>
                 )}
             </div>
+
+            {/* Pagination */}
+            {filteredUniversities.length > ITEMS_PER_PAGE && (
+                <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                    <div className="flex items-center text-sm text-gray-500">
+                        Page {currentPage} of {totalPages}
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        {/* Previous Button */}
+                        <button
+                            onClick={() => handlePageChange(currentPage - 1)}
+                            disabled={currentPage === 1}
+                            className={`px-3 py-2 rounded-lg border ${
+                                currentPage === 1
+                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                            <FaChevronLeft className="text-sm" />
+                        </button>
+
+                        {/* Page Numbers */}
+                        {getPageNumbers().map((pageNum) => (
+                            <button
+                                key={pageNum}
+                                onClick={() => handlePageChange(pageNum)}
+                                className={`px-3 py-2 rounded-lg border text-sm ${
+                                    currentPage === pageNum
+                                        ? 'border-blue-500 bg-blue-500 text-white'
+                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                {pageNum}
+                            </button>
+                        ))}
+
+                        {/* Next Button */}
+                        <button
+                            onClick={() => handlePageChange(currentPage + 1)}
+                            disabled={currentPage === totalPages}
+                            className={`px-3 py-2 rounded-lg border ${
+                                currentPage === totalPages
+                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                            <FaChevronRight className="text-sm" />
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* University Modal */}
             <UniversityModal

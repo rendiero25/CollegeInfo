@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { FaTimes, FaImage } from 'react-icons/fa';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
@@ -12,7 +13,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         ranking: '',
         requirements: [], // Ubah dari string menjadi array
         tuitionFee: '',
-        scholarships: [],
         description: '',
         image: ''
     });
@@ -24,7 +24,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const [countries, setCountries] = useState([]);
     const [availableMajors, setAvailableMajors] = useState([]);
     const [availablePrograms, setAvailablePrograms] = useState([]);
-    const [availableScholarships, setAvailableScholarships] = useState([]);
     const [availableRequirements, setAvailableRequirements] = useState([]);
     const [loadingMetadata, setLoadingMetadata] = useState(true);
 
@@ -102,19 +101,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 setAvailableRequirements([]);
             }
 
-            // Load scholarships from scholarships collection
-            try {
-                const scholarshipsSnapshot = await getDocs(collection(db, 'scholarships'));
-                const scholarshipsData = scholarshipsSnapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                }));
-                setAvailableScholarships(scholarshipsData);
-            } catch (error) {
-                console.error('Error loading scholarships:', error);
-                setAvailableScholarships([]);
-            }
-
         } catch (error) {
             console.error('Error loading metadata:', error);
         } finally {
@@ -133,7 +119,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 requirements: Array.isArray(university.requirements) ? university.requirements :
                     (university.requirements ? [university.requirements] : []), // Handle backward compatibility
                 tuitionFee: university.tuitionFee || '',
-                scholarships: university.scholarships || [],
                 description: university.description || '',
                 image: typeof university.image === 'string' ? university.image : (university.image?.url || '')
             });
@@ -149,7 +134,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 ranking: '',
                 requirements: [],
                 tuitionFee: '',
-                scholarships: [],
                 description: '',
                 image: ''
             });
@@ -198,7 +182,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     };
 
     const handleDropdownSelect = (field, value) => {
-        // For other fields (majors, programs, scholarships), store as array
+        // For majors and programs fields, store as array
         setFormData(prev => ({
             ...prev,
             [field]: prev[field].includes(value)
@@ -247,13 +231,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         setFormData(prev => ({
             ...prev,
             programs: prev.programs.filter((_, i) => i !== index)
-        }));
-    };
-
-    const removeScholarship = (index) => {
-        setFormData(prev => ({
-            ...prev,
-            scholarships: prev.scholarships.filter((_, i) => i !== index)
         }));
     };
 
@@ -337,7 +314,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                     {/* Debug Info */}
                     {!loadingMetadata && (
                         <div className="p-2 bg-gray-100 text-xs text-gray-600 rounded">
-                            Debug: Countries: {countries.length}, Majors: {availableMajors.length}, Programs: {availablePrograms.length}, Requirements: {availableRequirements.length}, Scholarships: {availableScholarships.length}
+                            Debug: Countries: {countries.length}, Majors: {availableMajors.length}, Programs: {availablePrograms.length}, Requirements: {availableRequirements.length}
                         </div>
                     )}
 
@@ -566,58 +543,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
                         {errors.requirements && (
                             <p className="text-sm text-red-600 mt-1">{errors.requirements}</p>
-                        )}
-                    </div>
-
-                    {/* Scholarships */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Available Scholarships
-                        </label>
-                        <select
-                            onChange={(e) => {
-                                if (e.target.value) {
-                                    handleDropdownSelect('scholarships', e.target.value);
-                                    e.target.value = ''; // Reset dropdown
-                                }
-                            }}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
-                            <option value="">Select Scholarships</option>
-                            {availableScholarships
-                                .filter(scholarship => !formData.scholarships.includes(scholarship.name))
-                                .map(scholarship => (
-                                    <option key={scholarship.id} value={scholarship.name}>
-                                        {scholarship.name}
-                                    </option>
-                                ))
-                            }
-                        </select>
-
-                        {/* Selected Scholarships */}
-                        {formData.scholarships.length > 0 && (
-                            <div className="mt-3">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Selected Scholarships:
-                                </label>
-                                <div className="flex flex-wrap gap-2">
-                                    {formData.scholarships.map((scholarship, index) => (
-                                        <span
-                                            key={index}
-                                            className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm"
-                                        >
-                                            {scholarship}
-                                            <button
-                                                type="button"
-                                                onClick={() => removeScholarship(index)}
-                                                className="ml-2 text-blue-600 hover:text-blue-800"
-                                            >
-                                                <FaTimes className="text-xs" />
-                                            </button>
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
                         )}
                     </div>
 
