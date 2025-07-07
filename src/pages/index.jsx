@@ -74,10 +74,22 @@ const Index = () => {
     const formatMajors = (majors) => {
         if (!majors || !Array.isArray(majors)) return 'University majors';
 
-        const displayMajors = majors.slice(0, 2);
+        // Handle new format: array of {majorName, majorRanking}
+        let majorNames = [];
+        if (majors.length > 0) {
+            if (typeof majors[0] === 'object' && majors[0].majorName) {
+                // New format
+                majorNames = majors.map(major => major.majorName);
+            } else {
+                // Old format (array of strings)
+                majorNames = majors;
+            }
+        }
+
+        const displayMajors = majorNames.slice(0, 2);
         const formattedMajors = displayMajors.join(', ');
 
-        return majors.length > 3 ? `${formattedMajors} , etc` : formattedMajors;
+        return majorNames.length > 2 ? `${formattedMajors}, etc` : formattedMajors;
     };
 
     const formatPrograms = (programs) => {

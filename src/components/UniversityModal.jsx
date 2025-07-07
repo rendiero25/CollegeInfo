@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react';
-import { FaTimes, FaImage } from 'react-icons/fa';
+import { FaTimes, FaImage, FaEdit, FaCheck } from 'react-icons/fa';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
@@ -30,6 +30,14 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     // State untuk requirement yang sedang dipilih
     const [currentRequirement, setCurrentRequirement] = useState('');
     const [requirementValue, setRequirementValue] = useState('');
+
+    // State untuk major yang sedang dipilih
+    const [currentMajor, setCurrentMajor] = useState('');
+    const [majorRanking, setMajorRanking] = useState('');
+    
+    // State untuk edit major
+    const [editingMajorIndex, setEditingMajorIndex] = useState(-1);
+    const [editMajorRanking, setEditMajorRanking] = useState('');
 
     useEffect(() => {
         if (isOpen) {
@@ -110,10 +118,28 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
     useEffect(() => {
         if (university) {
+            // Handle majors - convert from old format to new format if needed
+            let majorsData = [];
+            if (university.majors) {
+                if (Array.isArray(university.majors)) {
+                    // Check if it's new format (array of objects) or old format (array of strings)
+                    if (university.majors.length > 0 && typeof university.majors[0] === 'object') {
+                        // New format: array of {majorName, majorRanking}
+                        majorsData = university.majors;
+                    } else {
+                        // Old format: array of strings, convert to new format with default ranking
+                        majorsData = university.majors.map(major => ({
+                            majorName: major,
+                            majorRanking: 0 // Default ranking
+                        }));
+                    }
+                }
+            }
+
             setFormData({
                 name: university.name || '',
                 country: university.country || '',
-                majors: university.majors || [],
+                majors: majorsData,
                 programs: university.programs || [],
                 ranking: university.ranking || '',
                 requirements: Array.isArray(university.requirements) ? university.requirements :
@@ -125,6 +151,10 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
             setCurrentRequirement('');
             setRequirementValue('');
+            setCurrentMajor('');
+            setMajorRanking('');
+            setEditingMajorIndex(-1);
+            setEditMajorRanking('');
         } else {
             setFormData({
                 name: '',
@@ -139,6 +169,10 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             });
             setCurrentRequirement('');
             setRequirementValue('');
+            setCurrentMajor('');
+            setMajorRanking('');
+            setEditingMajorIndex(-1);
+            setEditMajorRanking('');
         }
         setErrors({});
     }, [university, isOpen]);
@@ -182,13 +216,15 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     };
 
     const handleDropdownSelect = (field, value) => {
-        // For majors and programs fields, store as array
-        setFormData(prev => ({
-            ...prev,
-            [field]: prev[field].includes(value)
-                ? prev[field].filter(item => item !== value)
-                : [...prev[field], value]
-        }));
+        // For programs field only, store as array
+        if (field === 'programs') {
+            setFormData(prev => ({
+                ...prev,
+                [field]: prev[field].includes(value)
+                    ? prev[field].filter(item => item !== value)
+                    : [...prev[field], value]
+            }));
+        }
     };
 
     // Fungsi untuk menambahkan requirement
@@ -220,11 +256,105 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         return formData.requirements.map(req => req.split(':')[0].trim());
     };
 
+    // Fungsi untuk menambahkan major dengan ranking
+    const addMajor = () => {
+        if (currentMajor && majorRanking.trim()) {
+            const rankingValue = parseInt(majorRanking);
+            
+            // Validate ranking
+            if (isNaN(rankingValue) || rankingValue < 1) {
+                setErrors(prev => ({
+                    ...prev,
+                    majors: 'Please enter a valid ranking (number greater than 0)'
+                }));
+                return;
+            }
+
+            const newMajor = {
+                majorName: currentMajor,
+                majorRanking: rankingValue
+            };
+
+            // Check if major already exists
+            const majorExists = formData.majors.some(major => major.majorName === currentMajor);
+            if (!majorExists) {
+                setFormData(prev => ({
+                    ...prev,
+                    majors: [...prev.majors, newMajor]
+                }));
+
+                // Clear any previous errors
+                if (errors.majors) {
+                    setErrors(prev => ({
+                        ...prev,
+                        majors: undefined
+                    }));
+                }
+
+                // Reset inputs
+                setCurrentMajor('');
+                setMajorRanking('');
+            } else {
+                setErrors(prev => ({
+                    ...prev,
+                    majors: 'This major has already been added'
+                }));
+            }
+        }
+    };
+
     const removeMajor = (index) => {
         setFormData(prev => ({
             ...prev,
             majors: prev.majors.filter((_, i) => i !== index)
         }));
+    };
+
+    // Fungsi untuk memulai edit major
+    const startEditMajor = (index) => {
+        setEditingMajorIndex(index);
+        setEditMajorRanking(formData.majors[index].majorRanking.toString());
+    };
+
+    // Fungsi untuk menyimpan edit major
+    const saveEditMajor = () => {
+        const rankingValue = parseInt(editMajorRanking);
+        
+        // Validate ranking
+        if (isNaN(rankingValue) || rankingValue < 1) {
+            setErrors(prev => ({
+                ...prev,
+                majors: 'Please enter a valid ranking (number greater than 0)'
+            }));
+            return;
+        }
+
+        setFormData(prev => ({
+            ...prev,
+            majors: prev.majors.map((major, index) => 
+                index === editingMajorIndex 
+                    ? { ...major, majorRanking: rankingValue }
+                    : major
+            )
+        }));
+
+        // Clear edit state
+        setEditingMajorIndex(-1);
+        setEditMajorRanking('');
+        
+        // Clear any previous errors
+        if (errors.majors) {
+            setErrors(prev => ({
+                ...prev,
+                majors: undefined
+            }));
+        }
+    };
+
+    // Fungsi untuk membatalkan edit major
+    const cancelEditMajor = () => {
+        setEditingMajorIndex(-1);
+        setEditMajorRanking('');
     };
 
     const removeProgram = (index) => {
@@ -551,51 +681,146 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                             Available Majors *
                         </label>
-                        <select
-                            onChange={(e) => {
-                                if (e.target.value) {
-                                    handleDropdownSelect('majors', e.target.value);
-                                    e.target.value = ''; // Reset dropdown
-                                }
-                            }}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
-                            <option value="">Select Majors</option>
-                            {availableMajors
-                                .filter(major => !formData.majors.includes(major))
-                                .map((major, index) => (
-                                    <option key={index} value={major}>
-                                        {major}
-                                    </option>
-                                ))
-                            }
-                        </select>
 
-                        {/* Selected Majors */}
-                        {formData.majors.length > 0 && (
-                            <div className="mt-3">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Selected Majors:
-                                </label>
-                                <div className="flex flex-wrap gap-2">
-                                    {formData.majors.map((major, index) => (
-                                        <span
-                                            key={index}
-                                            className="inline-flex items-center px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm"
-                                        >
-                                            {major}
-                                            <button
-                                                type="button"
-                                                onClick={() => removeMajor(index)}
-                                                className="ml-2 text-green-600 hover:text-green-800"
-                                            >
-                                                <FaTimes className="text-xs" />
-                                            </button>
-                                        </span>
-                                    ))}
+                        <div className="space-y-4">
+                            {/* Form untuk menambah major baru */}
+                            <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
+                                <h4 className="text-sm font-medium text-gray-700 mb-3">Add New Major</h4>
+
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                                    {/* Dropdown untuk memilih major */}
+                                    <select
+                                        value={currentMajor}
+                                        onChange={(e) => setCurrentMajor(e.target.value)}
+                                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    >
+                                        <option value="">Select Major</option>
+                                        {availableMajors
+                                            .filter(major => !formData.majors.some(m => m.majorName === major))
+                                            .map((major, index) => (
+                                                <option key={index} value={major}>
+                                                    {major}
+                                                </option>
+                                            ))
+                                        }
+                                    </select>
+
+                                    {/* Input untuk ranking major */}
+                                    <input
+                                        type="number"
+                                        placeholder="Major ranking"
+                                        value={majorRanking}
+                                        onChange={(e) => setMajorRanking(e.target.value)}
+                                        disabled={!currentMajor}
+                                        min="1"
+                                        onKeyPress={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addMajor();
+                                            }
+                                        }}
+                                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
+                                    />
+
+                                    {/* Tombol Add */}
+                                    <button
+                                        type="button"
+                                        onClick={addMajor}
+                                        disabled={!currentMajor || !majorRanking.trim()}
+                                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        Add Major
+                                    </button>
+
+                                    <div className="text-xs text-gray-500">
+                                        Select a major and enter its ranking
+                                    </div>
                                 </div>
                             </div>
-                        )}
+
+                            {/* List majors yang sudah ditambahkan */}
+                            {formData.majors.length > 0 && (
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Added Majors:
+                                    </label>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {formData.majors.map((major, index) => (
+                                            <div
+                                                key={index}
+                                                className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg"
+                                            >
+                                                <div className="flex-1">
+                                                    <div className="text-sm font-medium text-green-800">
+                                                        {major.majorName}
+                                                    </div>
+                                                    {editingMajorIndex === index ? (
+                                                        <div className="flex items-center gap-2 mt-1">
+                                                            <input
+                                                                type="number"
+                                                                value={editMajorRanking}
+                                                                onChange={(e) => setEditMajorRanking(e.target.value)}
+                                                                className="w-20 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                                                                placeholder="Rank"
+                                                                min="1"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={saveEditMajor}
+                                                                className="text-green-600 hover:text-green-800"
+                                                                title="Save ranking"
+                                                            >
+                                                                <FaCheck className="text-xs" />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={cancelEditMajor}
+                                                                className="text-red-600 hover:text-red-800"
+                                                                title="Cancel edit"
+                                                            >
+                                                                <FaTimes className="text-xs" />
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="text-xs text-green-600">
+                                                            Ranking: #{major.majorRanking}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                {editingMajorIndex !== index && (
+                                                    <div className="flex items-center gap-1 ml-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => startEditMajor(index)}
+                                                            className="text-blue-600 hover:text-blue-800"
+                                                            title="Edit ranking"
+                                                        >
+                                                            <FaEdit className="text-sm" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeMajor(index)}
+                                                            className="text-green-600 hover:text-green-800"
+                                                            title="Remove major"
+                                                        >
+                                                            <FaTimes className="text-sm" />
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Pesan jika belum ada majors */}
+                            {formData.majors.length === 0 && (
+                                <div className="text-center py-4 text-gray-500 text-sm">
+                                    No majors added yet. Please add at least one major.
+                                </div>
+                            )}
+                        </div>
+
                         {errors.majors && (
                             <p className="text-sm text-red-600 mt-1">{errors.majors}</p>
                         )}

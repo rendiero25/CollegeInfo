@@ -548,8 +548,19 @@ const ManageUniversities = () => {
                                             </div>
                                             <div className="text-sm text-gray-500">
                                                 {university.majors && university.majors.length > 0
-                                                    ? university.majors.slice(0, 2).join(', ') +
-                                                    (university.majors.length > 2 ? '...' : '')
+                                                    ? (() => {
+                                                        // Handle new format: array of {majorName, majorRanking}
+                                                        let majorNames = [];
+                                                        if (typeof university.majors[0] === 'object' && university.majors[0].majorName) {
+                                                            // New format
+                                                            majorNames = university.majors.map(major => major.majorName);
+                                                        } else {
+                                                            // Old format (array of strings)
+                                                            majorNames = university.majors;
+                                                        }
+                                                        return majorNames.slice(0, 2).join(', ') +
+                                                            (majorNames.length > 2 ? '...' : '');
+                                                    })()
                                                     : 'No majors listed'
                                                 }
                                             </div>

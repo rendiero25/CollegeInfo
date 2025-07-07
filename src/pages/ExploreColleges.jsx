@@ -3,14 +3,12 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { collection, getDocs, query, orderBy, limit, where, startAfter, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config'; // Sesuaikan dengan path firebase config Anda
 import { FiSearch, FiChevronDown, FiStar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import BannerBg from "../assets/images/contents/bannerexplorecolleges.png";
 import Banner from "../components/Banner.jsx";
 
 const ExploreColleges = () => {
-    const [allUniversities, setAllUniversities] = useState([]); // Store all universities for client-side filtering
     const [displayedUniversities, setDisplayedUniversities] = useState([]);
-    const [featuredUniversity, setFeaturedUniversity] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [filters, setFilters] = useState({
         country: '',
@@ -63,7 +61,7 @@ const ExploreColleges = () => {
             const querySnapshot = await getDocs(q);
 
             if (!querySnapshot.empty) {
-                setFeaturedUniversity(querySnapshot.docs[0].data());
+                setFeaturedUniversityData(querySnapshot.docs[0].data());
             }
         } catch (error) {
             console.error('Error fetching featured university:', error);
@@ -97,9 +95,14 @@ const ExploreColleges = () => {
                             (university.programs && university.programs.some(program =>
                                 program.toLowerCase().includes(search)
                             )) ||
-                            (university.majors && university.majors.some(major =>
-                                major.toLowerCase().includes(search)
-                            ));
+                            (university.majors && university.majors.some(major => {
+                                // Handle new format: {majorName, majorRanking}
+                                if (typeof major === 'object' && major.majorName) {
+                                    return major.majorName.toLowerCase().includes(search);
+                                }
+                                // Handle old format: string
+                                return major.toLowerCase().includes(search);
+                            }));
                         if (!matchesSearch) return false;
                     }
 
@@ -112,7 +115,17 @@ const ExploreColleges = () => {
 
                     // Apply majors filter
                     if (filters.majors) {
-                        if (!university.majors || !university.majors.includes(filters.majors)) {
+                        let hasMajor = false;
+                        if (university.majors) {
+                            // Handle new format: array of {majorName, majorRanking}
+                            if (university.majors.length > 0 && typeof university.majors[0] === 'object' && university.majors[0].majorName) {
+                                hasMajor = university.majors.some(major => major.majorName === filters.majors);
+                            } else {
+                                // Handle old format: array of strings
+                                hasMajor = university.majors.includes(filters.majors);
+                            }
+                        }
+                        if (!hasMajor) {
                             return false;
                         }
                     }
@@ -183,9 +196,14 @@ const ExploreColleges = () => {
                             (university.programs && university.programs.some(program =>
                                 program.toLowerCase().includes(search)
                             )) ||
-                            (university.majors && university.majors.some(major =>
-                                major.toLowerCase().includes(search)
-                            ));
+                            (university.majors && university.majors.some(major => {
+                                // Handle new format: {majorName, majorRanking}
+                                if (typeof major === 'object' && major.majorName) {
+                                    return major.majorName.toLowerCase().includes(search);
+                                }
+                                // Handle old format: string
+                                return major.toLowerCase().includes(search);
+                            }));
                         if (!matchesSearch) return false;
                     }
 
@@ -198,7 +216,17 @@ const ExploreColleges = () => {
 
                     // Apply majors filter
                     if (filters.majors) {
-                        if (!university.majors || !university.majors.includes(filters.majors)) {
+                        let hasMajor = false;
+                        if (university.majors) {
+                            // Handle new format: array of {majorName, majorRanking}
+                            if (university.majors.length > 0 && typeof university.majors[0] === 'object' && university.majors[0].majorName) {
+                                hasMajor = university.majors.some(major => major.majorName === filters.majors);
+                            } else {
+                                // Handle old format: array of strings
+                                hasMajor = university.majors.includes(filters.majors);
+                            }
+                        }
+                        if (!hasMajor) {
                             return false;
                         }
                     }
@@ -304,7 +332,15 @@ const ExploreColleges = () => {
 
                     // Always extract majors from university data
                     if (data.majors && Array.isArray(data.majors)) {
-                        data.majors.forEach(major => majorsSet.add(major));
+                        data.majors.forEach(major => {
+                            // Handle new format: {majorName, majorRanking}
+                            if (typeof major === 'object' && major.majorName) {
+                                majorsSet.add(major.majorName);
+                            } else if (typeof major === 'string') {
+                                // Handle old format: string
+                                majorsSet.add(major);
+                            }
+                        });
                     }
 
                     // Always extract rankings from university data
@@ -327,6 +363,7 @@ const ExploreColleges = () => {
                 // Always use majors from university data
                 majors = Array.from(majorsSet).sort();
                 console.log('Majors extracted from university data:', majors.length);
+                console.log('Majors list:', majors);
 
                 // Always use rankings from university data (more dynamic)
                 rankings = Array.from(rankingsSet).sort((a, b) => a - b);
@@ -345,7 +382,15 @@ const ExploreColleges = () => {
                     }
                     // Always extract majors from university data
                     if (data.majors && Array.isArray(data.majors)) {
-                        data.majors.forEach(major => majorsSet.add(major));
+                        data.majors.forEach(major => {
+                            // Handle new format: {majorName, majorRanking}
+                            if (typeof major === 'object' && major.majorName) {
+                                majorsSet.add(major.majorName);
+                            } else if (typeof major === 'string') {
+                                // Handle old format: string
+                                majorsSet.add(major);
+                            }
+                        });
                     }
                 });
 
@@ -353,6 +398,7 @@ const ExploreColleges = () => {
                 majors = Array.from(majorsSet).sort();
                 console.log('Rankings extracted from university data:', rankings.length);
                 console.log('Majors extracted from university data:', majors.length);
+                console.log('Majors list:', majors);
             }
 
             // Set the filter options
@@ -553,15 +599,21 @@ const ExploreColleges = () => {
                                 >
                                     Semua {label}
                                 </button>
-                                {getAvailableOptions[type].map((option, index) => (
-                                    <button
-                                        key={index}
-                                        onClick={() => handleFilterChange(type, option)}
-                                        className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
-                                    >
-                                        {option}
-                                    </button>
-                                ))}
+                                {getAvailableOptions[type] && getAvailableOptions[type].length > 0 ? (
+                                    getAvailableOptions[type].map((option, index) => (
+                                        <button
+                                            key={index}
+                                            onClick={() => handleFilterChange(type, option)}
+                                            className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
+                                        >
+                                            {option}
+                                        </button>
+                                    ))
+                                ) : (
+                                    <div className="px-4 py-2 text-sm text-gray-500 italic">
+                                        No {label.toLowerCase()} available
+                                    </div>
+                                )}
                             </div>
                         </motion.div>
                     )}
