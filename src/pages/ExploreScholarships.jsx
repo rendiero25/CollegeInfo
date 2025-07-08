@@ -1,21 +1,20 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     collection,
     getDocs,
     query,
-    orderBy,
-    limit,
-    startAfter,
-    where,
-    documentId
+    orderBy
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import BannerBg from "../assets/images/contents/bannerexplorescholarships.png";
 import Banner from "../components/Banner.jsx";
 
 const ExploreScholarships = () => {
+    const navigate = useNavigate();
+    
     // Updated state management
     const [allScholarships, setAllScholarships] = useState([]);
     const [displayedScholarships, setDisplayedScholarships] = useState([]);
@@ -108,29 +107,29 @@ const ExploreScholarships = () => {
         }
     };
 
-    // Fetch filter options
-    const fetchFilterOptions = async () => {
-        try {
-            const q = query(collection(db, 'scholarships'), orderBy('name'));
-            const querySnapshot = await getDocs(q);
+    // Fetch filter options (currently unused as it's handled in fetchAllScholarships)
+    // const fetchFilterOptions = async () => {
+    //     try {
+    //         const q = query(collection(db, 'scholarships'), orderBy('name'));
+    //         const querySnapshot = await getDocs(q);
 
-            const countries = new Set();
-            const types = new Set();
+    //         const countries = new Set();
+    //         const types = new Set();
 
-            querySnapshot.docs.forEach(doc => {
-                const data = doc.data();
-                if (data.country) countries.add(data.country);
-                if (data.type) types.add(data.type);
-            });
+    //         querySnapshot.docs.forEach(doc => {
+    //             const data = doc.data();
+    //             if (data.country) countries.add(data.country);
+    //             if (data.type) types.add(data.type);
+    //         });
 
-            setFilterOptions({
-                countries: Array.from(countries).sort(),
-                types: Array.from(types).sort()
-            });
-        } catch (error) {
-            console.error('Error fetching filter options:', error);
-        }
-    };
+    //         setFilterOptions({
+    //             countries: Array.from(countries).sort(),
+    //             types: Array.from(types).sort()
+    //         });
+    //     } catch (error) {
+    //         console.error('Error fetching filter options:', error);
+    //     }
+    // };
 
     // Filtering & pagination client-side
     useEffect(() => {
@@ -258,10 +257,10 @@ const ExploreScholarships = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Helper: apakah sedang filter/search?
-    const isClientSide = useMemo(() => {
-        return searchTerm.trim() || filters.country || filters.type;
-    }, [searchTerm, filters]);
+    // Helper: apakah sedang filter/search? (currently unused)
+    // const isClientSide = useMemo(() => {
+    //     return searchTerm.trim() || filters.country || filters.type;
+    // }, [searchTerm, filters]);
 
     // Updated Dropdown Filter Component
     const DropdownFilter = ({ type, label, placeholder }) => (
@@ -363,15 +362,13 @@ const ExploreScholarships = () => {
             </div>
 
             <div className="p-6 pt-0">
-                <a
-                    href={scholarship.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                <button
+                    onClick={() => navigate(`/scholarship/${scholarship.id}`)}
                     className="w-full bg-secondary text-white py-3 px-4 rounded-lg font-medium hover:bg-primary transition-colors ease-out duration-300 flex items-center justify-center gap-2"
                 >
-                    Apply Now
+                    View Details
                     <FiExternalLink className="w-4 h-4" />
-                </a>
+                </button>
             </div>
         </div>
     );

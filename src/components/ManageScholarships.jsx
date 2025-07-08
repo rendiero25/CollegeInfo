@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from 'react';
 import {
     collection,
@@ -7,8 +6,8 @@ import {
     updateDoc,
     deleteDoc,
     doc,
-    arrayRemove,
-    arrayUnion
+    getDoc,
+    onSnapshot
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import ScholarshipModal from './ScholarshipsModal.jsx';
@@ -137,19 +136,8 @@ const ManageScholarships = () => {
         setCurrentPage(1); // Reset to first page when filters or sorting change
     }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig, sortData]);
 
-    useEffect(() => {
-        loadData();
-    }, []);
-
-    useEffect(() => {
-        filterAndSortScholarships();
-    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig, filterAndSortScholarships]);
-
-    useEffect(() => {
-        updateDisplayedScholarships();
-    }, [filteredScholarships, currentPage, updateDisplayedScholarships]);
-
-    const loadData = async () => {
+    // Define loadData before useEffect that uses it
+    const loadData = useCallback(async () => {
         setLoading(true);
         setError('');
 
@@ -158,15 +146,7 @@ const ManageScholarships = () => {
             const scholarshipsCollection = collection(db, 'scholarships');
             const scholarshipsSnapshot = await getDocs(scholarshipsCollection);
 
-            // Load universities
-            const universitiesCollection = collection(db, 'universities');
-            const universitiesSnapshot = await getDocs(universitiesCollection);
-
-            const universitiesData = universitiesSnapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-            setUniversities(universitiesData);
+            // Universities loaded via real-time listener, no need to load here
 
             const scholarshipsList = scholarshipsSnapshot.docs.map(doc => {
                 const data = doc.data();
@@ -183,7 +163,7 @@ const ManageScholarships = () => {
                     // New format: multiple universities
                     universityCount = data.universities.length;
                     const firstUniversity = data.universities[0];
-                    const universityData = universitiesData.find(uni => uni.id === firstUniversity.universityId);
+                    const universityData = universities.find(uni => uni.id === firstUniversity.universityId);
                     universityName = universityData ? universityData.name : firstUniversity.universityName || 'Unknown University';
                     
                     // Collect all majors from all universities
@@ -198,7 +178,7 @@ const ManageScholarships = () => {
                 } else if (data.university) {
                     // Old format: single university
                     universityCount = 1;
-                    const university = universitiesData.find(uni => uni.id === data.university);
+                    const university = universities.find(uni => uni.id === data.university);
                     universityName = university ? university.name : 'Unknown University';
                     displayMajors = data.majors || [];
                     
@@ -238,26 +218,97 @@ const ManageScholarships = () => {
         } finally {
             setLoading(false);
         }
+    }, [universities]);
+
+    // Real-time listener untuk universities collection
+    useEffect(() => {
+        console.log('🔄 Setting up real-time listener for universities...');
+        
+        const unsubscribe = onSnapshot(collection(db, 'universities'), (snapshot) => {
+            const universitiesData = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setUniversities(universitiesData);
+            console.log('🏛️ Universities updated:', universitiesData.length);
+        }, (error) => {
+            console.error('❌ Error listening to universities:', error);
+        });
+
+        return () => {
+            console.log('🔇 Cleaning up universities listener');
+            unsubscribe();
+        };
+    }, []);
+
+    useEffect(() => {
+        filterAndSortScholarships();
+    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig, filterAndSortScholarships]);
+
+    useEffect(() => {
+        updateDisplayedScholarships();
+    }, [filteredScholarships, currentPage, updateDisplayedScholarships]);
+
+    // Load scholarships data when universities change
+    useEffect(() => {
+        if (universities.length > 0) {
+            loadData();
+        }
+    }, [universities, loadData]);
+
+    // Direct Firestore operations untuk update universities collection
+    const addScholarshipToUniversityDirect = async (universityId, scholarshipName) => {
+        try {
+            console.log(`🔄 Adding "${scholarshipName}" to university ${universityId}`);
+            const universityRef = doc(db, 'universities', universityId);
+            const universitySnap = await getDoc(universityRef);
+            
+            if (universitySnap.exists()) {
+                const currentScholarships = universitySnap.data().scholarships || [];
+                
+                if (!currentScholarships.includes(scholarshipName)) {
+                    currentScholarships.push(scholarshipName);
+                    await updateDoc(universityRef, {
+                        scholarships: currentScholarships,
+                        lastSyncAt: new Date()
+                    });
+                    console.log(`✅ Added "${scholarshipName}" to university ${universityId}`);
+                } else {
+                    console.log(`ℹ️ "${scholarshipName}" already exists in university ${universityId}`);
+                }
+            } else {
+                console.error(`❌ University ${universityId} not found`);
+            }
+        } catch (error) {
+            console.error(`❌ Error adding scholarship to university ${universityId}:`, error);
+        }
     };
 
-    const handleSort = (key) => {
-        let direction = 'asc';
-
-        if (sortConfig.key === key && sortConfig.direction === 'asc') {
-            direction = 'desc';
+    const removeScholarshipFromUniversityDirect = async (universityId, scholarshipName) => {
+        try {
+            console.log(`🔄 Removing "${scholarshipName}" from university ${universityId}`);
+            const universityRef = doc(db, 'universities', universityId);
+            const universitySnap = await getDoc(universityRef);
+            
+            if (universitySnap.exists()) {
+                const currentScholarships = universitySnap.data().scholarships || [];
+                const filteredScholarships = currentScholarships.filter(name => name !== scholarshipName);
+                
+                if (filteredScholarships.length !== currentScholarships.length) {
+                    await updateDoc(universityRef, {
+                        scholarships: filteredScholarships,
+                        lastSyncAt: new Date()
+                    });
+                    console.log(`✅ Removed "${scholarshipName}" from university ${universityId}`);
+                } else {
+                    console.log(`ℹ️ "${scholarshipName}" was not found in university ${universityId}`);
+                }
+            } else {
+                console.error(`❌ University ${universityId} not found`);
+            }
+        } catch (error) {
+            console.error(`❌ Error removing scholarship from university ${universityId}:`, error);
         }
-
-        setSortConfig({ key, direction });
-    };
-
-    const getSortIcon = (columnKey) => {
-        if (sortConfig.key !== columnKey) {
-            return <FaSort className="text-gray-400" />;
-        }
-
-        return sortConfig.direction === 'asc'
-            ? <FaSortUp className="text-blue-500" />
-            : <FaSortDown className="text-blue-500" />;
     };
 
     const handleSaveScholarship = async (scholarshipData) => {
@@ -266,123 +317,54 @@ const ManageScholarships = () => {
 
         try {
             if (selectedScholarship) {
-                // ===== EDIT MODE: MERGE UNIVERSITIES INSTEAD OF OVERWRITE =====
-                console.log('=== EDIT MODE: MERGING UNIVERSITIES ===');
-                console.log('Original scholarship universities:', selectedScholarship.universities?.length || 0);
-                console.log('New universities to add:', scholarshipData.universities?.length || 0);
+                // ===== EDIT MODE =====
+                console.log('=== EDIT MODE: Updating scholarship ===');
                 
-                // Get existing universities from database
-                const existingUniversities = selectedScholarship.universities || [];
-                const newUniversities = scholarshipData.universities || [];
-                
-                // Merge universities - append new ones to existing ones
-                const mergedUniversities = [...existingUniversities];
-                
-                // Add new universities (avoid duplicates by checking universityId)
-                for (const newUni of newUniversities) {
-                    const existingIndex = mergedUniversities.findIndex(
-                        existing => existing.universityId === newUni.universityId
-                    );
-                    
-                    if (existingIndex >= 0) {
-                        // University exists, merge majors
-                        const existingMajors = mergedUniversities[existingIndex].majors || [];
-                        const newMajors = newUni.majors || [];
-                        const allMajors = [...existingMajors];
-                        
-                        // Add new majors (avoid duplicates)
-                        for (const major of newMajors) {
-                            if (!allMajors.includes(major)) {
-                                allMajors.push(major);
-                            }
-                        }
-                        
-                        mergedUniversities[existingIndex] = {
-                            ...mergedUniversities[existingIndex],
-                            majors: allMajors
-                        };
-                        
-                        console.log(`Merged majors for university ${newUni.universityName}: ${allMajors.length} total majors`);
-                    } else {
-                        // New university, add it
-                        mergedUniversities.push(newUni);
-                        console.log(`Added new university: ${newUni.universityName} with ${newUni.majors?.length || 0} majors`);
+                // Remove old scholarship name from previous universities (direct Firestore update)
+                if (selectedScholarship.universities && Array.isArray(selectedScholarship.universities)) {
+                    // New format: multiple universities
+                    for (const oldUni of selectedScholarship.universities) {
+                        await removeScholarshipFromUniversityDirect(oldUni.universityId, selectedScholarship.name);
                     }
+                } else if (selectedScholarship.university) {
+                    // Old format: single university
+                    await removeScholarshipFromUniversityDirect(selectedScholarship.university, selectedScholarship.name);
                 }
                 
-                console.log('Final merged universities count:', mergedUniversities.length);
-                console.log('Merged universities:', mergedUniversities.map(u => `${u.universityName} (${u.majors?.length || 0} majors)`));
-                
+                // Update scholarship document
                 const finalData = {
                     ...scholarshipData,
-                    universities: mergedUniversities, // Use merged universities
                     updatedAt: new Date(),
                     eligibility: scholarshipData.eligibility || []
                 };
 
-                console.log('Final data to save (edit mode):', finalData);
-                console.log('Universities being saved:', finalData.universities.length);
-
-                // Update existing scholarship with merged data
-                console.log('Updating scholarship:', selectedScholarship.id);
+                console.log('Updating scholarship document...');
                 const scholarshipDoc = doc(db, 'scholarships', selectedScholarship.id);
                 await updateDoc(scholarshipDoc, finalData);
-
-                // Remove old scholarship name from previous universities if changed
-                if (selectedScholarship.universities && Array.isArray(selectedScholarship.universities)) {
-                    // Remove from all old universities
-                    for (const oldUni of selectedScholarship.universities) {
-                        try {
-                            const oldUniversityRef = doc(db, 'universities', oldUni.universityId);
-                            await updateDoc(oldUniversityRef, {
-                                scholarships: arrayRemove(selectedScholarship.name)
-                            });
-                        } catch (error) {
-                            console.error(`Error removing scholarship from old university ${oldUni.universityName}:`, error);
-                        }
-                    }
-                } else if (selectedScholarship.university) {
-                    // Handle old format
-                    try {
-                        const oldUniversityRef = doc(db, 'universities', selectedScholarship.university);
-                        await updateDoc(oldUniversityRef, {
-                            scholarships: arrayRemove(selectedScholarship.name)
-                        });
-                    } catch (error) {
-                        console.error('Error removing scholarship from old university:', error);
-                    }
-                }
-
-                console.log('Scholarship updated successfully with merged universities');
+                console.log('Scholarship updated successfully');
+                
             } else {
-                // ===== CREATE MODE: NORMAL FLOW =====
+                // ===== CREATE MODE =====
+                console.log('=== CREATE MODE: Adding new scholarship ===');
+                
                 const finalData = {
                     ...scholarshipData,
                     updatedAt: new Date(),
                     createdAt: new Date(),
-                    // Ensure all fields have proper defaults
                     eligibility: scholarshipData.eligibility || [],
-                    universities: scholarshipData.universities || [] // New format
+                    universities: scholarshipData.universities || []
                 };
 
                 console.log('Adding new scholarship...');
-                console.log('Final data to save (create mode):', finalData);
                 const docRef = await addDoc(collection(db, 'scholarships'), finalData);
                 console.log('Scholarship added successfully with ID:', docRef.id);
             }
 
-            // Add scholarship to new universities
+            // Add scholarship to new universities (direct Firestore update)
             if (scholarshipData.universities && Array.isArray(scholarshipData.universities)) {
+                console.log('Adding scholarship to universities...');
                 for (const university of scholarshipData.universities) {
-                    try {
-                        const universityRef = doc(db, 'universities', university.universityId);
-                        await updateDoc(universityRef, {
-                            scholarships: arrayUnion(scholarshipData.name)
-                        });
-                        console.log(`Added scholarship to university ${university.universityName}`);
-                    } catch (error) {
-                        console.error(`Error adding scholarship to university ${university.universityName}:`, error);
-                    }
+                    await addScholarshipToUniversityDirect(university.universityId, scholarshipData.name);
                 }
             }
 
@@ -396,12 +378,6 @@ const ManageScholarships = () => {
 
         } catch (err) {
             console.error('Error saving scholarship:', err);
-            console.error('Error details:', {
-                code: err.code,
-                message: err.message,
-                stack: err.stack
-            });
-
             setError(`Failed to save scholarship: ${err.message || 'Unknown error'}`);
             throw err;
         }
@@ -447,38 +423,25 @@ const ManageScholarships = () => {
         try {
             const scholarshipToDelete = scholarships.find(s => s.id === scholarshipId);
 
-            console.log('Deleting scholarship document...');
-            await deleteDoc(doc(db, 'scholarships', scholarshipId));
-            console.log('Scholarship deleted successfully');
-
-            // Remove scholarship from all associated universities
             if (scholarshipToDelete) {
+                // Remove scholarship from all associated universities using direct functions
                 if (scholarshipToDelete.universities && Array.isArray(scholarshipToDelete.universities)) {
                     // New format: multiple universities
+                    console.log('Removing scholarship from universities...');
                     for (const university of scholarshipToDelete.universities) {
-                        try {
-                            const universityRef = doc(db, 'universities', university.universityId);
-                            await updateDoc(universityRef, {
-                                scholarships: arrayRemove(scholarshipToDelete.name)
-                            });
-                            console.log(`Removed scholarship from university ${university.universityName}`);
-                        } catch (error) {
-                            console.error(`Error removing scholarship from university ${university.universityName}:`, error);
-                        }
+                        await removeScholarshipFromUniversityDirect(university.universityId, scholarshipToDelete.name);
                     }
                 } else if (scholarshipToDelete.university) {
                     // Old format: single university
-                    try {
-                        const universityRef = doc(db, 'universities', scholarshipToDelete.university);
-                        await updateDoc(universityRef, {
-                            scholarships: arrayRemove(scholarshipToDelete.name)
-                        });
-                        console.log('Removed scholarship from university');
-                    } catch (error) {
-                        console.error('Error removing scholarship from university:', error);
-                    }
+                    console.log('Removing scholarship from university (old format)...');
+                    await removeScholarshipFromUniversityDirect(scholarshipToDelete.university, scholarshipToDelete.name);
                 }
             }
+
+            // Delete scholarship document
+            console.log('Deleting scholarship document...');
+            await deleteDoc(doc(db, 'scholarships', scholarshipId));
+            console.log('Scholarship deleted successfully');
 
             console.log('Reloading data...');
             await loadData();
@@ -491,6 +454,26 @@ const ManageScholarships = () => {
             setError('Failed to delete scholarship. Please try again.');
             setDeleteConfirm(null); // Reset confirmation on error
         }
+    };
+
+    const handleSort = (key) => {
+        let direction = 'asc';
+
+        if (sortConfig.key === key && sortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
+
+        setSortConfig({ key, direction });
+    };
+
+    const getSortIcon = (columnKey) => {
+        if (sortConfig.key !== columnKey) {
+            return <FaSort className="text-gray-400" />;
+        }
+
+        return sortConfig.direction === 'asc'
+            ? <FaSortUp className="text-blue-500" />
+            : <FaSortDown className="text-blue-500" />;
     };
 
     const getUniqueCountries = () => {
@@ -563,17 +546,26 @@ const ManageScholarships = () => {
                             )}
                         </p>
                     </div>
-                    <button
-                        onClick={() => {
-                            setSelectedScholarship(null);
-                            setIsModalOpen(true);
-                        }}
-                        className="cursor-pointer flex items-center gap-2 px-6 py-3 bg-secondary text-white rounded-lg hover:bg-primary transition-colors ease duration-500"
-                    >
-                        <FaPlus />
-                        Add Scholarship
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                        <button
+                            onClick={() => {
+                                setSelectedScholarship(null);
+                                setIsModalOpen(true);
+                            }}
+                            className="cursor-pointer flex items-center gap-2 px-6 py-3 bg-secondary text-white rounded-lg hover:bg-primary transition-colors ease duration-500"
+                        >
+                            <FaPlus />
+                            Add Scholarship
+                        </button>
+                    </div>
                 </div>
+
+                {/* Error Message */}
+                {error && (
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                        <p className="text-sm text-red-800">{error}</p>
+                    </div>
+                )}
 
                 {/* Filters */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
@@ -643,13 +635,6 @@ const ManageScholarships = () => {
                     </div>
                 )}
             </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="mx-6 mt-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
-                    {error}
-                </div>
-            )}
 
             {/* Scholarships Table */}
             <div className="overflow-x-auto">
@@ -904,6 +889,7 @@ const ManageScholarships = () => {
                 }}
                 scholarship={selectedScholarship}
                 onSave={handleSaveScholarship}
+                universities={universities}
             />
         </div>
     );

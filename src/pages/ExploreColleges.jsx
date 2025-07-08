@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, query, orderBy, limit, where, startAfter, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config'; // Sesuaikan dengan path firebase config Anda
 import { FiSearch, FiChevronDown, FiStar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
@@ -8,6 +9,7 @@ import BannerBg from "../assets/images/contents/bannerexplorecolleges.png";
 import Banner from "../components/Banner.jsx";
 
 const ExploreColleges = () => {
+    const navigate = useNavigate();
     const [displayedUniversities, setDisplayedUniversities] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filters, setFilters] = useState({
@@ -646,7 +648,10 @@ const ExploreColleges = () => {
                 </div>
             </div>
 
-            <button className="w-full mx-4 bg-secondary cursor-pointer text-white py-3 px-4 hover:bg-primary transition-colors ease-out duration-300">
+            <button 
+                className="w-full mx-4 bg-secondary cursor-pointer text-white py-3 px-4 hover:bg-primary transition-colors ease-out duration-300"
+                onClick={() => navigate(`/university/${university.id}`)}
+            >
                 See University
             </button>
         </div>

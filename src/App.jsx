@@ -11,8 +11,27 @@ import DashboardUser from "./pages/DashboardUser.jsx"
 import DashboardAdmin from "./pages/DashboardAdmin.jsx"
 import ExploreColleges from "./pages/ExploreColleges.jsx"
 import ExploreScholarships from "./pages/ExploreScholarships.jsx"
+import UniversityProfile from "./pages/UniversityProfile.jsx"
+import ScholarshipProfile from "./pages/ScholarshipProfile.jsx"
 import About from "./pages/About.jsx"
 import Contact from "./pages/Contact.jsx"
+
+// Import test utilities for debugging (development only)
+import { testSynchronization, testAddScholarshipToUniversity, testRemoveScholarshipFromUniversity } from "./utils/testSync.js";
+import { SyncService } from "./services/SyncService.js";
+
+// Expose test functions to global window object for debugging
+if (import.meta.env.DEV) {
+    window.testSync = testSynchronization;
+    window.testAddScholarship = testAddScholarshipToUniversity;
+    window.testRemoveScholarship = testRemoveScholarshipFromUniversity;
+    window.SyncService = SyncService;
+    console.log('🔧 Debug tools available:');
+    console.log('  - window.testSync() - Run full synchronization test');
+    console.log('  - window.testAddScholarship(universityId, scholarshipName) - Test adding scholarship');
+    console.log('  - window.testRemoveScholarship(universityId, scholarshipName) - Test removing scholarship');
+    console.log('  - window.SyncService - Access to all sync methods');
+}
 
 const App = () => {
     return(
@@ -44,7 +63,9 @@ const App = () => {
                     />
 
                     <Route path="/explore-colleges" element={<ExploreColleges />} />
+                    <Route path="/university/:id" element={<UniversityProfile />} />
                     <Route path="/explore-scholarships" element={<ExploreScholarships />} />
+                    <Route path="/scholarship/:id" element={<ScholarshipProfile />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/contact" element={<Contact />} />
                 </Routes>

@@ -1,6 +1,5 @@
-
-import { useState, useEffect } from 'react';
-import { FaTimes, FaPlus, FaTrash, FaUniversity, FaGraduationCap } from 'react-icons/fa';
+import { useState, useEffect, useCallback } from 'react';
+import { FaTimes, FaPlus, FaTrash, FaUniversity, FaGraduationCap, FaSync } from 'react-icons/fa';
 import { doc, getDoc, getDocs, collection, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
@@ -118,7 +117,7 @@ const UniversityTableRow = ({
     );
 };
 
-const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
+const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: propUniversities }) => {
     const [formData, setFormData] = useState({
         name: '',
         country: '',
@@ -147,11 +146,47 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
     const [currentMajor, setCurrentMajor] = useState('');
     const [availableMajorsForCurrent, setAvailableMajorsForCurrent] = useState([]);
 
+    // Separate function to reload only universities quietly (without loading state)
+    const refreshUniversitiesQuietly = useCallback(async () => {
+        try {
+            const universitiesSnapshot = await getDocs(collection(db, 'universities'));
+            const universitiesData = universitiesSnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            
+            // Only update if data actually changed
+            if (universitiesData.length !== universities.length) {
+                setUniversities(universitiesData);
+                console.log('🔄 Universities quietly refreshed:', universitiesData.length);
+            }
+        } catch (error) {
+            console.error('❌ Error quietly refreshing universities:', error);
+        }
+    }, [universities.length]);
+
     useEffect(() => {
+        let interval;
         if (isOpen) {
             loadMetadata();
+            // Set up real-time university refresh when modal opens
+            interval = setInterval(() => {
+                refreshUniversitiesQuietly();
+            }, 2000); // Check every 2 seconds
         }
-    }, [isOpen]);
+        
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [isOpen, refreshUniversitiesQuietly]);
+
+    // Use universities from props if available (for real-time updates)
+    useEffect(() => {
+        if (propUniversities && propUniversities.length > 0) {
+            setUniversities(propUniversities);
+            console.log('Universities updated from props:', propUniversities.length);
+        }
+    }, [propUniversities]);
 
     const loadMetadata = async () => {
         setLoadingMetadata(true);
