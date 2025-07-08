@@ -4,6 +4,120 @@ import { FaTimes, FaPlus, FaTrash, FaUniversity, FaGraduationCap } from 'react-i
 import { doc, getDoc, getDocs, collection, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
+// Component for each university row in the table
+const UniversityTableRow = ({ 
+    university, 
+    universityIndex, 
+    displayName, 
+    availableMajors, 
+    onAddMajor, 
+    onRemoveMajor, 
+    onRemoveUniversity, 
+    isLoading 
+}) => {
+    const [selectedMajor, setSelectedMajor] = useState('');
+
+    console.log(`🏫 RENDERING UniversityTableRow ${universityIndex}:`, {
+        universityData: university,
+        displayName: displayName,
+        majorsCount: university.majors?.length || 0,
+        majors: university.majors,
+        availableMajors: availableMajors,
+        availableMajorsCount: availableMajors?.length || 0
+    });
+
+    const handleAddMajor = () => {
+        if (selectedMajor) {
+            console.log(`Adding major "${selectedMajor}" to university index ${universityIndex}`);
+            onAddMajor(universityIndex, selectedMajor);
+            setSelectedMajor('');
+        }
+    };
+
+    return (
+        <tr className="hover:bg-gray-50">
+            <td className="px-6 py-4 whitespace-nowrap">
+                <div className="flex items-center">
+                    <FaUniversity className="text-blue-500 mr-2" />
+                    <div>
+                        <div className="text-sm font-medium text-gray-900">
+                            {displayName}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                            ID: {university.universityId} | {university.majors.length} major{university.majors.length !== 1 ? 's' : ''}
+                        </div>
+                    </div>
+                </div>
+            </td>
+            <td className="px-6 py-4">
+                <div className="flex flex-wrap gap-1">
+                    {university.majors && university.majors.length > 0 ? (
+                        university.majors.map((major, majorIndex) => (
+                            <span
+                                key={`${universityIndex}-${majorIndex}-${major}`}
+                                className="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-800 rounded-md text-xs"
+                            >
+                                {major}
+                                <button
+                                    type="button"
+                                    onClick={() => onRemoveMajor(universityIndex, majorIndex)}
+                                    className="ml-1 text-blue-600 hover:text-blue-800"
+                                    disabled={isLoading}
+                                    title={`Remove ${major}`}
+                                >
+                                    <FaTimes className="text-xs" />
+                                </button>
+                            </span>
+                        ))
+                    ) : (
+                        <span className="text-xs text-gray-400">No majors</span>
+                    )}
+                </div>
+            </td>
+            <td className="px-6 py-4">
+                {availableMajors && availableMajors.length > 0 ? (
+                    <div className="flex gap-2">
+                        <select
+                            value={selectedMajor}
+                            onChange={(e) => setSelectedMajor(e.target.value)}
+                            className="text-xs px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500"
+                            disabled={isLoading}
+                        >
+                            <option value="">Select major...</option>
+                            {availableMajors.map((major, index) => (
+                                <option key={`${universityIndex}-available-${index}`} value={major}>
+                                    {major}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="button"
+                            onClick={handleAddMajor}
+                            disabled={!selectedMajor || isLoading}
+                            className="px-2 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 disabled:bg-gray-300"
+                        >
+                            <FaPlus className="text-xs" />
+                        </button>
+                    </div>
+                ) : (
+                    <span className="text-xs text-gray-400">All majors added</span>
+                )}
+            </td>
+            <td className="px-6 py-4 text-center">
+                <button
+                    type="button"
+                    onClick={() => onRemoveUniversity(universityIndex)}
+                    className="text-red-600 hover:text-red-800 p-1"
+                    title="Remove entire university"
+                    disabled={isLoading}
+                >
+                    <FaTrash className="text-sm" />
+                </button>
+            </td>
+        </tr>
+    );
+};
+
 const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
     const [formData, setFormData] = useState({
         name: '',
@@ -16,6 +130,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
     });
 
     const [errors, setErrors] = useState({});
+    const [successMessage, setSuccessMessage] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
     // Data from metadata collections
@@ -118,21 +233,99 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
         }
     }, [currentUniversity, universities]);
 
+    // Debug effect to monitor universities array changes
     useEffect(() => {
+        console.log('=== UNIVERSITIES ARRAY CHANGED ===');
+        console.log('Current universities count:', formData.universities.length);
+        console.log('Universities data:', JSON.stringify(formData.universities, null, 2));
+        console.log('Universities summary:');
+        formData.universities.forEach((uni, index) => {
+            console.log(`  ${index + 1}. ${uni.universityName} (${uni.majors.length} majors: ${uni.majors.join(', ')})`);
+        });
+        console.log('=== END UNIVERSITIES ARRAY LOG ===');
+    }, [formData.universities]);
+
+    useEffect(() => {
+        console.log('=== SCHOLARSHIP DATA RECEIVED ===');
+        console.log('scholarship prop:', scholarship);
+        console.log('universities prop:', universities);
+        
         if (scholarship) {
+            console.log('Processing scholarship data...');
+            console.log('scholarship.university (old format):', scholarship.university);
+            console.log('scholarship.majors (old format):', scholarship.majors);
+            console.log('scholarship.universities (new format):', scholarship.universities);
+            
+            // Special debug for LPDP scholarship
+            if (scholarship.name && scholarship.name.includes('LPDP')) {
+                console.log('🎓 SPECIAL DEBUG FOR LPDP SCHOLARSHIP:');
+                console.log('Name:', scholarship.name);
+                console.log('Universities array:', JSON.stringify(scholarship.universities, null, 2));
+                console.log('Number of universities:', scholarship.universities?.length || 0);
+                
+                if (scholarship.universities) {
+                    scholarship.universities.forEach((uni, index) => {
+                        console.log(`🏫 University ${index + 1}:`);
+                        console.log(`   ID: ${uni.universityId}`);
+                        console.log(`   Name: ${uni.universityName}`);
+                        console.log(`   Majors (${uni.majors?.length || 0}):`, uni.majors);
+                    });
+                }
+            }
+            
             // Convert old format to new format if needed
-            let universities = [];
-            if (scholarship.university && scholarship.majors) {
+            let universityArray = [];
+            if (scholarship.university && scholarship.majors && !scholarship.universities) {
                 // Old format: single university with majors array
+                console.log('Using OLD format conversion');
                 const universityData = universities.find(uni => uni.id === scholarship.university);
-                universities = [{
+                universityArray = [{
                     universityId: scholarship.university,
-                    universityName: universityData ? universityData.name : 'Unknown University',
+                    universityName: universityData ? universityData.name : `University (ID: ${scholarship.university})`,
                     majors: scholarship.majors || []
                 }];
-            } else if (scholarship.universities) {
-                // New format: universities array
-                universities = scholarship.universities;
+            } else if (scholarship.universities && Array.isArray(scholarship.universities)) {
+                // New format: universities array - verify university names from database
+                console.log('Using NEW format - processing universities array');
+                console.log('Original universities array length:', scholarship.universities.length);
+                console.log('Original universities array:', JSON.stringify(scholarship.universities, null, 2));
+                
+                universityArray = scholarship.universities.map((uni, index) => {
+                    const universityData = universities.find(u => u.id === uni.universityId);
+                    console.log(`Processing university ${index + 1} (${uni.universityId}):`, {
+                        originalData: uni,
+                        foundInDatabase: !!universityData,
+                        databaseName: universityData?.name,
+                        originalName: uni.universityName,
+                        majors: uni.majors,
+                        majorCount: uni.majors?.length || 0
+                    });
+                    
+                    return {
+                        universityId: uni.universityId,
+                        universityName: universityData ? universityData.name : (uni.universityName || `University (ID: ${uni.universityId})`),
+                        majors: uni.majors || []
+                    };
+                });
+            } else {
+                console.log('No valid university data format found');
+                universityArray = [];
+            }
+
+            console.log('=== FINAL UNIVERSITY ARRAY PROCESSING ===');
+            console.log('Final universityArray to be set:', JSON.stringify(universityArray, null, 2));
+            console.log('Universities count:', universityArray.length);
+            
+            // Special debug for LPDP after processing
+            if (scholarship.name && scholarship.name.includes('LPDP')) {
+                console.log('🎓 LPDP AFTER PROCESSING:');
+                console.log('Final university array length:', universityArray.length);
+                universityArray.forEach((uni, index) => {
+                    console.log(`🏫 Processed University ${index + 1}:`);
+                    console.log(`   ID: ${uni.universityId}`);
+                    console.log(`   Name: ${uni.universityName}`);
+                    console.log(`   Majors (${uni.majors?.length || 0}):`, uni.majors);
+                });
             }
 
             setFormData({
@@ -142,10 +335,11 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
                 eligibility: scholarship.eligibility || [],
                 link: scholarship.link || '',
                 type: scholarship.type || '',
-                universities: universities
+                universities: universityArray
             });
             setNewEligibility('');
         } else {
+            console.log('No scholarship data - creating new scholarship');
             setFormData({
                 name: '',
                 country: '',
@@ -163,6 +357,8 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
         setCurrentMajor('');
         setAvailableMajorsForCurrent([]);
         setErrors({});
+        
+        console.log('=== END SCHOLARSHIP DATA PROCESSING ===');
     }, [scholarship, isOpen, universities]);
 
     const validateForm = () => {
@@ -209,15 +405,21 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
                 [field]: undefined
             }));
         }
-    };
-
-    // Add university with major
-    const addUniversityWithMajor = () => {
+    };    // Add major to selected university (improved workflow)
+    const addMajorToUniversity = () => {
         if (currentUniversity && currentMajor) {
             const selectedUniversity = universities.find(uni => uni.id === currentUniversity);
-            if (!selectedUniversity) return;
+            if (!selectedUniversity) {
+                console.error('Selected university not found:', currentUniversity);
+                return;
+            }
 
-            // Check if university already exists
+            console.log('=== ADDING MAJOR TO UNIVERSITY ===');
+            console.log('University ID:', currentUniversity);
+            console.log('Major:', currentMajor);
+            console.log('Current universities in form:', formData.universities.length);
+
+            // Check if university already exists in form data
             const existingUniversityIndex = formData.universities.findIndex(
                 uni => uni.universityId === currentUniversity
             );
@@ -225,6 +427,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
             if (existingUniversityIndex >= 0) {
                 // University exists, add major if not already present
                 const existingUniversity = formData.universities[existingUniversityIndex];
+                
                 if (!existingUniversity.majors.includes(currentMajor)) {
                     const updatedUniversities = [...formData.universities];
                     updatedUniversities[existingUniversityIndex] = {
@@ -232,18 +435,21 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
                         majors: [...existingUniversity.majors, currentMajor]
                     };
                     
+                    console.log('Adding major to existing university. Updated array:', updatedUniversities);
+                    
                     setFormData(prev => ({
                         ...prev,
                         universities: updatedUniversities
                     }));
 
-                    // Clear only the major selection, keep university selected for easy multiple major addition
+                    // Clear only the major selection for easy multiple addition
                     setCurrentMajor('');
                     
-                    // Show success feedback
-                    console.log(`Added ${currentMajor} to ${selectedUniversity.name}`);
+                    const totalMajorsForUni = existingUniversity.majors.length + 1;
+                    setSuccessMessage(`✅ Added ${currentMajor} to ${selectedUniversity.name}! (${totalMajorsForUni} majors total)`);
+                    
+                    setTimeout(() => setSuccessMessage(''), 3000);
                 } else {
-                    // Major already exists for this university
                     setErrors(prev => ({
                         ...prev,
                         universities: `${currentMajor} is already added to ${selectedUniversity.name}`
@@ -251,23 +457,32 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
                     return;
                 }
             } else {
-                // Add new university with major
+                // Add new university with major - THIS IS CRITICAL FOR APPEND BEHAVIOR
                 const newUniversity = {
                     universityId: currentUniversity,
                     universityName: selectedUniversity.name,
                     majors: [currentMajor]
                 };
 
-                setFormData(prev => ({
-                    ...prev,
-                    universities: [...prev.universities, newUniversity]
-                }));
+                console.log('=== ADDING NEW UNIVERSITY (APPEND MODE) ===');
+                console.log('Before adding - Current universities:', formData.universities.length);
+                console.log('New university to add:', newUniversity);
 
-                // Clear only the major selection, keep university selected for easy multiple major addition
+                setFormData(prev => {
+                    const newUniversitiesArray = [...prev.universities, newUniversity];
+                    console.log('After adding - New universities array:', newUniversitiesArray.length);
+                    console.log('Full array:', JSON.stringify(newUniversitiesArray, null, 2));
+                    return {
+                        ...prev,
+                        universities: newUniversitiesArray
+                    };
+                });
+
+                // Clear only the major selection, keep university selected for adding more majors
                 setCurrentMajor('');
                 
-                // Show success feedback
-                console.log(`Added new university ${selectedUniversity.name} with major ${currentMajor}`);
+                setSuccessMessage(`✅ Added NEW university: ${selectedUniversity.name} with ${currentMajor}! You can add more majors to this university.`);
+                setTimeout(() => setSuccessMessage(''), 4000);
             }
 
             // Clear errors
@@ -277,39 +492,119 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
                     universities: undefined
                 }));
             }
+        } else {
+            console.log('Missing university or major selection:', { currentUniversity, currentMajor });
         }
     };
 
-    // Add function to clear current university selection (for when user wants to add a different university)
-    const clearUniversitySelection = () => {
+    // Handle university selection change
+    const handleUniversityChange = (universityId) => {
+        setCurrentUniversity(universityId);
+        setSuccessMessage(''); // Clear success message when user takes new action
+        // Clear major selection when university changes
+        setCurrentMajor('');
+    };
+
+    // Handle major selection change
+    const handleMajorChange = (major) => {
+        setCurrentMajor(major);
+        setSuccessMessage(''); // Clear success message when user takes new action
+    };
+
+    // Add function to start adding a new university (clears selection completely)
+    const addNewUniversity = () => {
+        console.log('=== SWITCHING TO NEW UNIVERSITY MODE ===');
+        console.log('Current universities count:', formData.universities.length);
+        
         setCurrentUniversity('');
         setCurrentMajor('');
         setAvailableMajorsForCurrent([]);
+        setSuccessMessage(''); // Clear success message when user takes new action
+        
+        // Clear any existing errors
+        if (errors.universities) {
+            setErrors(prev => ({
+                ...prev,
+                universities: undefined
+            }));
+        }
+        
+        console.log('Ready to add new university. Total universities so far:', formData.universities.length);
+    };
+
+    // Add specific major to specific university (for editing existing universities)
+    const addMajorToSpecificUniversity = (universityIndex, newMajor) => {
+        if (!newMajor.trim()) return;
+
+        console.log('=== ADDING MAJOR TO SPECIFIC UNIVERSITY (TABLE EDIT) ===');
+        console.log('University index:', universityIndex);
+        console.log('New major:', newMajor);
+        console.log('Current universities before update:', formData.universities.length);
+
+        const updatedUniversities = [...formData.universities];
+        const university = updatedUniversities[universityIndex];
+        
+        if (!university.majors.includes(newMajor)) {
+            university.majors = [...university.majors, newMajor];
+            
+            console.log('Updated university:', university);
+            console.log('New majors for this university:', university.majors);
+            
+            setFormData(prev => ({
+                ...prev,
+                universities: updatedUniversities
+            }));
+            
+            setSuccessMessage(`✅ Added ${newMajor} to ${university.universityName}! (${university.majors.length} majors total)`);
+            setTimeout(() => setSuccessMessage(''), 2000);
+        } else {
+            setErrors(prev => ({
+                ...prev,
+                universities: `${newMajor} is already added to ${university.universityName}`
+            }));
+            setTimeout(() => {
+                setErrors(prev => ({
+                    ...prev,
+                    universities: undefined
+                }));
+            }, 3000);
+        }
     };
 
     // Remove major from university
     const removeMajorFromUniversity = (universityIndex, majorIndex) => {
         const updatedUniversities = [...formData.universities];
+        const removedMajor = updatedUniversities[universityIndex].majors[majorIndex];
         updatedUniversities[universityIndex].majors.splice(majorIndex, 1);
         
         // Remove university if no majors left
         if (updatedUniversities[universityIndex].majors.length === 0) {
             updatedUniversities.splice(universityIndex, 1);
+            setSuccessMessage(`✅ Removed ${updatedUniversities[universityIndex]?.universityName || 'university'} (no majors left)`);
+        } else {
+            setSuccessMessage(`✅ Removed ${removedMajor} from ${updatedUniversities[universityIndex].universityName}`);
         }
 
         setFormData(prev => ({
             ...prev,
             universities: updatedUniversities
         }));
+        
+        setTimeout(() => setSuccessMessage(''), 2000);
     };
 
     // Remove entire university
     const removeUniversity = (universityIndex) => {
+        const universityName = formData.universities[universityIndex].universityName;
         const updatedUniversities = formData.universities.filter((_, index) => index !== universityIndex);
+        
         setFormData(prev => ({
             ...prev,
             universities: updatedUniversities
         }));
+        
+        setSuccessMessage(`✅ Removed ${universityName} completely`);
+        setTimeout(() => setSuccessMessage(''), 2000);
     };
 
     // Fungsi untuk menambahkan eligibility
@@ -362,12 +657,33 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
         }, 30000);
 
         try {
-            console.log('Starting to save scholarship...', formData);
+            console.log('=== SAVING SCHOLARSHIP - COMPREHENSIVE LOG ===');
+            console.log('Mode:', scholarship ? 'EDIT' : 'CREATE');
+            console.log('Original scholarship data:', scholarship);
+            console.log('Form data to save:', JSON.stringify(formData, null, 2));
+            console.log('Universities count:', formData.universities.length);
+            console.log('=== UNIVERSITIES VERIFICATION ===');
+            
+            let totalMajors = 0;
+            formData.universities.forEach((uni, index) => {
+                totalMajors += uni.majors.length;
+                console.log(`University ${index + 1}:`, {
+                    id: uni.universityId,
+                    name: uni.universityName,
+                    majors: uni.majors,
+                    majorCount: uni.majors.length
+                });
+            });
+            
+            console.log('Total majors across all universities:', totalMajors);
+            console.log('=== BEGINNING SAVE OPERATION ===');
 
-            // Save scholarship first
-            await onSave(formData);
+            // Save scholarship first - this is the critical operation
+            const savedData = await onSave(formData);
+            console.log('Scholarship save completed. Result:', savedData);
 
             // Update universities' scholarships arrays for all selected universities
+            console.log('=== UPDATING UNIVERSITY SCHOLARSHIPS ARRAYS ===');
             for (const university of formData.universities) {
                 try {
                     const universityRef = doc(db, 'universities', university.universityId);
@@ -382,11 +698,22 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
             }
 
             clearTimeout(timeoutId);
-            console.log('Scholarship saved successfully');
-            onClose();
+            console.log('=== SCHOLARSHIP SAVE COMPLETED SUCCESSFULLY ===');
+            console.log('✅ Scholarship saved with', formData.universities.length, 'universities');
+            console.log('✅ Total majors saved:', formData.universities.reduce((total, uni) => total + uni.majors.length, 0));
+            console.log('✅ Universities updated in database');
+            
+            // Show success message briefly before closing
+            setSuccessMessage(`✅ Scholarship "${formData.name}" saved successfully with ${formData.universities.length} universities!`);
+            
+            // Close modal after showing success
+            setTimeout(() => {
+                onClose();
+            }, 1000);
         } catch (error) {
             clearTimeout(timeoutId);
-            console.error('Error saving scholarship:', error);
+            console.error('=== ERROR SAVING SCHOLARSHIP ===');
+            console.error('Error details:', error);
 
             if (error.code === 'permission-denied') {
                 setErrors({ general: 'Permission denied: Unable to save scholarship' });
@@ -423,6 +750,13 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
                     {errors.general && (
                         <div className="p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
                             {errors.general}
+                        </div>
+                    )}
+
+                    {/* Success Message */}
+                    {successMessage && (
+                        <div className="p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg">
+                            {successMessage}
                         </div>
                     )}
 
@@ -528,20 +862,51 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
                             Universities and Majors *
                         </label>
 
-                        {/* Add University and Major Form */}
+                        {/* Improved University and Major Form */}
                         <div className="p-4 border border-gray-200 rounded-lg bg-gray-50 mb-4">
-                            <h4 className="text-sm font-medium text-gray-700 mb-3">Add University and Major</h4>
+                            <div className="flex justify-between items-center mb-4">
+                                <div>
+                                    <h4 className="text-sm font-medium text-gray-700">
+                                        {scholarship ? '📝 Add MORE Universities & Majors' : '➕ Add Universities & Majors'}
+                                    </h4>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        {scholarship 
+                                            ? `EDIT MODE: Add more universities or majors (they will be ADDED, not replaced)` 
+                                            : 'Choose a university, then add multiple majors to it'
+                                        }
+                                    </p>
+                                    {scholarship && formData.universities.length > 0 && (
+                                        <p className="text-xs text-green-600 mt-1 font-medium">
+                                            ✅ Current: {formData.universities.length} universit{formData.universities.length !== 1 ? 'ies' : 'y'} | 
+                                            ➕ Add more below (unlimited)
+                                        </p>
+                                    )}
+                                </div>
+                                {formData.universities.length > 0 && (
+                                    <div className="flex gap-2">
+                                        <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">
+                                            {formData.universities.length} universities
+                                        </span>
+                                        <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded">
+                                            {formData.universities.reduce((total, uni) => total + uni.majors.length, 0)} majors
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
                             
-                            <div className="flex flex-row justify-between items-center gap-3">
-                                {/* University Selection */}
+                            {/* Step 1: University Selection */}
+                            <div className="mb-4">
+                                <label className="block text-xs font-medium text-gray-600 mb-2">
+                                    Step 1: Select University
+                                </label>
                                 <div className="flex gap-2">
                                     <select
                                         value={currentUniversity}
-                                        onChange={(e) => setCurrentUniversity(e.target.value)}
+                                        onChange={(e) => handleUniversityChange(e.target.value)}
                                         className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                         disabled={isLoading}
                                     >
-                                        <option value="">Select University</option>
+                                        <option value="">Choose a university...</option>
                                         {universities.map((university) => (
                                             <option key={university.id} value={university.id}>
                                                 {university.name} - {university.country}
@@ -551,126 +916,206 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave }) => {
                                     {currentUniversity && (
                                         <button
                                             type="button"
-                                            onClick={clearUniversitySelection}
-                                            className="px-2 py-2 text-gray-500 hover:text-gray-700 border border-gray-300 rounded-lg"
-                                            title="Clear university selection"
+                                            onClick={addNewUniversity}
+                                            className="px-3 py-2 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600 transition-colors"
+                                            title="Change to a different university"
                                         >
-                                            <FaTimes className="text-sm" />
+                                            Change University
                                         </button>
                                     )}
                                 </div>
-
-                                {/* Major Selection */}
-                                <select
-                                    value={currentMajor}
-                                    onChange={(e) => setCurrentMajor(e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    disabled={isLoading || !currentUniversity}
-                                >
-                                    <option value="">Select Major</option>
-                                    {availableMajorsForCurrent
-                                        .filter(major => {
-                                            // Filter out majors that are already added to the current university
-                                            const existingUniversity = formData.universities.find(
-                                                uni => uni.universityId === currentUniversity
-                                            );
-                                            return !existingUniversity || !existingUniversity.majors.includes(major);
-                                        })
-                                        .map((major, index) => (
-                                            <option key={index} value={major}>
-                                                {major}
-                                            </option>
-                                        ))
-                                    }
-                                </select>
-
-                                {/* Add Button */}
-                                <button
-                                    type="button"
-                                    onClick={addUniversityWithMajor}
-                                    disabled={!currentUniversity || !currentMajor || isLoading}
-                                    className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1"
-                                >
-                                    <FaPlus className="text-sm" />
-                                    Add Major
-                                </button>
                             </div>
 
-                            {/* Enhanced Help Text */}
-                            <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                                <p className="text-xs text-blue-700">
-                                    <strong>📚 How to add multiple majors per university:</strong>
-                                    <br />
-                                    1️⃣ Select a university and add your first major
-                                    <br />
-                                    2️⃣ Keep the same university selected and choose another major
-                                    <br />
-                                    3️⃣ Click "Add Major" again to add more majors to the same university
-                                    <br />
-                                    4️⃣ Repeat for as many majors as needed (unlimited majors per university)
-                                    <br />
-                                    5️⃣ Select a different university to add majors to other universities
-                                </p>
-                            </div>
-
-                            {/* Current selection indicator */}
+                            {/* Step 2: Major Selection (only show when university is selected) */}
                             {currentUniversity && (
-                                <div className="mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded-lg">
-                                    <p className="text-xs text-yellow-800">
-                                        <strong>Currently adding majors to:</strong> {universities.find(uni => uni.id === currentUniversity)?.name}
-                                        {formData.universities.find(uni => uni.universityId === currentUniversity) && (
-                                            <span className="ml-2 bg-yellow-200 px-2 py-1 rounded">
-                                                {formData.universities.find(uni => uni.universityId === currentUniversity).majors.length} major(s) added
-                                            </span>
-                                        )}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Selected Universities and Majors */}
-                        {formData.universities.length > 0 && (
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Selected Universities and Majors:
-                                </label>
-                                <div className="space-y-3">
-                                    {formData.universities.map((university, uniIndex) => (
-                                        <div key={uniIndex} className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                                            <div className="flex items-start justify-between mb-2">
-                                                <h4 className="font-medium text-green-800">
-                                                    {university.universityName}
-                                                </h4>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => removeUniversity(uniIndex)}
-                                                    className="text-green-600 hover:text-green-800"
-                                                    title="Remove university"
-                                                    disabled={isLoading}
-                                                >
-                                                    <FaTimes className="text-sm" />
-                                                </button>
-                                            </div>
-                                            <div className="flex flex-wrap gap-2">
-                                                {university.majors.map((major, majorIndex) => (
-                                                    <span
-                                                        key={majorIndex}
-                                                        className="inline-flex items-center px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm"
-                                                    >
+                                <div className="border-t border-gray-300 pt-4">
+                                    <label className="block text-xs font-medium text-gray-600 mb-2">
+                                        Step 2: Add Majors to {universities.find(uni => uni.id === currentUniversity)?.name}
+                                    </label>
+                                    <div className="flex gap-2">
+                                        <select
+                                            value={currentMajor}
+                                            onChange={(e) => handleMajorChange(e.target.value)}
+                                            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            disabled={isLoading}
+                                        >
+                                            <option value="">Select a major...</option>
+                                            {availableMajorsForCurrent
+                                                .filter(major => {
+                                                    // Filter out majors that are already added to the current university
+                                                    const existingUniversity = formData.universities.find(
+                                                        uni => uni.universityId === currentUniversity
+                                                    );
+                                                    return !existingUniversity || !existingUniversity.majors.includes(major);
+                                                })
+                                                .map((major, index) => (
+                                                    <option key={index} value={major}>
                                                         {major}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => removeMajorFromUniversity(uniIndex, majorIndex)}
-                                                            className="ml-2 text-green-600 hover:text-green-800"
-                                                            disabled={isLoading}
-                                                        >
-                                                            <FaTimes className="text-xs" />
-                                                        </button>
-                                                    </span>
-                                                ))}
+                                                    </option>
+                                                ))
+                                            }
+                                        </select>
+
+                                        <button
+                                            type="button"
+                                            onClick={addMajorToUniversity}
+                                            disabled={!currentMajor || isLoading}
+                                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1"
+                                        >
+                                            <FaPlus className="text-sm" />
+                                            Add Major
+                                        </button>
+                                    </div>
+                                    
+                                    {/* Current university status */}
+                                    <div className="mt-3 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                                        <div className="flex justify-between items-center">
+                                            <div>
+                                                <p className="text-xs text-blue-800">
+                                                    <strong>Working on:</strong> {universities.find(uni => uni.id === currentUniversity)?.name}
+                                                    {formData.universities.find(uni => uni.universityId === currentUniversity) && (
+                                                        <span className="ml-2 bg-blue-200 px-2 py-1 rounded text-xs">
+                                                            {formData.universities.find(uni => uni.universityId === currentUniversity).majors.length} major(s) added
+                                                        </span>
+                                                    )}
+                                                </p>
+                                                <p className="text-xs text-blue-600 mt-1">
+                                                    Keep selecting majors to add more, or change university above
+                                                </p>
                                             </div>
                                         </div>
-                                    ))}
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {/* Help text */}
+                            <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                                <p className="text-xs text-green-700">
+                                    <strong>💡 {scholarship ? 'EDIT MODE' : 'CREATE MODE'} Instructions:</strong>
+                                    <br />
+                                    {scholarship ? (
+                                        <>
+                                            <strong>🔄 APPEND MODE:</strong> Any universities you add will be ADDED to existing ones (not replaced)
+                                            <br />
+                                            <strong>📋 Current Status:</strong> This scholarship already has {formData.universities.length} universit{formData.universities.length !== 1 ? 'ies' : 'y'}
+                                            <br />
+                                            <strong>➕ Add More:</strong> Use the form above to add unlimited additional universities
+                                            <br />
+                                            <strong>✏️ Edit Existing:</strong> Use the table below to modify existing universities
+                                        </>
+                                    ) : (
+                                        <>
+                                            1️⃣ <strong>Select a university</strong> from the dropdown above
+                                            <br />
+                                            2️⃣ <strong>Add multiple majors</strong> to that university by selecting major → clicking "Add Major"
+                                            <br />
+                                            3️⃣ <strong>Change university</strong> when you want to add majors to a different university
+                                            <br />
+                                            4️⃣ <strong>Repeat</strong> to add unlimited universities with their majors!
+                                        </>
+                                    )}
+                                    <br />
+                                    <strong>📊 Current Total:</strong> {formData.universities.length} universit{formData.universities.length !== 1 ? 'ies' : 'y'} with {formData.universities.reduce((total, uni) => total + uni.majors.length, 0)} total majors
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Enhanced Universities Management Table */}
+                        {formData.universities.length > 0 && (
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-3">
+                                    <FaGraduationCap className="inline mr-2" />
+                                    {scholarship ? 'Edit Existing Universities & Majors' : 'Added Universities & Majors'} 
+                                    <span className="ml-2 text-green-600">
+                                        ({formData.universities.length} universit{formData.universities.length !== 1 ? 'ies' : 'y'} total)
+                                    </span>
+                                </label>
+                                
+                                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                                    <div className="overflow-x-auto">
+                                        <table className="min-w-full divide-y divide-gray-200">
+                                            <thead className="bg-gray-50">
+                                                <tr>
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        University
+                                                    </th>
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Majors ({formData.universities.reduce((total, uni) => total + uni.majors.length, 0)} total)
+                                                    </th>
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Add Major
+                                                    </th>
+                                                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Actions
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="bg-white divide-y divide-gray-200">
+                                                {formData.universities.map((university, uniIndex) => {
+                                                    console.log(`=== RENDERING TABLE ROW ${uniIndex + 1} ===`);
+                                                    console.log('University data:', JSON.stringify(university, null, 2));
+                                                    console.log('University ID:', university.universityId);
+                                                    console.log('University Name in data:', university.universityName);
+                                                    console.log('University Majors:', university.majors);
+                                                    
+                                                    const universityData = universities.find(uni => uni.id === university.universityId);
+                                                    const displayName = universityData ? universityData.name : 
+                                                        (university.universityName || `University (ID: ${university.universityId})`);
+                                                    
+                                                    console.log('Found university in database:', !!universityData);
+                                                    console.log('Final display name:', displayName);
+                                                    console.log('Raw university majors data:', universityData?.majors);
+                                                    
+                                                    // Get available majors for this specific university (exclude already added majors)
+                                                    let availableMajorsForThisUni = [];
+                                                    if (universityData?.majors) {
+                                                        if (Array.isArray(universityData.majors)) {
+                                                            // Handle both formats: array of strings or array of objects
+                                                            if (universityData.majors.length > 0) {
+                                                                if (typeof universityData.majors[0] === 'object' && universityData.majors[0].majorName) {
+                                                                    // New format: array of {majorName, majorRanking}
+                                                                    availableMajorsForThisUni = universityData.majors
+                                                                        .map(m => m.majorName)
+                                                                        .filter(major => !university.majors.includes(major));
+                                                                } else {
+                                                                    // Old format: array of strings
+                                                                    availableMajorsForThisUni = universityData.majors
+                                                                        .filter(major => !university.majors.includes(major));
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    
+                                                    console.log('Available majors for adding to this uni:', availableMajorsForThisUni);
+                                                    console.log('=== END TABLE ROW DATA ===');
+                                                    
+                                                    return (
+                                                        <UniversityTableRow
+                                                            key={`university-${university.universityId}-${uniIndex}`}
+                                                            university={university}
+                                                            universityIndex={uniIndex}
+                                                            displayName={displayName}
+                                                            availableMajors={availableMajorsForThisUni}
+                                                            onAddMajor={addMajorToSpecificUniversity}
+                                                            onRemoveMajor={removeMajorFromUniversity}
+                                                            onRemoveUniversity={removeUniversity}
+                                                            isLoading={isLoading}
+                                                        />
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                {/* Summary Statistics */}
+                                <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-green-800">
+                                            <strong>📊 Summary:</strong> {formData.universities.length} universit{formData.universities.length !== 1 ? 'ies' : 'y'} with {formData.universities.reduce((total, uni) => total + uni.majors.length, 0)} total majors
+                                        </span>
+                                        <span className="text-green-600 font-medium">✓ Ready for more!</span>
+                                    </div>
                                 </div>
                             </div>
                         )}

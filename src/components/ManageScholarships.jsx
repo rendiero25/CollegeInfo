@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
     collection,
     getDocs,
@@ -54,97 +54,14 @@ const ManageScholarships = () => {
 
     const ITEMS_PER_PAGE = 10;
 
-    useEffect(() => {
-        loadData();
-    }, []);
-
-    useEffect(() => {
-        filterAndSortScholarships();
-    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig]);
-
-    useEffect(() => {
-        updateDisplayedScholarships();
-    }, [filteredScholarships, currentPage]);
-
-    const updateDisplayedScholarships = () => {
+    // Define callback functions first
+    const updateDisplayedScholarships = useCallback(() => {
         const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
         const endIndex = startIndex + ITEMS_PER_PAGE;
         setDisplayedScholarships(filteredScholarships.slice(startIndex, endIndex));
-    };
+    }, [filteredScholarships, currentPage]);
 
-    const loadData = async () => {
-        setLoading(true);
-        setError('');
-
-        try {
-            // Load scholarships
-            const scholarshipsCollection = collection(db, 'scholarships');
-            const scholarshipsSnapshot = await getDocs(scholarshipsCollection);
-
-            // Load universities
-            const universitiesCollection = collection(db, 'universities');
-            const universitiesSnapshot = await getDocs(universitiesCollection);
-
-            const universitiesData = universitiesSnapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-            setUniversities(universitiesData);
-
-            const scholarshipsList = scholarshipsSnapshot.docs.map(doc => {
-                const data = doc.data();
-                
-                // Handle both old format (single university) and new format (multiple universities)
-                let universityName = 'Unknown University';
-                let universityCount = 0;
-                let displayMajors = [];
-
-                if (data.universities && Array.isArray(data.universities) && data.universities.length > 0) {
-                    // New format: multiple universities
-                    universityCount = data.universities.length;
-                    const firstUniversity = data.universities[0];
-                    const universityData = universitiesData.find(uni => uni.id === firstUniversity.universityId);
-                    universityName = universityData ? universityData.name : firstUniversity.universityName || 'Unknown University';
-                    
-                    // Collect all majors from all universities
-                    displayMajors = data.universities.flatMap(uni => uni.majors || []);
-                } else if (data.university) {
-                    // Old format: single university
-                    universityCount = 1;
-                    const university = universitiesData.find(uni => uni.id === data.university);
-                    universityName = university ? university.name : 'Unknown University';
-                    displayMajors = data.majors || [];
-                }
-
-                return {
-                    id: doc.id,
-                    ...data,
-                    // Ensure all required fields have default values
-                    name: data.name || '',
-                    country: data.country || '',
-                    description: data.description || '',
-                    eligibility: data.eligibility || [],
-                    link: data.link || '',
-                    type: data.type || '',
-                    university: data.university || (data.universities && data.universities.length > 0 ? data.universities[0].universityId : ''),
-                    universityName: universityName,
-                    universityCount: universityCount,
-                    majors: displayMajors,
-                    universities: data.universities || [] // Keep new format for editing
-                };
-            });
-
-            setScholarships(scholarshipsList);
-            setCurrentPage(1); // Reset to first page when data is loaded
-        } catch (err) {
-            console.error('Error loading data:', err);
-            setError('Failed to load data. Please try again.');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const sortData = (data, config) => {
+    const sortData = useCallback((data, config) => {
         if (!config.key) return data;
 
         return [...data].sort((a, b) => {
@@ -182,9 +99,9 @@ const ManageScholarships = () => {
             }
             return 0;
         });
-    };
+    }, []);
 
-    const filterAndSortScholarships = () => {
+    const filterAndSortScholarships = useCallback(() => {
         let filtered = [...scholarships];
 
         // Apply filters first
@@ -218,6 +135,109 @@ const ManageScholarships = () => {
 
         setFilteredScholarships(sorted);
         setCurrentPage(1); // Reset to first page when filters or sorting change
+    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig, sortData]);
+
+    useEffect(() => {
+        loadData();
+    }, []);
+
+    useEffect(() => {
+        filterAndSortScholarships();
+    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig, filterAndSortScholarships]);
+
+    useEffect(() => {
+        updateDisplayedScholarships();
+    }, [filteredScholarships, currentPage, updateDisplayedScholarships]);
+
+    const loadData = async () => {
+        setLoading(true);
+        setError('');
+
+        try {
+            // Load scholarships
+            const scholarshipsCollection = collection(db, 'scholarships');
+            const scholarshipsSnapshot = await getDocs(scholarshipsCollection);
+
+            // Load universities
+            const universitiesCollection = collection(db, 'universities');
+            const universitiesSnapshot = await getDocs(universitiesCollection);
+
+            const universitiesData = universitiesSnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setUniversities(universitiesData);
+
+            const scholarshipsList = scholarshipsSnapshot.docs.map(doc => {
+                const data = doc.data();
+                
+                console.log(`=== Processing scholarship: ${data.name} ===`);
+                console.log('Raw data from Firestore:', JSON.stringify(data, null, 2));
+                
+                // Handle both old format (single university) and new format (multiple universities)
+                let universityName = 'Unknown University';
+                let universityCount = 0;
+                let displayMajors = [];
+
+                if (data.universities && Array.isArray(data.universities) && data.universities.length > 0) {
+                    // New format: multiple universities
+                    universityCount = data.universities.length;
+                    const firstUniversity = data.universities[0];
+                    const universityData = universitiesData.find(uni => uni.id === firstUniversity.universityId);
+                    universityName = universityData ? universityData.name : firstUniversity.universityName || 'Unknown University';
+                    
+                    // Collect all majors from all universities
+                    displayMajors = data.universities.flatMap(uni => uni.majors || []);
+                    
+                    console.log(`✅ NEW FORMAT: ${universityCount} universities detected`);
+                    console.log('Universities details:');
+                    data.universities.forEach((uni, index) => {
+                        console.log(`  ${index + 1}. ID: ${uni.universityId}, Name: ${uni.universityName}, Majors: ${uni.majors?.length || 0}`);
+                        console.log(`     Majors list:`, uni.majors);
+                    });
+                } else if (data.university) {
+                    // Old format: single university
+                    universityCount = 1;
+                    const university = universitiesData.find(uni => uni.id === data.university);
+                    universityName = university ? university.name : 'Unknown University';
+                    displayMajors = data.majors || [];
+                    
+                    console.log(`📋 OLD FORMAT: Single university detected`);
+                    console.log(`University ID: ${data.university}, Name: ${universityName}`);
+                    console.log(`Majors:`, displayMajors);
+                }
+
+                const scholarshipProcessed = {
+                    id: doc.id,
+                    ...data,
+                    // Ensure all required fields have default values
+                    name: data.name || '',
+                    country: data.country || '',
+                    description: data.description || '',
+                    eligibility: data.eligibility || [],
+                    link: data.link || '',
+                    type: data.type || '',
+                    university: data.university || (data.universities && data.universities.length > 0 ? data.universities[0].universityId : ''),
+                    universityName: universityName,
+                    universityCount: universityCount,
+                    majors: displayMajors,
+                    universities: data.universities || [] // Keep new format for editing - THIS IS CRITICAL!
+                };
+                
+                console.log('✅ Final scholarship object universities:', scholarshipProcessed.universities?.length || 0);
+                console.log('=== End processing ===\n');
+                
+                return scholarshipProcessed;
+            });
+
+            setScholarships(scholarshipsList);
+            setCurrentPage(1); // Reset to first page when data is loaded
+        } catch (err) {
+            console.error('Error loading data:', err);
+            setError('Failed to load data. Please try again.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleSort = (key) => {
@@ -245,18 +265,65 @@ const ManageScholarships = () => {
         setError('');
 
         try {
-            const finalData = {
-                ...scholarshipData,
-                updatedAt: new Date(),
-                // Ensure all fields have proper defaults
-                eligibility: scholarshipData.eligibility || [],
-                universities: scholarshipData.universities || [] // New format
-            };
-
-            console.log('Final data to save:', finalData);
-
             if (selectedScholarship) {
-                // Update existing scholarship
+                // ===== EDIT MODE: MERGE UNIVERSITIES INSTEAD OF OVERWRITE =====
+                console.log('=== EDIT MODE: MERGING UNIVERSITIES ===');
+                console.log('Original scholarship universities:', selectedScholarship.universities?.length || 0);
+                console.log('New universities to add:', scholarshipData.universities?.length || 0);
+                
+                // Get existing universities from database
+                const existingUniversities = selectedScholarship.universities || [];
+                const newUniversities = scholarshipData.universities || [];
+                
+                // Merge universities - append new ones to existing ones
+                const mergedUniversities = [...existingUniversities];
+                
+                // Add new universities (avoid duplicates by checking universityId)
+                for (const newUni of newUniversities) {
+                    const existingIndex = mergedUniversities.findIndex(
+                        existing => existing.universityId === newUni.universityId
+                    );
+                    
+                    if (existingIndex >= 0) {
+                        // University exists, merge majors
+                        const existingMajors = mergedUniversities[existingIndex].majors || [];
+                        const newMajors = newUni.majors || [];
+                        const allMajors = [...existingMajors];
+                        
+                        // Add new majors (avoid duplicates)
+                        for (const major of newMajors) {
+                            if (!allMajors.includes(major)) {
+                                allMajors.push(major);
+                            }
+                        }
+                        
+                        mergedUniversities[existingIndex] = {
+                            ...mergedUniversities[existingIndex],
+                            majors: allMajors
+                        };
+                        
+                        console.log(`Merged majors for university ${newUni.universityName}: ${allMajors.length} total majors`);
+                    } else {
+                        // New university, add it
+                        mergedUniversities.push(newUni);
+                        console.log(`Added new university: ${newUni.universityName} with ${newUni.majors?.length || 0} majors`);
+                    }
+                }
+                
+                console.log('Final merged universities count:', mergedUniversities.length);
+                console.log('Merged universities:', mergedUniversities.map(u => `${u.universityName} (${u.majors?.length || 0} majors)`));
+                
+                const finalData = {
+                    ...scholarshipData,
+                    universities: mergedUniversities, // Use merged universities
+                    updatedAt: new Date(),
+                    eligibility: scholarshipData.eligibility || []
+                };
+
+                console.log('Final data to save (edit mode):', finalData);
+                console.log('Universities being saved:', finalData.universities.length);
+
+                // Update existing scholarship with merged data
                 console.log('Updating scholarship:', selectedScholarship.id);
                 const scholarshipDoc = doc(db, 'scholarships', selectedScholarship.id);
                 await updateDoc(scholarshipDoc, finalData);
@@ -286,11 +353,20 @@ const ManageScholarships = () => {
                     }
                 }
 
-                console.log('Scholarship updated successfully');
+                console.log('Scholarship updated successfully with merged universities');
             } else {
-                // Add new scholarship
+                // ===== CREATE MODE: NORMAL FLOW =====
+                const finalData = {
+                    ...scholarshipData,
+                    updatedAt: new Date(),
+                    createdAt: new Date(),
+                    // Ensure all fields have proper defaults
+                    eligibility: scholarshipData.eligibility || [],
+                    universities: scholarshipData.universities || [] // New format
+                };
+
                 console.log('Adding new scholarship...');
-                finalData.createdAt = new Date();
+                console.log('Final data to save (create mode):', finalData);
                 const docRef = await addDoc(collection(db, 'scholarships'), finalData);
                 console.log('Scholarship added successfully with ID:', docRef.id);
             }
@@ -332,8 +408,20 @@ const ManageScholarships = () => {
     };
 
     const handleEditScholarship = (scholarship) => {
+        console.log('=== EDIT SCHOLARSHIP CLICKED ===');
+        console.log('Scholarship data being sent to modal:', JSON.stringify(scholarship, null, 2));
+        console.log('Universities in scholarship:', scholarship.universities?.length || 0);
+        
+        if (scholarship.universities) {
+            console.log('Universities details:');
+            scholarship.universities.forEach((uni, index) => {
+                console.log(`  ${index + 1}. ${uni.universityName} (${uni.majors?.length || 0} majors):`, uni.majors);
+            });
+        }
+        
         setSelectedScholarship(scholarship);
         setIsModalOpen(true);
+        console.log('Modal opened with scholarship data');
     };
 
     const handleDeleteScholarship = async (scholarshipId) => {
