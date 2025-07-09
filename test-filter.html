@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filter Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .filter-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .result {
+            padding: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #007bff;
+            background: #f8f9fa;
+        }
+        .pass {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        .fail {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        button {
+            padding: 8px 16px;
+            margin: 5px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <h1>ExploreColleges Filter Test</h1>
+    <p>This page simulates the filter logic to test the "Ranking Majors" filter when combined with "Majors" filter.</p>
+
+    <div class="filter-section">
+        <h2>Test Data</h2>
+        <pre id="test-data"></pre>
+    </div>
+
+    <div class="filter-section">
+        <h2>Test Cases</h2>
+        <button onclick="testMajorsFilter()">Test Majors Filter Only</button>
+        <button onclick="testRankingMajorsFilter()">Test Ranking Majors Filter Only</button>
+        <button onclick="testCombinedFilter()">Test Combined Majors + Ranking Majors</button>
+        <button onclick="testNoFilter()">Test No Filter</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        // Sample test data similar to Firestore structure
+        const testUniversities = [
+            {
+                id: 1,
+                name: "MIT",
+                country: "USA",
+                majors: [
+                    { majorName: "Computer Science", majorRanking: 1 },
+                    { majorName: "Engineering", majorRanking: 2 },
+                    { majorName: "Physics", majorRanking: 3 }
+                ]
+            },
+            {
+                id: 2,
+                name: "Stanford",
+                country: "USA",
+                majors: [
+                    { majorName: "Computer Science", majorRanking: 2 },
+                    { majorName: "Business", majorRanking: 1 },
+                    { majorName: "Engineering", majorRanking: 3 }
+                ]
+            },
+            {
+                id: 3,
+                name: "Harvard",
+                country: "USA",
+                majors: [
+                    { majorName: "Law", majorRanking: 1 },
+                    { majorName: "Medicine", majorRanking: 1 },
+                    { majorName: "Business", majorRanking: 2 }
+                ]
+            },
+            {
+                id: 4,
+                name: "Oxford",
+                country: "UK",
+                majors: [
+                    { majorName: "Computer Science", majorRanking: 5 },
+                    { majorName: "History", majorRanking: 1 },
+                    { majorName: "Philosophy", majorRanking: 2 }
+                ]
+            }
+        ];
+
+        // Display test data
+        document.getElementById('test-data').textContent = JSON.stringify(testUniversities, null, 2);
+
+        // Filter function similar to the one in ExploreColleges.jsx
+        function applyFilter(universities, filters) {
+            return universities.filter(university => {
+                // Majors filter - MUST pass this filter first
+                if (filters.majors) {
+                    let hasMajor = false;
+                    if (university.majors) {
+                        if (university.majors.length > 0 && typeof university.majors[0] === 'object' && university.majors[0].majorName) {
+                            hasMajor = university.majors.some(major => major.majorName === filters.majors);
+                        } else {
+                            hasMajor = university.majors.includes(filters.majors);
+                        }
+                    }
+                    if (!hasMajor) return false;
+                }
+                
+                // Ranking majors filter - ONLY check if majors filter passed AND this filter is set
+                if (filters.rankingMajors) {
+                    console.log('Checking ranking majors filter:', filters.rankingMajors);
+                    let hasRankingMajor = false;
+                    if (university.majors && Array.isArray(university.majors)) {
+                        // If majors filter is also set, only check majors that match the major filter
+                        if (filters.majors) {
+                            console.log('Both majors and ranking majors filters set');
+                            hasRankingMajor = university.majors.some(major => {
+                                if (typeof major === 'object' && major.majorName && major.majorRanking) {
+                                    const matches = major.majorName === filters.majors && 
+                                                   Number(major.majorRanking) === Number(filters.rankingMajors);
+                                    if (matches) {
+                                        console.log('Found matching major:', major);
+                                    }
+                                    return matches;
+                                }
+                                return false;
+                            });
+                        } else {
+                            // If no majors filter, check any major with the ranking
+                            console.log('Only ranking majors filter set');
+                            hasRankingMajor = university.majors.some(major => {
+                                if (typeof major === 'object' && major.majorRanking) {
+                                    const matches = Number(major.majorRanking) === Number(filters.rankingMajors);
+                                    if (matches) {
+                                        console.log('Found major with ranking:', major);
+                                    }
+                                    return matches;
+                                }
+                                return false;
+                            });
+                        }
+                    }
+                    console.log('University', university.name, 'has ranking major:', hasRankingMajor);
+                    if (!hasRankingMajor) return false;
+                }
+                
+                return true;
+            });
+        }
+
+        function displayResults(testName, filters, results) {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'result';
+            
+            resultDiv.innerHTML = `
+                <h3>${testName}</h3>
+                <p><strong>Filters:</strong> ${JSON.stringify(filters)}</p>
+                <p><strong>Results:</strong> ${results.length} universities found</p>
+                <ul>
+                    ${results.map(u => `<li>${u.name} (${u.country})</li>`).join('')}
+                </ul>
+            `;
+            
+            resultsDiv.appendChild(resultDiv);
+        }
+
+        function testMajorsFilter() {
+            console.log('Testing majors filter...');
+            const filters = { majors: "Computer Science" };
+            const results = applyFilter(testUniversities, filters);
+            displayResults("Majors Filter Only", filters, results);
+            
+            // Expected: MIT, Stanford, Oxford (all have Computer Science)
+            if (results.length === 3) {
+                console.log('✓ Majors filter test passed');
+            } else {
+                console.log('✗ Majors filter test failed');
+            }
+        }
+
+        function testRankingMajorsFilter() {
+            console.log('Testing ranking majors filter...');
+            const filters = { rankingMajors: "1" };
+            const results = applyFilter(testUniversities, filters);
+            displayResults("Ranking Majors Filter Only", filters, results);
+            
+            // Expected: MIT (CS ranking 1), Stanford (Business ranking 1), Harvard (Law & Medicine ranking 1), Oxford (History ranking 1)
+            if (results.length === 4) {
+                console.log('✓ Ranking majors filter test passed');
+            } else {
+                console.log('✗ Ranking majors filter test failed');
+            }
+        }
+
+        function testCombinedFilter() {
+            console.log('Testing combined majors + ranking majors filter...');
+            const filters = { majors: "Computer Science", rankingMajors: "1" };
+            const results = applyFilter(testUniversities, filters);
+            displayResults("Combined Majors + Ranking Majors", filters, results);
+            
+            // Expected: Only MIT (has Computer Science with ranking 1)
+            if (results.length === 1 && results[0].name === "MIT") {
+                console.log('✓ Combined filter test passed');
+            } else {
+                console.log('✗ Combined filter test failed');
+            }
+        }
+
+        function testNoFilter() {
+            console.log('Testing no filter...');
+            const filters = {};
+            const results = applyFilter(testUniversities, filters);
+            displayResults("No Filter", filters, results);
+            
+            // Expected: All universities
+            if (results.length === testUniversities.length) {
+                console.log('✓ No filter test passed');
+            } else {
+                console.log('✗ No filter test failed');
+            }
+        }
+
+        // Run all tests automatically
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                testNoFilter();
+                testMajorsFilter();
+                testRankingMajorsFilter();
+                testCombinedFilter();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
