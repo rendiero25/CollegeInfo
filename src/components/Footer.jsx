@@ -6,7 +6,15 @@ const Footer = () => {
 
     const location = useLocation();
 
-    const visibleFooter = ["/", "/explore-colleges", "/explore-scholarships", "/about", "/contact"];
+    const visibleFooter = [
+        "/", 
+        "/explore-colleges", 
+        "/explore-scholarships", 
+        "/about", 
+        "/contact",
+        "/university/:id",
+        "/scholarship/:id"
+    ];
     const isVisibleFooter = visibleFooter.includes(location.pathname);
 
     return(

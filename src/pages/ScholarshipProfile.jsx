@@ -168,7 +168,7 @@ const ScholarshipProfile = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
             {/* Breadcrumb */}
             <div className="bg-white shadow-sm">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-4">
@@ -176,14 +176,14 @@ const ScholarshipProfile = () => {
                         onClick={() => navigate('/explore-scholarships')}
                         className="flex items-center gap-2 text-gray-600 hover:text-gray-800 transition-colors"
                     >
-                        <FiArrowLeft className="w-5 h-5" />
-                        <span className="font-medium">Back to Explore Scholarships</span>
+                        <FiArrowLeft className="w-5 h-5 text-black" />
+                        <span className="font-medium text-black">Back to Explore Scholarships</span>
                     </button>
                 </div>
             </div>
 
             {/* Hero Section */}
-            <div className="bg-gradient-to-r from-secondary to-primary text-white">
+            <div className="bg-gray-50 text-white">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-16">
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                         {/* Scholarship Image */}
@@ -202,19 +202,19 @@ const ScholarshipProfile = () => {
                         <div className="lg:col-span-2 flex flex-col justify-center">
                             <div className="space-y-6">
                                 <div>
-                                    <h1 className="text-4xl lg:text-5xl font-bold mb-4">
+                                    <h1 className="text-black text-4xl font-bold mb-4">
                                         {scholarship.name}
                                     </h1>
                                     <div className="flex items-center gap-2 text-orange-100 mb-4">
-                                        <FiMapPin className="w-6 h-6" />
-                                        <span className="text-xl">{scholarship.country}</span>
+                                        <FiMapPin className="w-6 h-6 text-black" />
+                                        <span className="text-xl text-black">{scholarship.country}</span>
                                     </div>
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-4">
-                                    <div className={`flex items-center gap-2 ${getScholarshipTypeColor(scholarship.type)} text-white px-4 py-2 rounded-full`}>
-                                        <FaTag className="w-5 h-5" />
-                                        <span className="font-bold text-lg">{scholarship.type}</span>
+                                    <div className={`flex items-center bg-tertiary gap-2 ${getScholarshipTypeColor(scholarship.type)} text-white px-4 py-2 rounded-full`}>
+                                        <FaTag className="w-5 h-5 text-black" />
+                                        <span className="font-bold text-lg text-black">{scholarship.type}</span>
                                     </div>
                                     {scholarship.amount && (
                                         <div className="flex items-center gap-2 bg-green-500 text-white px-4 py-2 rounded-full">
@@ -230,7 +230,7 @@ const ScholarshipProfile = () => {
                                     )}
                                 </div>
 
-                                <p className="text-orange-100 text-lg leading-relaxed max-w-3xl">
+                                <p className="text-black text-lg leading-relaxed max-w-3xl">
                                     {scholarship.description || 'This scholarship provides excellent opportunities for students to pursue their academic goals with financial support.'}
                                 </p>
 
@@ -240,17 +240,17 @@ const ScholarshipProfile = () => {
                                             href={scholarship.link}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="bg-white text-orange-600 px-8 py-3 rounded-lg font-bold text-lg hover:bg-orange-50 transition-colors flex items-center gap-2"
+                                            className="bg-secondary text-white px-8 py-3 rounded-lg font-bold text-lg hover:bg-primary hover:text-secondary transition-colors ease duration-500 flex items-center gap-2"
                                         >
                                             <FaBullhorn className="w-5 h-5" />
                                             Apply Now
                                         </a>
                                     )}
-                                    <button className="border-2 border-white text-white px-8 py-3 rounded-lg font-bold text-lg hover:bg-white hover:text-orange-600 transition-colors flex items-center gap-2">
+                                    <button className="border-2 border-secondary text-secondary px-8 py-3 rounded-lg font-bold cursor-pointer text-lg hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500 flex items-center gap-2">
                                         <FaBookmark className="w-5 h-5" />
                                         Bookmark
                                     </button>
-                                    <button className="border-2 border-white text-white px-6 py-3 rounded-lg font-bold hover:bg-white hover:text-orange-600 transition-colors">
+                                    <button className="border-2 border-secondary text-secondary px-6 py-3 cursor-pointer rounded-lg font-bold hover:bg-primary hover:border-primary transition-colors ease duration-500">
                                         <FaShare className="w-5 h-5" />
                                     </button>
                                 </div>
@@ -261,24 +261,24 @@ const ScholarshipProfile = () => {
             </div>
 
             {/* Quick Stats */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="bg-white border-gray-200">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-8">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                         <div className="text-center">
-                            <div className="text-3xl font-bold text-orange-600 mb-2">{scholarship.type}</div>
-                            <div className="text-gray-600">Scholarship Type</div>
+                            <div className="text-3xl font-bold text-black mb-2">{scholarship.type}</div>
+                            <div className="text-black">Scholarship Type</div>
                         </div>
                         <div className="text-center">
-                            <div className="text-3xl font-bold text-blue-600 mb-2">{relatedUniversities.length}</div>
-                            <div className="text-gray-600">Universities</div>
+                            <div className="text-3xl font-bold text-black mb-2">{relatedUniversities.length}</div>
+                            <div className="text-black">Universities</div>
                         </div>
                         <div className="text-center">
-                            <div className="text-3xl font-bold text-purple-600 mb-2">{formatEligibility(scholarship.eligibility).length}</div>
-                            <div className="text-gray-600">Requirements</div>
+                            <div className="text-3xl font-bold text-black mb-2">{formatEligibility(scholarship.eligibility).length}</div>
+                            <div className="text-black">Requirements</div>
                         </div>
                         <div className="text-center">
-                            <div className="text-3xl font-bold text-green-600 mb-2">{scholarship.country}</div>
-                            <div className="text-gray-600">Country</div>
+                            <div className="text-3xl font-bold text-black mb-2">{scholarship.country}</div>
+                            <div className="text-black">Country</div>
                         </div>
                     </div>
                 </div>
@@ -291,7 +291,7 @@ const ScholarshipProfile = () => {
                     <div className="lg:col-span-2 space-y-8">
                         {/* Eligibility Requirements */}
                         {formatEligibility(scholarship.eligibility).length > 0 && (
-                            <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-200">
+                            <div className="bg-white rounded-2xl p-8 border border-gray2nd">
                                 <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
                                     <FiCheck className="w-6 h-6 text-green-600" />
                                     Eligibility Requirements ({formatEligibility(scholarship.eligibility).length})
@@ -311,9 +311,9 @@ const ScholarshipProfile = () => {
 
                         {/* Available Universities */}
                         {relatedUniversities.length > 0 && (
-                            <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-200">
+                            <div className="bg-white rounded-2xl p-8 border border-gray2nd">
                                 <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
-                                    <FaUniversity className="w-6 h-6 text-blue-600" />
+                                    <FaUniversity className="w-6 h-6 text-secondary" />
                                     Available at Universities ({relatedUniversities.length})
                                 </h2>
                                 <div className="grid grid-cols-1 gap-6">
@@ -321,21 +321,21 @@ const ScholarshipProfile = () => {
                                         <div key={index} className="bg-blue-50 border border-blue-200 rounded-lg p-6">
                                             <div className="flex justify-between items-start mb-4">
                                                 <div className="flex-1">
-                                                    <h3 className="font-bold text-lg text-gray-800 mb-2">{university.name}</h3>
+                                                    <h3 className="font-bold text-lg text-black mb-2">{university.name}</h3>
                                                     <div className="flex items-center gap-2 text-gray-600 mb-2">
-                                                        <FiMapPin className="w-4 h-4" />
-                                                        <span>{university.country}</span>
+                                                        <FiMapPin className="w-4 h-4 text-secondary" />
+                                                        <span className="text-black">{university.country}</span>
                                                     </div>
                                                     {university.ranking && (
                                                         <div className="flex items-center gap-2 text-gray-600">
-                                                            <BiCrown className="w-4 h-4 text-yellow-500" />
-                                                            <span>Ranking: #{university.ranking}</span>
+                                                            <BiCrown className="w-4 h-4 text-secondary" />
+                                                            <span className="text-black">Ranking: #{university.ranking}</span>
                                                         </div>
                                                     )}
                                                 </div>
                                                 <button
                                                     onClick={() => navigate(`/university/${university.id}`)}
-                                                    className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                                                    className="bg-secondary text-white px-4 py-2 rounded-lg hover:bg-primary cursor-pointer hover:text-secondary transition-colors ease duration-500 flex items-center gap-2"
                                                 >
                                                     <FiExternalLink className="w-4 h-4" />
                                                     View
@@ -345,7 +345,7 @@ const ScholarshipProfile = () => {
                                             {/* Available Majors for this scholarship */}
                                             {university.scholarshipMajors && university.scholarshipMajors.length > 0 && (
                                                 <div>
-                                                    <h4 className="font-semibold text-gray-700 mb-2">Available Majors for this Scholarship:</h4>
+                                                    <h4 className="font-semibold text-black mb-2">Available Majors for this Scholarship:</h4>
                                                     <div className="flex flex-wrap gap-2">
                                                         {university.scholarshipMajors.map((major, majorIndex) => (
                                                             <span
@@ -363,34 +363,14 @@ const ScholarshipProfile = () => {
                                 </div>
                             </div>
                         )}
-
-                        {/* About This Scholarship */}
-                        <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-200">
-                            <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
-                                <FaGraduationCap className="w-6 h-6 text-gray-600" />
-                                About This Scholarship
-                            </h2>
-                            <div className="prose max-w-none text-gray-700">
-                                <p className="text-lg leading-relaxed">
-                                    {scholarship.description || 'This scholarship program is designed to support outstanding students in their academic pursuits. It provides financial assistance to help cover educational expenses and promotes excellence in higher education. Recipients are selected based on their academic achievements, leadership potential, and commitment to their field of study.'}
-                                </p>
-                                
-                                {scholarship.additionalInfo && (
-                                    <div className="mt-6">
-                                        <h3 className="text-xl font-semibold text-gray-800 mb-3">Additional Information</h3>
-                                        <p className="text-gray-700">{scholarship.additionalInfo}</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
                     </div>
 
                     {/* Right Column - Sidebar */}
                     <div className="lg:col-span-1 space-y-6">
                         {/* Application Info */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
-                            <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                                <FiFileText className="w-5 h-5 text-orange-600" />
+                        <div className="bg-white rounded-2xl p-6 border border-gray2nd">
+                            <h3 className="text-xl font-bold text-black mb-4 flex items-center gap-2">
+                                <FiFileText className="w-5 h-5 text-secondary" />
                                 Application Info
                             </h3>
                             
@@ -398,20 +378,20 @@ const ScholarshipProfile = () => {
                                 {/* Scholarship Type */}
                                 <div>
                                     <div className="flex items-center gap-2 mb-2">
-                                        <FaTag className="w-4 h-4 text-orange-500" />
-                                        <span className="font-semibold text-gray-700">Type</span>
+                                        <FaTag className="w-4 h-4 text-secondary" />
+                                        <span className="font-semibold text-black">Type</span>
                                     </div>
-                                    <div className="text-gray-800">{scholarship.type}</div>
+                                    <div className="text-black">{scholarship.type}</div>
                                 </div>
 
                                 {/* Amount */}
                                 {scholarship.amount && (
                                     <div>
                                         <div className="flex items-center gap-2 mb-2">
-                                            <FiDollarSign className="w-4 h-4 text-green-500" />
-                                            <span className="font-semibold text-gray-700">Amount</span>
+                                            <FiDollarSign className="w-4 h-4 text-secondary" />
+                                            <span className="font-semibold text-black">Amount</span>
                                         </div>
-                                        <div className="text-2xl font-bold text-green-600">
+                                        <div className="text-2xl font-bold text-secondary">
                                             {scholarship.amount}
                                         </div>
                                     </div>
@@ -420,10 +400,10 @@ const ScholarshipProfile = () => {
                                 {/* Country */}
                                 <div>
                                     <div className="flex items-center gap-2 mb-2">
-                                        <FiGlobe className="w-4 h-4 text-blue-500" />
-                                        <span className="font-semibold text-gray-700">Country</span>
+                                        <FiGlobe className="w-4 h-4 text-secondary" />
+                                        <span className="font-semibold text-black">Country</span>
                                     </div>
-                                    <div className="text-gray-800">{scholarship.country}</div>
+                                    <div className="text-black">{scholarship.country}</div>
                                 </div>
 
                                 {/* Deadline */}
@@ -433,28 +413,15 @@ const ScholarshipProfile = () => {
                                             <FiCalendar className="w-4 h-4 text-red-500" />
                                             <span className="font-semibold text-gray-700">Deadline</span>
                                         </div>
-                                        <div className="text-gray-800">{formatDeadline(scholarship.deadline)}</div>
+                                        <div className="text-black">{formatDeadline(scholarship.deadline)}</div>
                                     </div>
                                 )}
                             </div>
-
-                            {/* Apply Button */}
-                            {scholarship.link && (
-                                <a
-                                    href={scholarship.link}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="w-full mt-6 bg-orange-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-orange-700 transition-colors flex items-center justify-center gap-2"
-                                >
-                                    <FaBullhorn className="w-4 h-4" />
-                                    Apply Now
-                                </a>
-                            )}
                         </div>
 
                         {/* Quick Actions */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
-                            <h3 className="text-xl font-bold text-gray-800 mb-4">Quick Actions</h3>
+                        {/* <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
+                            <h3 className="text-xl font-bold text-black mb-4">Quick Actions</h3>
                             <div className="space-y-3">
                                 <button className="w-full bg-gray-100 text-gray-800 py-3 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
                                     <FaBookmark className="w-4 h-4" />
@@ -469,30 +436,30 @@ const ScholarshipProfile = () => {
                                     Share Scholarship
                                 </button>
                             </div>
-                        </div>
+                        </div> */}
 
                         {/* Application Tips */}
-                        <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-2xl p-6 border border-orange-200">
+                        <div className="bg-green-50 rounded-2xl p-6 border border-green-200">
                             <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-                                <FiClock className="w-5 h-5 text-orange-600" />
+                                <FiClock className="w-5 h-5 text-secondary" />
                                 Application Tips
                             </h3>
                             <div className="space-y-2 text-sm text-gray-700">
                                 <div className="flex items-start gap-2">
                                     <div className="w-1.5 h-1.5 bg-orange-500 rounded-full mt-1.5 flex-shrink-0"></div>
-                                    <span>Start your application early</span>
+                                    <span className="text-black">Start your application early</span>
                                 </div>
                                 <div className="flex items-start gap-2">
                                     <div className="w-1.5 h-1.5 bg-orange-500 rounded-full mt-1.5 flex-shrink-0"></div>
-                                    <span>Read all requirements carefully</span>
+                                    <span className="text-black">Read all requirements carefully</span>
                                 </div>
                                 <div className="flex items-start gap-2">
                                     <div className="w-1.5 h-1.5 bg-orange-500 rounded-full mt-1.5 flex-shrink-0"></div>
-                                    <span>Prepare all required documents</span>
+                                    <span className="text-black">Prepare all required documents</span>
                                 </div>
                                 <div className="flex items-start gap-2">
                                     <div className="w-1.5 h-1.5 bg-orange-500 rounded-full mt-1.5 flex-shrink-0"></div>
-                                    <span>Write a compelling personal statement</span>
+                                    <span className="text-black">Write a compelling personal statement</span>
                                 </div>
                             </div>
                         </div>
@@ -501,12 +468,12 @@ const ScholarshipProfile = () => {
             </div>
 
             {/* CTA Section */}
-            <div className="bg-gradient-to-r from-orange-600 to-red-600 text-white">
+            <div className="bg-primary text-white mt-10 xl:mt-20">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-16 text-center">
                     <h2 className="text-3xl font-bold mb-4">
                         Ready to Apply for {scholarship.name}?
                     </h2>
-                    <p className="text-orange-100 mb-8 max-w-2xl mx-auto text-lg">
+                    <p className="text-white mb-8 max-w-2xl mx-auto text-lg">
                         Don't miss this opportunity to advance your education. Take the first step towards securing your scholarship today.
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -515,14 +482,14 @@ const ScholarshipProfile = () => {
                                 href={scholarship.link}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="bg-white text-orange-600 px-8 py-4 rounded-lg font-bold text-lg hover:bg-gray-100 transition-colors"
+                                className="bg-secondary text-white px-8 py-4 cursor-pointer rounded-lg font-bold text-lg hover:bg-white hover:text-secondary  transition-colors ease duration-500"
                             >
                                 Apply Now
                             </a>
                         )}
                         <button
                             onClick={() => navigate('/explore-scholarships')}
-                            className="border-2 border-white text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white hover:text-orange-600 transition-colors"
+                            className="border-2 border-white text-white px-8 py-4 rounded-lg cursor-pointer font-bold text-lg hover:bg-white hover:text-secondary transition-colors ease duration-500"
                         >
                             Explore More Scholarships
                         </button>

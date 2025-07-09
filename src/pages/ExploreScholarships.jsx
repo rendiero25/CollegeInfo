@@ -364,7 +364,7 @@ const ExploreScholarships = () => {
             <div className="p-6 pt-0">
                 <button
                     onClick={() => navigate(`/scholarship/${scholarship.id}`)}
-                    className="w-full bg-secondary text-white py-3 px-4 rounded-lg font-medium hover:bg-primary transition-colors ease-out duration-300 flex items-center justify-center gap-2"
+                    className="w-full bg-secondary cursor-pointer text-white py-3 px-4 rounded-lg font-medium hover:bg-primary transition-colors ease duration-300 flex items-center justify-center gap-2"
                 >
                     View Details
                     <FiExternalLink className="w-4 h-4" />
