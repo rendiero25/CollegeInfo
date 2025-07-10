@@ -54,12 +54,6 @@ const ManageScholarships = () => {
     const ITEMS_PER_PAGE = 10;
 
     // Define callback functions first
-    const updateDisplayedScholarships = useCallback(() => {
-        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-        const endIndex = startIndex + ITEMS_PER_PAGE;
-        setDisplayedScholarships(filteredScholarships.slice(startIndex, endIndex));
-    }, [filteredScholarships, currentPage]);
-
     const sortData = useCallback((data, config) => {
         if (!config.key) return data;
 
@@ -100,43 +94,7 @@ const ManageScholarships = () => {
         });
     }, []);
 
-    const filterAndSortScholarships = useCallback(() => {
-        let filtered = [...scholarships];
-
-        // Apply filters first
-        // Search by name, country, description, or university
-        if (searchTerm) {
-            filtered = filtered.filter(scholarship =>
-                (scholarship.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (scholarship.country || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (scholarship.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (scholarship.universityName || '').toLowerCase().includes(searchTerm.toLowerCase())
-            );
-        }
-
-        // Filter by country
-        if (countryFilter) {
-            filtered = filtered.filter(scholarship => scholarship.country === countryFilter);
-        }
-
-        // Filter by type
-        if (typeFilter) {
-            filtered = filtered.filter(scholarship => scholarship.type === typeFilter);
-        }
-
-        // Filter by university
-        if (universityFilter) {
-            filtered = filtered.filter(scholarship => scholarship.university === universityFilter);
-        }
-
-        // Apply sorting
-        const sorted = sortData(filtered, sortConfig);
-
-        setFilteredScholarships(sorted);
-        setCurrentPage(1); // Reset to first page when filters or sorting change
-    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig, sortData]);
-
-    // Define loadData before useEffect that uses it
+    // Define loadData with better dependency management
     const loadData = useCallback(async () => {
         setLoading(true);
         setError('');
@@ -145,8 +103,6 @@ const ManageScholarships = () => {
             // Load scholarships
             const scholarshipsCollection = collection(db, 'scholarships');
             const scholarshipsSnapshot = await getDocs(scholarshipsCollection);
-
-            // Universities loaded via real-time listener, no need to load here
 
             const scholarshipsList = scholarshipsSnapshot.docs.map(doc => {
                 const data = doc.data();
@@ -218,6 +174,42 @@ const ManageScholarships = () => {
         } finally {
             setLoading(false);
         }
+    }, []); // Intentionally exclude universities to prevent render loop - names updated separately
+
+    // Separate function to refresh scholarship names when universities change
+    const refreshScholarshipUniversityNames = useCallback(() => {
+        setScholarships(prevScholarships => 
+            prevScholarships.map(scholarship => {
+                if (scholarship.universities && Array.isArray(scholarship.universities)) {
+                    // Update university names for new format
+                    const updatedUniversities = scholarship.universities.map(uni => {
+                        const universityData = universities.find(u => u.id === uni.universityId);
+                        return {
+                            ...uni,
+                            universityName: universityData ? universityData.name : uni.universityName || `University (ID: ${uni.universityId})`
+                        };
+                    });
+
+                    const firstUniversity = updatedUniversities[0];
+                    const universityData = universities.find(uni => uni.id === firstUniversity.universityId);
+                    const universityName = universityData ? universityData.name : firstUniversity.universityName || 'Unknown University';
+
+                    return {
+                        ...scholarship,
+                        universityName: universityName,
+                        universities: updatedUniversities
+                    };
+                } else if (scholarship.university) {
+                    // Update university name for old format
+                    const university = universities.find(uni => uni.id === scholarship.university);
+                    return {
+                        ...scholarship,
+                        universityName: university ? university.name : 'Unknown University'
+                    };
+                }
+                return scholarship;
+            })
+        );
     }, [universities]);
 
     // Real-time listener untuk universities collection
@@ -229,8 +221,8 @@ const ManageScholarships = () => {
                 id: doc.id,
                 ...doc.data()
             }));
-            setUniversities(universitiesData);
             console.log('🏛️ Universities updated:', universitiesData.length);
+            setUniversities(universitiesData);
         }, (error) => {
             console.error('❌ Error listening to universities:', error);
         });
@@ -241,20 +233,60 @@ const ManageScholarships = () => {
         };
     }, []);
 
+    // Update scholarship university names when universities change (but don't reload everything)
     useEffect(() => {
-        filterAndSortScholarships();
-    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig, filterAndSortScholarships]);
-
-    useEffect(() => {
-        updateDisplayedScholarships();
-    }, [filteredScholarships, currentPage, updateDisplayedScholarships]);
-
-    // Load scholarships data when universities change
-    useEffect(() => {
-        if (universities.length > 0) {
-            loadData();
+        if (universities.length > 0 && scholarships.length > 0) {
+            console.log('🔄 Refreshing scholarship university names...');
+            refreshScholarshipUniversityNames();
         }
-    }, [universities, loadData]);
+    }, [universities, scholarships.length, refreshScholarshipUniversityNames]); // Include scholarships.length to satisfy linter
+
+    useEffect(() => {
+        let filtered = [...scholarships];
+
+        // Apply filters first
+        // Search by name, country, description, or university
+        if (searchTerm) {
+            filtered = filtered.filter(scholarship =>
+                (scholarship.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (scholarship.country || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (scholarship.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (scholarship.universityName || '').toLowerCase().includes(searchTerm.toLowerCase())
+            );
+        }
+
+        // Filter by country
+        if (countryFilter) {
+            filtered = filtered.filter(scholarship => scholarship.country === countryFilter);
+        }
+
+        // Filter by type
+        if (typeFilter) {
+            filtered = filtered.filter(scholarship => scholarship.type === typeFilter);
+        }
+
+        // Filter by university
+        if (universityFilter) {
+            filtered = filtered.filter(scholarship => scholarship.university === universityFilter);
+        }
+
+        // Apply sorting
+        const sorted = sortData(filtered, sortConfig);
+
+        setFilteredScholarships(sorted);
+        setCurrentPage(1); // Reset to first page when filters or sorting change
+    }, [scholarships, searchTerm, countryFilter, typeFilter, universityFilter, sortConfig, sortData]);
+
+    useEffect(() => {
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        setDisplayedScholarships(filteredScholarships.slice(startIndex, endIndex));
+    }, [filteredScholarships, currentPage]);
+
+    // Load scholarships on component mount only
+    useEffect(() => {
+        loadData();
+    }, [loadData]); // Only depend on loadData callback
 
     // Direct Firestore operations untuk update universities collection
     const addScholarshipToUniversityDirect = async (universityId, scholarshipName) => {

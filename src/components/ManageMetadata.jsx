@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
     FaDatabase,
     FaPlus,
@@ -34,6 +34,7 @@ const ManageMetadata = () => {
     const [filteredCollections, setFilteredCollections] = useState([]);
     const [displayedCollections, setDisplayedCollections] = useState([]);
     const [selectedMetadata, setSelectedMetadata] = useState(null);
+    const [filteredItems, setFilteredItems] = useState([]);
     const [displayedItems, setDisplayedItems] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [currentItemPage, setCurrentItemPage] = useState(1);
@@ -88,32 +89,57 @@ const ManageMetadata = () => {
         updateDisplayedCollections();
     }, [filteredCollections, currentPage]);
 
-    useEffect(() => {
-        if (selectedMetadata) {
-            filterAndSortItems();
-        }
-    }, [selectedMetadata, itemSearchTerm, itemSortConfig]);
-
-    useEffect(() => {
-        updateDisplayedItems();
-    }, [selectedMetadata?.filteredList, currentItemPage]);
-
     const updateDisplayedCollections = () => {
         const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
         const endIndex = startIndex + ITEMS_PER_PAGE;
         setDisplayedCollections(filteredCollections.slice(startIndex, endIndex));
     };
 
-    const updateDisplayedItems = () => {
-        if (!selectedMetadata?.filteredList) {
+    // Define filterAndSortItems first
+    const filterAndSortItems = useCallback(() => {
+        if (!selectedMetadata || !selectedMetadata.list) {
+            setFilteredItems([]);
+            return;
+        }
+
+        let filtered = [...selectedMetadata.list];
+
+        // Apply search filter
+        if (itemSearchTerm) {
+            filtered = filtered.filter(item =>
+                item.toLowerCase().includes(itemSearchTerm.toLowerCase())
+            );
+        }
+
+        // Apply sorting
+        const sorted = sortData(filtered, itemSortConfig, true);
+
+        setFilteredItems(sorted);
+        setCurrentItemPage(1);
+    }, [selectedMetadata, itemSearchTerm, itemSortConfig]);
+
+    const updateDisplayedItems = useCallback(() => {
+        if (!filteredItems || filteredItems.length === 0) {
             setDisplayedItems([]);
             return;
         }
 
         const startIndex = (currentItemPage - 1) * ITEMS_PER_PAGE;
         const endIndex = startIndex + ITEMS_PER_PAGE;
-        setDisplayedItems(selectedMetadata.filteredList.slice(startIndex, endIndex));
-    };
+        setDisplayedItems(filteredItems.slice(startIndex, endIndex));
+    }, [filteredItems, currentItemPage]);
+
+    // useEffect for filtering items when metadata, search term, or sort changes
+    useEffect(() => {
+        if (selectedMetadata) {
+            filterAndSortItems();
+        }
+    }, [selectedMetadata, filterAndSortItems]);
+
+    // useEffect for updating displayed items when filtered items or page changes
+    useEffect(() => {
+        updateDisplayedItems();
+    }, [updateDisplayedItems]);
 
     const loadMetadataCollections = async () => {
         setLoading(true);
@@ -134,10 +160,8 @@ const ManageMetadata = () => {
     const loadMetadataDetails = async (metadataName) => {
         try {
             const metadata = await getMetadata(metadataName);
-            if (metadata) {
-                metadata.filteredList = metadata.list || [];
-            }
             setSelectedMetadata(metadata);
+            setFilteredItems(metadata?.list || []);
             setCurrentItemPage(1);
         } catch (err) {
             console.error('Error loading metadata details:', err);
@@ -213,28 +237,6 @@ const ManageMetadata = () => {
 
         setFilteredCollections(sorted);
         // setCurrentPage(1); // Reset to first page when filters or sorting change
-    };
-
-    const filterAndSortItems = () => {
-        if (!selectedMetadata || !selectedMetadata.list) return;
-
-        let filtered = [...selectedMetadata.list];
-
-        // Apply search filter
-        if (itemSearchTerm) {
-            filtered = filtered.filter(item =>
-                item.toLowerCase().includes(itemSearchTerm.toLowerCase())
-            );
-        }
-
-        // Apply sorting
-        const sorted = sortData(filtered, itemSortConfig, true);
-
-        setSelectedMetadata(prev => ({
-            ...prev,
-            filteredList: sorted
-        }));
-        setCurrentItemPage(1);
     };
 
     const handleSort = (key) => {
@@ -485,10 +487,9 @@ const ManageMetadata = () => {
     };
 
     // Pagination functions for items
-    const totalItemPages = selectedMetadata?.filteredList ? Math.ceil(selectedMetadata.filteredList.length / ITEMS_PER_PAGE) : 0;
+    const totalItemPages = filteredItems ? Math.ceil(filteredItems.length / ITEMS_PER_PAGE) : 0;
 
     const handleItemPageChange = (newPage) => {
-        console.log('handleItemPageChange called:', newPage); // Debug log
         if (newPage >= 1 && newPage <= totalItemPages) {
             setCurrentItemPage(newPage);
         }
@@ -830,7 +831,7 @@ const ManageMetadata = () => {
                                         </p>
                                     )}
                                     <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                                        <span>{selectedMetadata.filteredList?.length || 0} items shown</span>
+                                        <span>{filteredItems?.length || 0} items shown</span>
                                         <span>({selectedMetadata.list?.length || 0} total items)</span>
                                         {selectedMetadata.createdAt && (
                                             <span>Created: {formatDate(selectedMetadata.createdAt)}</span>
@@ -878,15 +879,15 @@ const ManageMetadata = () => {
                                 )}
 
                                 {/* Item Pagination Info */}
-                                {selectedMetadata.filteredList && selectedMetadata.filteredList.length > ITEMS_PER_PAGE && (
+                                {filteredItems && filteredItems.length > ITEMS_PER_PAGE && (
                                     <div className="text-sm text-gray-500">
-                                        Showing {((currentItemPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentItemPage * ITEMS_PER_PAGE, selectedMetadata.filteredList.length)} of {selectedMetadata.filteredList.length} items
+                                        Showing {((currentItemPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentItemPage * ITEMS_PER_PAGE, filteredItems.length)} of {filteredItems.length} items
                                     </div>
                                 )}
                             </div>
 
                             {/* Items List */}
-                            {selectedMetadata.filteredList && selectedMetadata.filteredList.length > 0 ? (
+                            {filteredItems && filteredItems.length > 0 ? (
                                 <>
                                     {/* Items Table Header */}
                                     <div className="bg-gray-50 p-3 rounded-lg mb-2">
@@ -951,7 +952,7 @@ const ManageMetadata = () => {
                                     </div>
 
                                     {/* Items Pagination */}
-                                    {selectedMetadata.filteredList && selectedMetadata.filteredList.length > ITEMS_PER_PAGE && (
+                                    {filteredItems && filteredItems.length > ITEMS_PER_PAGE && (
                                         <div className="mt-4 flex items-center justify-between border-t pt-4">
                                             <div className="text-sm text-gray-500">
                                                 Page {currentItemPage} of {totalItemPages}
