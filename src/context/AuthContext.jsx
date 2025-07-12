@@ -27,18 +27,19 @@ const AuthProvider = ({ children }) => {
                     if (adminDoc.exists()) {
                         setUserRole('admin');
                     } else {
-                        // Check users collection or default to user
+                        // Check users collection for role
                         const userDoc = await getDoc(doc(db, 'users', user.uid));
                         if (userDoc.exists()) {
                             const userData = userDoc.data();
-                            setUserRole(userData.role || 'user');
+                            // Use the actual role from user document (student, parent, etc.)
+                            setUserRole(userData.role || 'student');
                         } else {
-                            setUserRole('user'); // Default role
+                            setUserRole('student'); // Default role for new users
                         }
                     }
                 } catch (error) {
                     console.error('Error fetching user role:', error);
-                    setUserRole('user'); // Default role on error
+                    setUserRole('student'); // Default role on error
                 }
             } else {
                 setCurrentUser(null);

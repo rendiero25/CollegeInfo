@@ -46,7 +46,7 @@ const App = () => {
                     <Route
                         path="/dashboard-user"
                         element={
-                            <ProtectedRoute allowedRoles={['user']}>
+                            <ProtectedRoute allowedRoles={['user', 'student', 'parent']}>
                                 <DashboardUser />
                             </ProtectedRoute>
                         }

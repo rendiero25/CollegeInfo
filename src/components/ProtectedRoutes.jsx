@@ -21,7 +21,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
 
     // If user role is not allowed, redirect to appropriate dashboard
     if (allowedRoles.length > 0 && !allowedRoles.includes(userRole)) {
-        // Redirect admin to admin dashboard, user to user dashboard
+        // Redirect admin to admin dashboard, users (student/parent) to user dashboard
         const redirectPath = userRole === 'admin' ? '/dashboard-admin' : '/dashboard-user';
         return <Navigate to={redirectPath} replace />;
     }

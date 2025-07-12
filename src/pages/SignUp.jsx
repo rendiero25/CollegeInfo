@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import { collection, query, orderBy, limit, getDocs, doc, updateDoc, setDoc } from "firebase/firestore";
+import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
@@ -17,64 +17,40 @@ const SignUp = () => {
     const [error, setError] = useState("");
     const navigate = useNavigate();
 
-    const getNextUserId = async () => {
+    const createUserDocument = async (user) => {
         try {
-            // Query untuk mendapatkan user dengan ID terakhir
-            const usersRef = collection(db, "users");
-            const querySnapshot = await getDocs(usersRef);
+            // Use Firebase Auth UID as document ID
+            const userRef = doc(db, "users", user.uid);
+            
+            // Create user document with all required fields
+            const userData = {
+                email: user.email,
+                name: user.displayName || '',
+                phone: '',
+                dateOfBirth: '',
+                role: 'student',
+                status: 'active',
+                address: {
+                    country: '',
+                    province: '',
+                    city: '',
+                    district: ''
+                },
+                applicationStatus: {},
+                preferences: [],
+                emailVerified: user.emailVerified,
+                displayName: user.displayName || '',
+                photoURL: user.photoURL || '',
+                providerId: user.providerData[0]?.providerId || 'password',
+                createdAt: new Date(),
+                updatedAt: new Date()
+            };
 
-            if (querySnapshot.empty) {
-                return "user01"; // Jika tidak ada user, mulai dari user01
-            }
-
-            // Cari ID dengan nomor terbesar
-            let maxNumber = 0;
-            querySnapshot.forEach((doc) => {
-                const docId = doc.id;
-                if (docId.startsWith("user")) {
-                    const number = parseInt(docId.replace("user", ""));
-                    if (!isNaN(number) && number > maxNumber) {
-                        maxNumber = number;
-                    }
-                }
-            });
-
-            // Increment untuk user baru
-            const nextNumber = maxNumber + 1;
-            const nextId = `user${nextNumber.toString().padStart(2, "0")}`;
-
-            return nextId;
+            await setDoc(userRef, userData);
+            console.log(`User document created with ID: ${user.uid}`);
+            return user.uid;
         } catch (error) {
-            console.error("Error getting next user ID:", error);
-            throw error;
-        }
-    };
-
-    const updateUserEmail = async (email) => {
-        try {
-            const nextUserId = await getNextUserId();
-            const userRef = doc(db, "users", nextUserId);
-
-            // Cek apakah document sudah ada, jika belum buat baru
-            try {
-                await updateDoc(userRef, {
-                    email: email
-                });
-            } catch (updateError) {
-                // Jika document belum ada, buat document baru
-                if (updateError.code === 'not-found') {
-                    await setDoc(userRef, {
-                        email: email
-                    });
-                } else {
-                    throw updateError;
-                }
-            }
-
-            console.log(`User ${nextUserId} email updated to: ${email}`);
-            return nextUserId;
-        } catch (error) {
-            console.error("Error updating user email:", error);
+            console.error("Error creating user document:", error);
             throw error;
         }
     };
@@ -85,15 +61,15 @@ const SignUp = () => {
         setError("");
 
         try {
-            // 1. Buat user authentication
+            // 1. Create user authentication
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             console.log("User created:", userCredential.user);
 
-            // 2. Update email di document user dengan ID increment
-            const userId = await updateUserEmail(email);
-            console.log(`User document ${userId} updated with email`);
+            // 2. Create user document using Firebase Auth UID
+            const userId = await createUserDocument(userCredential.user);
+            console.log(`User document ${userId} created`);
 
-            // Redirect ke dashboard
+            // Redirect to dashboard
             navigate("/dashboard-user");
 
         } catch (error) {
@@ -114,15 +90,15 @@ const SignUp = () => {
             const result = await signInWithPopup(auth, provider);
             console.log("Google sign up successful:", result.user);
 
-            // Update email di document user dengan ID increment
-            const userId = await updateUserEmail(result.user.email);
-            console.log(`User document ${userId} updated with email`);
+            // Create user document using Firebase Auth UID
+            const userId = await createUserDocument(result.user);
+            console.log(`User document ${userId} created`);
 
-            // Redirect ke dashboard
+            // Redirect to dashboard
             navigate("/dashboard-user");
         } catch (error) {
             console.error("Detailed error:", error.code, error.message);
-            // Jangan tampilkan error jika user menutup popup secara sengaja
+            // Don't show error if user intentionally closed popup
             if (error.code === 'auth/popup-closed-by-user') {
                 console.log("User cancelled Google sign-in");
                 // Tidak menampilkan error message

@@ -33,22 +33,24 @@ const SignIn = () => {
             } else {
                 console.log("User is not admin, checking users collection...");
 
-                // Optional: Also check if user exists in users collection
+                // Check if user exists in users collection and get actual role
                 const userDocRef = doc(db, "users", uid);
                 const userDoc = await getDoc(userDocRef);
 
                 if (userDoc.exists()) {
-                    console.log("User found in users collection:", userDoc.data());
-                    return 'user';
+                    const userData = userDoc.data();
+                    console.log("User found in users collection:", userData);
+                    // Return actual role from user document (student, parent, etc.)
+                    return userData.role || 'student';
                 } else {
-                    console.log("User not found in users collection, treating as regular user");
-                    return 'user';
+                    console.log("User not found in users collection, treating as student");
+                    return 'student';
                 }
             }
         } catch (error) {
             console.error("Error checking user role:", error);
-            // Default to user if there's an error
-            return 'user';
+            // Default to student if there's an error
+            return 'student';
         }
     };
 

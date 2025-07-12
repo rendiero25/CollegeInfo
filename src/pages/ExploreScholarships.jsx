@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import BannerBg from "../assets/images/contents/bannerexplorescholarships.png";
 import Banner from "../components/Banner.jsx";
 
@@ -518,61 +518,59 @@ const ExploreScholarships = () => {
                 <div id="explore" className="container mx-auto">
                     <div className="px-6 sm:px-12 lg:px-20 3xl:px-0">
                         <div className="w-full flex flex-col justify-between items-center xl:items-start gap-10">
-                            <div className="w-full flex flex-col xl:flex-row justify-between items-end gap-16">
-                                <div className="w-full xl:w-1/2 flex flex-col justify-between items-start gap-2">
-                                    <h3 className="text-2xl sm:text-3xl text-black font-bold">
-                                        Explore Available Scholarships
-                                    </h3>
+                            <div className="w-full xl:w-1/2 flex flex-col justify-between items-start gap-2">
+                                <h3 className="text-2xl sm:text-3xl text-black font-bold">
+                                    Explore Available Scholarships
+                                </h3>
 
-                                    <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
-                                        Find scholarships that match your profile and academic goals.
-                                        From full-ride scholarships to specialized grants, discover opportunities
-                                        that can help fund your education.
-                                    </h4>
+                                <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
+                                    Find scholarships that match your profile and academic goals.
+                                    From full-ride scholarships to specialized grants, discover opportunities
+                                    that can help fund your education.
+                                </h4>
 
-                                    {/* Search Bar */}
-                                    <div className="w-full relative mt-5">
-                                        <FiSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black w-5 h-5" />
-                                        <input
-                                            type="text"
-                                            placeholder="Search scholarships, countries, or types..."
-                                            value={searchTerm}
-                                            onChange={handleSearchChange}
-                                            className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-full text-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all duration-200"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="w-full xl:w-1/2">
-                                    {/* Filters */}
-                                    <div className="flex flex-col sm:flex-row justify-end items-center w-full gap-2">
-                                        <DropdownFilter
-                                            type="country"
-                                            label="Countries"
-                                            placeholder="Country"
-                                        />
-                                        <DropdownFilter
-                                            type="type"
-                                            label="Types"
-                                            placeholder="Type"
-                                        />
-                                    </div>
+                                {/* Search Bar */}
+                                <div className="w-full relative mt-5">
+                                    <FiSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black w-5 h-5" />
+                                    <input
+                                        type="text"
+                                        placeholder="Search scholarships, countries, or types..."
+                                        value={searchTerm}
+                                        onChange={handleSearchChange}
+                                        className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-full text-lg focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary transition-all duration-200"
+                                    />
                                 </div>
                             </div>
 
-                            {/* Scholarships Count */}
-                            <div className="flex flex-col justify-center items-start gap-1">
-                                <h4 className="text-lg text-black font-semibold">Scholarships</h4>
-                                <p className="text-gray-600 text-lg">
-                                    Showing {displayedScholarships.length} scholarships (Page {currentPage} from {totalPages})
-                                </p>
-                                {/* Debug info - remove after testing */}
-                                
+                            <div className="w-full xl:w-1/2">
+                                {/* Filters */}
+                                <div className="flex flex-col sm:flex-row justify-end items-center w-full gap-2">
+                                    <DropdownFilter
+                                        type="country"
+                                        label="Countries"
+                                        placeholder="Country"
+                                    />
+                                    <DropdownFilter
+                                        type="type"
+                                        label="Types"
+                                        placeholder="Type"
+                                    />
+                                </div>
                             </div>
-
-                            {/* Scholarships Grid with pagination */}
-                            {renderScholarshipsGrid()}
                         </div>
+
+                        {/* Scholarships Count */}
+                        <div className="flex flex-col justify-center items-start gap-1">
+                            <h4 className="text-lg text-black font-semibold">Scholarships</h4>
+                            <p className="text-gray-600 text-lg">
+                                Showing {displayedScholarships.length} scholarships (Page {currentPage} from {totalPages})
+                            </p>
+                            {/* Debug info - remove after testing */}
+                            
+                        </div>
+
+                        {/* Scholarships Grid with pagination */}
+                        {renderScholarshipsGrid()}
                     </div>
                 </div>
             </div>
