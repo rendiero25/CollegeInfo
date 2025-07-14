@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { doc, getDoc, updateDoc, setDoc, collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { 
     FaUser, 
@@ -42,6 +42,7 @@ import {
 } from 'react-icons/fa';
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'motion/react';
+import BehaviorBasedRecommendations from '../components/BehaviorBasedRecommendations';
 
 const DashboardStudent = () => {
     const { currentUser, loading: authLoading } = useAuth();
@@ -133,59 +134,128 @@ const DashboardStudent = () => {
                     console.log('Extracted basicUserData:', basicUserData);
                 }
                 
-                // 2. Fetch collegeGoals from users > userid > collegeGoals subcollection
-                const collegeGoalsRef = collection(db, 'users', currentUser.uid, 'collegeGoals');
-                const collegeGoalsSnapshot = await getDocs(collegeGoalsRef);
+                // 2. Fetch collegeGoals from users > userid document (not subcollection)
+                // Check if collegeGoals exists in main document first, then check subcollection
                 let collegeGoalsData = {};
                 
-                if (!collegeGoalsSnapshot.empty) {
-                    // Get the first document or merge all documents from collegeGoals subcollection
-                    console.log('=== COLLEGE GOALS SUBCOLLECTION DEBUG ===');
-                    console.log('Number of documents found:', collegeGoalsSnapshot.docs.length);
-                    
-                    collegeGoalsSnapshot.docs.forEach((doc, index) => {
-                        const docData = doc.data();
-                        console.log(`Document ${index + 1} ID:`, doc.id);
-                        console.log(`Document ${index + 1} data:`, docData);
-                        console.log(`Document ${index + 1} keys:`, Object.keys(docData));
+                // First, check main document for collegeGoals (DashboardUser.jsx style)
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    if (userData.collegeGoals) {
+                        console.log('=== COLLEGE GOALS FROM MAIN DOCUMENT ===');
+                        console.log('collegeGoals from main document:', userData.collegeGoals);
                         
-                        collegeGoalsData = { 
-                            ...collegeGoalsData, 
-                            ...docData,
-                            budgetRange: docData.budgetRange || '',
-                            desiredDegree: docData.desiredDegree || '',
-                            desiredMajor: docData.desiredMajor || '',
-                            targetCountry: docData.targetCountry || ''
-                        };
-                    });
-                    console.log('Final merged collegeGoalsData:', collegeGoalsData);
+                        if (Array.isArray(userData.collegeGoals) && userData.collegeGoals.length > 0) {
+                            // If stored as array, take the first element
+                            collegeGoalsData = userData.collegeGoals[0];
+                            console.log('Using first element from array:', collegeGoalsData);
+                        } else if (typeof userData.collegeGoals === 'object' && !Array.isArray(userData.collegeGoals)) {
+                            // If stored as object, use directly
+                            collegeGoalsData = userData.collegeGoals;
+                            console.log('Using object directly:', collegeGoalsData);
+                        }
+                    }
                 }
                 
-                // 3. Fetch scholarshipGoals from users > userid > scholarshipGoals subcollection  
-                const scholarshipGoalsRef = collection(db, 'users', currentUser.uid, 'scholarshipGoals');
-                const scholarshipGoalsSnapshot = await getDocs(scholarshipGoalsRef);
+                // If no data found in main document, check subcollection
+                if (!collegeGoalsData.targetCountry && !collegeGoalsData.desiredMajor) {
+                    const collegeGoalsRef = collection(db, 'users', currentUser.uid, 'collegeGoals');
+                    const collegeGoalsSnapshot = await getDocs(collegeGoalsRef);
+                    
+                    if (!collegeGoalsSnapshot.empty) {
+                        // Get the first document or merge all documents from collegeGoals subcollection
+                        console.log('=== COLLEGE GOALS SUBCOLLECTION DEBUG ===');
+                        console.log('Number of documents found:', collegeGoalsSnapshot.docs.length);
+                        
+                        collegeGoalsSnapshot.docs.forEach((doc, index) => {
+                            const docData = doc.data();
+                            console.log(`Document ${index + 1} ID:`, doc.id);
+                            console.log(`Document ${index + 1} data:`, docData);
+                            console.log(`Document ${index + 1} keys:`, Object.keys(docData));
+                            
+                            collegeGoalsData = { 
+                                ...collegeGoalsData, 
+                                ...docData,
+                                budgetRange: docData.budgetRange || '',
+                                desiredDegree: docData.desiredDegree || '',
+                                desiredMajor: docData.desiredMajor || '',
+                                targetCountry: docData.targetCountry || ''
+                            };
+                        });
+                        console.log('Final merged collegeGoalsData from subcollection:', collegeGoalsData);
+                    }
+                }
+                
+                // Ensure default structure if still empty
+                if (!collegeGoalsData.targetCountry && !collegeGoalsData.desiredMajor) {
+                    collegeGoalsData = {
+                        targetCountry: '',
+                        desiredMajor: '',
+                        desiredDegree: '',
+                        budgetRange: ''
+                    };
+                    console.log('Using default collegeGoalsData:', collegeGoalsData);
+                }
+                
+                // 3. Fetch scholarshipGoals from users > userid document (not subcollection)
+                // Check if scholarshipGoals exists in main document first, then check subcollection
                 let scholarshipGoalsData = {};
                 
-                if (!scholarshipGoalsSnapshot.empty) {
-                    // Get the first document or merge all documents from scholarshipGoals subcollection
-                    console.log('=== SCHOLARSHIP GOALS SUBCOLLECTION DEBUG ===');
-                    console.log('Number of documents found:', scholarshipGoalsSnapshot.docs.length);
-                    
-                    scholarshipGoalsSnapshot.docs.forEach((doc, index) => {
-                        const docData = doc.data();
-                        console.log(`Document ${index + 1} ID:`, doc.id);
-                        console.log(`Document ${index + 1} data:`, docData);
-                        console.log(`Document ${index + 1} keys:`, Object.keys(docData));
+                // First, check main document for scholarshipGoals (DashboardUser.jsx style)
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    if (userData.scholarshipGoals) {
+                        console.log('=== SCHOLARSHIP GOALS FROM MAIN DOCUMENT ===');
+                        console.log('scholarshipGoals from main document:', userData.scholarshipGoals);
                         
-                        scholarshipGoalsData = { 
-                            ...scholarshipGoalsData, 
-                            ...docData,
-                            country: docData.country || '',
-                            major: docData.major || '',
-                            type: docData.type || ''
-                        };
-                    });
-                    console.log('Final merged scholarshipGoalsData:', scholarshipGoalsData);
+                        if (Array.isArray(userData.scholarshipGoals) && userData.scholarshipGoals.length > 0) {
+                            // If stored as array, take the first element
+                            scholarshipGoalsData = userData.scholarshipGoals[0];
+                            console.log('Using first element from array:', scholarshipGoalsData);
+                        } else if (typeof userData.scholarshipGoals === 'object' && !Array.isArray(userData.scholarshipGoals)) {
+                            // If stored as object, use directly
+                            scholarshipGoalsData = userData.scholarshipGoals;
+                            console.log('Using object directly:', scholarshipGoalsData);
+                        }
+                    }
+                }
+                
+                // If no data found in main document, check subcollection
+                if (!scholarshipGoalsData.country && !scholarshipGoalsData.major) {
+                    const scholarshipGoalsRef = collection(db, 'users', currentUser.uid, 'scholarshipGoals');
+                    const scholarshipGoalsSnapshot = await getDocs(scholarshipGoalsRef);
+                    
+                    if (!scholarshipGoalsSnapshot.empty) {
+                        // Get the first document or merge all documents from scholarshipGoals subcollection
+                        console.log('=== SCHOLARSHIP GOALS SUBCOLLECTION DEBUG ===');
+                        console.log('Number of documents found:', scholarshipGoalsSnapshot.docs.length);
+                        
+                        scholarshipGoalsSnapshot.docs.forEach((doc, index) => {
+                            const docData = doc.data();
+                            console.log(`Document ${index + 1} ID:`, doc.id);
+                            console.log(`Document ${index + 1} data:`, docData);
+                            console.log(`Document ${index + 1} keys:`, Object.keys(docData));
+                            
+                            scholarshipGoalsData = { 
+                                ...scholarshipGoalsData, 
+                                ...docData,
+                                country: docData.country || '',
+                                major: docData.major || '',
+                                type: docData.type || ''
+                            };
+                        });
+                        console.log('Final merged scholarshipGoalsData from subcollection:', scholarshipGoalsData);
+                    }
+                }
+                
+                // Ensure default structure if still empty
+                if (!scholarshipGoalsData.country && !scholarshipGoalsData.major) {
+                    scholarshipGoalsData = {
+                        country: '',
+                        major: '',
+                        type: ''
+                    };
+                    console.log('Using default scholarshipGoalsData:', scholarshipGoalsData);
                 }
                 
                 // Combine all data
@@ -207,12 +277,14 @@ const DashboardStudent = () => {
                 console.log('Province from basicUserData:', basicUserData.province);
                 console.log('City from basicUserData:', basicUserData.city);
                 console.log('=== DEBUG COLLEGE GOALS ===');
-                console.log('College Goals snapshot empty:', collegeGoalsSnapshot.empty);
-                console.log('College Goals raw data:', !collegeGoalsSnapshot.empty ? collegeGoalsSnapshot.docs.map(doc => doc.data()) : 'No data');
+                console.log('College Goals data after processing:', collegeGoalsData);
+                console.log('College Goals targetCountry:', collegeGoalsData.targetCountry);
+                console.log('College Goals desiredMajor:', collegeGoalsData.desiredMajor);
                 console.log('Processed College Goals:', collegeGoalsData);
                 console.log('=== DEBUG SCHOLARSHIP GOALS ===');
-                console.log('Scholarship Goals snapshot empty:', scholarshipGoalsSnapshot.empty);
-                console.log('Scholarship Goals raw data:', !scholarshipGoalsSnapshot.empty ? scholarshipGoalsSnapshot.docs.map(doc => doc.data()) : 'No data');
+                console.log('Scholarship Goals data after processing:', scholarshipGoalsData);
+                console.log('Scholarship Goals country:', scholarshipGoalsData.country);
+                console.log('Scholarship Goals major:', scholarshipGoalsData.major);
                 console.log('Processed Scholarship Goals:', scholarshipGoalsData);
                 console.log('=== END DEBUG ===');
                 
@@ -338,44 +410,174 @@ const DashboardStudent = () => {
         const fetchUniversityRecommendations = async () => {
             if (!userData?.collegeGoals) return;
 
+            const { desiredMajor, targetCountry, desiredDegree, budgetRange } = userData.collegeGoals;
+            
+            // Only fetch recommendations if at least one college goal is filled
+            if (!desiredMajor && !targetCountry && !desiredDegree && !budgetRange) {
+                setRecommendedUniversities([]);
+                return;
+            }
+
             try {
                 setLoadingRecommendations(true);
-                const universitiesSnapshot = await getDocs(query(collection(db, 'universities'), limit(50)));
+                console.log('Fetching university recommendations based on:', userData.collegeGoals);
+                console.log('College Goals details:', {
+                    desiredMajor,
+                    targetCountry,
+                    desiredDegree,
+                    budgetRange
+                });
+                
+                // Extra debugging
+                console.log('Raw userData:', userData);
+                console.log('Raw userData.collegeGoals:', userData.collegeGoals);
+
+                const universitiesSnapshot = await getDocs(collection(db, 'universities'));
                 const universities = universitiesSnapshot.docs.map(doc => ({
                     id: doc.id,
                     ...doc.data()
                 }));
 
-                const filtered = universities.filter(uni => {
-                    // Filter by target country
-                    if (userData.collegeGoals.targetCountry && 
-                        uni.country !== userData.collegeGoals.targetCountry) {
-                        return false;
+                // Define which criteria are filled (not empty)
+                const filledCriteria = [];
+                if (desiredMajor && desiredMajor.trim() !== '') filledCriteria.push('major');
+                if (targetCountry && targetCountry.trim() !== '') filledCriteria.push('country');
+                if (desiredDegree && desiredDegree.trim() !== '') filledCriteria.push('degree');
+                if (budgetRange && budgetRange.trim() !== '') filledCriteria.push('budget');
+
+                console.log('Filled criteria that must be matched:', filledCriteria);
+
+                // Filter universities that match ALL filled criteria
+                const matchedUniversities = universities.filter(uni => {
+                    let matchesAllCriteria = true;
+                    let matchedCriteria = [];
+                    let score = 0;
+
+                    // Check major compatibility - MUST match if desiredMajor is filled
+                    if (filledCriteria.includes('major')) {
+                        let majorMatch = false;
+                        
+                        if (uni.majors && Array.isArray(uni.majors)) {
+                            majorMatch = uni.majors.some(major => {
+                                if (typeof major === 'object' && major.majorName) {
+                                    return major.majorName.toLowerCase().includes(desiredMajor.toLowerCase()) ||
+                                           desiredMajor.toLowerCase().includes(major.majorName.toLowerCase());
+                                }
+                                return major.toLowerCase().includes(desiredMajor.toLowerCase()) ||
+                                       desiredMajor.toLowerCase().includes(major.toLowerCase());
+                            });
+                        }
+                        
+                        if (majorMatch) {
+                            score += 40;
+                            matchedCriteria.push('Major');
+                        } else {
+                            matchesAllCriteria = false;
+                        }
                     }
 
-                    // Filter by desired major
-                    if (userData.collegeGoals.desiredMajor) {
-                        const hasMajor = uni.majors?.some(major => {
-                            if (typeof major === 'object' && major.majorName) {
-                                return major.majorName === userData.collegeGoals.desiredMajor;
-                            }
-                            return major === userData.collegeGoals.desiredMajor;
-                        });
-                        if (!hasMajor) return false;
+                    // Check country compatibility - MUST match if targetCountry is filled
+                    if (filledCriteria.includes('country')) {
+                        let countryMatch = false;
+                        
+                        if (uni.country) {
+                            countryMatch = uni.country.toLowerCase().includes(targetCountry.toLowerCase()) ||
+                                          targetCountry.toLowerCase().includes(uni.country.toLowerCase());
+                        }
+                        
+                        if (countryMatch) {
+                            score += 30;
+                            matchedCriteria.push('Country');
+                        } else {
+                            matchesAllCriteria = false;
+                        }
                     }
 
-                    // Filter by budget
-                    if (userData.collegeGoals.budgetRange && uni.tuitionFee) {
-                        const isAffordable = checkBudgetCompatibility(uni.tuitionFee, userData.collegeGoals.budgetRange);
-                        if (!isAffordable) return false;
+                    // Check degree/program compatibility - MUST match if desiredDegree is filled
+                    if (filledCriteria.includes('degree')) {
+                        let degreeMatch = false;
+                        
+                        if (uni.programs && Array.isArray(uni.programs)) {
+                            degreeMatch = uni.programs.some(program => {
+                                if (typeof program === 'string') {
+                                    return program.toLowerCase().includes(desiredDegree.toLowerCase()) ||
+                                           desiredDegree.toLowerCase().includes(program.toLowerCase());
+                                }
+                                return false;
+                            });
+                        }
+                        
+                        if (degreeMatch) {
+                            score += 20;
+                            matchedCriteria.push('Program');
+                        } else {
+                            matchesAllCriteria = false;
+                        }
                     }
 
-                    return true;
+                    // Check budget compatibility - MUST match if budgetRange is filled
+                    if (filledCriteria.includes('budget')) {
+                        let budgetMatch = false;
+                        
+                        if (uni.tuitionFee) {
+                            budgetMatch = checkBudgetCompatibility(uni.tuitionFee, budgetRange);
+                        }
+                        
+                        if (budgetMatch) {
+                            score += 10;
+                            matchedCriteria.push('Budget');
+                        } else {
+                            matchesAllCriteria = false;
+                        }
+                    }
+
+                    // Only return universities that match ALL filled criteria
+                    if (matchesAllCriteria) {
+                        // Bonus points for high ranking (if ranking exists)
+                        if (uni.ranking && uni.ranking <= 100) {
+                            score += Math.max(0, 5 - (uni.ranking / 20)); // Max 5 bonus points
+                        }
+
+                        // Add properties to university object
+                        uni.compatibilityScore = score;
+                        uni.matchedCriteria = matchedCriteria;
+                        uni.requiredCriteriaCount = filledCriteria.length;
+                        uni.matchedCriteriaCount = matchedCriteria.length;
+                        
+                        return true;
+                    }
+                    
+                    return false;
                 });
 
-                setRecommendedUniversities(filtered.slice(0, 6));
+                // Sort by compatibility score and take top 6
+                const topRecommendations = matchedUniversities
+                    .sort((a, b) => b.compatibilityScore - a.compatibilityScore)
+                    .slice(0, 6);
+
+                console.log('All universities:', universities.length);
+                console.log('Required criteria count:', filledCriteria.length);
+                console.log('Universities matching ALL criteria:', matchedUniversities.length);
+                console.log('Top 6 university recommendations:', topRecommendations);
+                console.log('Sample university data:', universities[0]); // Log first university structure
+                
+                // Log some examples of filtered universities
+                if (matchedUniversities.length > 0) {
+                    console.log('Example of matched university:', {
+                        name: matchedUniversities[0].name,
+                        country: matchedUniversities[0].country,
+                        majors: matchedUniversities[0].majors,
+                        programs: matchedUniversities[0].programs,
+                        tuitionFee: matchedUniversities[0].tuitionFee,
+                        matchedCriteria: matchedUniversities[0].matchedCriteria,
+                        compatibilityScore: matchedUniversities[0].compatibilityScore
+                    });
+                }
+                
+                setRecommendedUniversities(topRecommendations);
             } catch (error) {
                 console.error('Error fetching university recommendations:', error);
+                setRecommendedUniversities([]);
             } finally {
                 setLoadingRecommendations(false);
             }
@@ -391,38 +593,151 @@ const DashboardStudent = () => {
         const fetchScholarshipRecommendations = async () => {
             if (!userData?.scholarshipGoals) return;
 
+            const { country, major, type } = userData.scholarshipGoals;
+            
+            // Only fetch recommendations if at least one scholarship goal is filled
+            if (!country && !major && !type) {
+                setRecommendedScholarships([]);
+                return;
+            }
+
             try {
-                const scholarshipsSnapshot = await getDocs(query(collection(db, 'scholarships'), limit(50)));
+                setLoadingRecommendations(true);
+                console.log('Fetching scholarship recommendations based on:', userData.scholarshipGoals);
+                console.log('Scholarship Goals details:', {
+                    country,
+                    major,
+                    type
+                });
+
+                const scholarshipsSnapshot = await getDocs(collection(db, 'scholarships'));
                 const scholarships = scholarshipsSnapshot.docs.map(doc => ({
                     id: doc.id,
                     ...doc.data()
                 }));
 
-                const filtered = scholarships.filter(scholarship => {
-                    // Filter by country
-                    if (userData.scholarshipGoals.country && 
-                        scholarship.country !== userData.scholarshipGoals.country) {
-                        return false;
+                // Define which criteria are filled (not empty)
+                const filledCriteria = [];
+                if (country && country.trim() !== '') filledCriteria.push('country');
+                if (major && major.trim() !== '') filledCriteria.push('major');
+                if (type && type.trim() !== '') filledCriteria.push('type');
+
+                console.log('Filled criteria that must be matched:', filledCriteria);
+
+                // Filter scholarships that match ALL filled criteria
+                const matchedScholarships = scholarships.filter(scholarship => {
+                    let matchesAllCriteria = true;
+                    let matchedCriteria = [];
+                    let score = 0;
+
+                    // Check country compatibility - MUST match if country is filled
+                    if (filledCriteria.includes('country')) {
+                        let countryMatch = false;
+                        
+                        if (scholarship.country) {
+                            countryMatch = scholarship.country.toLowerCase().includes(country.toLowerCase()) ||
+                                          country.toLowerCase().includes(scholarship.country.toLowerCase());
+                        }
+                        
+                        if (countryMatch) {
+                            score += 40;
+                            matchedCriteria.push('Country');
+                        } else {
+                            matchesAllCriteria = false;
+                        }
                     }
 
-                    // Filter by major
-                    if (userData.scholarshipGoals.major && 
-                        scholarship.major !== userData.scholarshipGoals.major) {
-                        return false;
+                    // Check major compatibility - MUST match if major is filled
+                    if (filledCriteria.includes('major')) {
+                        let majorMatch = false;
+                        
+                        // Check in nested universities > majors structure
+                        if (scholarship.universities && Array.isArray(scholarship.universities)) {
+                            majorMatch = scholarship.universities.some(uni => {
+                                if (uni.majors && Array.isArray(uni.majors)) {
+                                    return uni.majors.some(scholarshipMajor => {
+                                        return scholarshipMajor.toLowerCase().includes(major.toLowerCase()) ||
+                                               major.toLowerCase().includes(scholarshipMajor.toLowerCase());
+                                    });
+                                }
+                                return false;
+                            });
+                        }
+                        
+                        // Also check direct major field if exists
+                        if (!majorMatch && scholarship.major) {
+                            majorMatch = scholarship.major.toLowerCase().includes(major.toLowerCase()) ||
+                                        major.toLowerCase().includes(scholarship.major.toLowerCase());
+                        }
+                        
+                        if (majorMatch) {
+                            score += 40;
+                            matchedCriteria.push('Major');
+                        } else {
+                            matchesAllCriteria = false;
+                        }
                     }
 
-                    // Filter by type
-                    if (userData.scholarshipGoals.type && 
-                        scholarship.type !== userData.scholarshipGoals.type) {
-                        return false;
+                    // Check type compatibility - MUST match if type is filled
+                    if (filledCriteria.includes('type')) {
+                        let typeMatch = false;
+                        
+                        if (scholarship.type) {
+                            typeMatch = scholarship.type.toLowerCase().includes(type.toLowerCase()) ||
+                                       type.toLowerCase().includes(scholarship.type.toLowerCase());
+                        }
+                        
+                        if (typeMatch) {
+                            score += 20;
+                            matchedCriteria.push('Type');
+                        } else {
+                            matchesAllCriteria = false;
+                        }
                     }
 
-                    return true;
+                    // Only return scholarships that match ALL filled criteria
+                    if (matchesAllCriteria) {
+                        // Add properties to scholarship object
+                        scholarship.compatibilityScore = score;
+                        scholarship.matchedCriteria = matchedCriteria;
+                        scholarship.requiredCriteriaCount = filledCriteria.length;
+                        scholarship.matchedCriteriaCount = matchedCriteria.length;
+                        
+                        return true;
+                    }
+                    
+                    return false;
                 });
 
-                setRecommendedScholarships(filtered.slice(0, 6));
+                // Sort by compatibility score and take top 6
+                const topRecommendations = matchedScholarships
+                    .sort((a, b) => b.compatibilityScore - a.compatibilityScore)
+                    .slice(0, 6);
+
+                console.log('All scholarships:', scholarships.length);
+                console.log('Required criteria count:', filledCriteria.length);
+                console.log('Scholarships matching ALL criteria:', matchedScholarships.length);
+                console.log('Top 6 scholarship recommendations:', topRecommendations);
+                console.log('Sample scholarship data:', scholarships[0]); // Log first scholarship structure
+                
+                // Log some examples of filtered scholarships
+                if (matchedScholarships.length > 0) {
+                    console.log('Example of matched scholarship:', {
+                        name: matchedScholarships[0].name,
+                        country: matchedScholarships[0].country,
+                        type: matchedScholarships[0].type,
+                        universities: matchedScholarships[0].universities,
+                        matchedCriteria: matchedScholarships[0].matchedCriteria,
+                        compatibilityScore: matchedScholarships[0].compatibilityScore
+                    });
+                }
+
+                setRecommendedScholarships(topRecommendations);
             } catch (error) {
                 console.error('Error fetching scholarship recommendations:', error);
+                setRecommendedScholarships([]);
+            } finally {
+                setLoadingRecommendations(false);
             }
         };
 
@@ -433,18 +748,48 @@ const DashboardStudent = () => {
 
     // Helper function to check budget compatibility
     const checkBudgetCompatibility = (tuitionFee, budgetRange) => {
-        const fee = parseInt(tuitionFee);
-        switch (budgetRange) {
+        if (!tuitionFee || !budgetRange) return false;
+        
+        // Extract numeric value from tuitionFee (handle different formats)
+        let fee = 0;
+        if (typeof tuitionFee === 'string') {
+            // Remove currency symbols and commas, then parse
+            const numericValue = tuitionFee.replace(/[$,]/g, '');
+            fee = parseInt(numericValue) || 0;
+        } else if (typeof tuitionFee === 'number') {
+            fee = tuitionFee;
+        }
+        
+        // Match budget range with tuition fee
+        switch (budgetRange.toLowerCase()) {
+            case 'under $10,000':
             case 'under-10k':
+            case 'under 10k':
                 return fee < 10000;
+            case '$10,000 - $25,000':
             case '10k-25k':
+            case '10k to 25k':
                 return fee >= 10000 && fee <= 25000;
+            case '$25,000 - $50,000':
             case '25k-50k':
+            case '25k to 50k':
                 return fee >= 25000 && fee <= 50000;
+            case '$50,000 - $75,000':
+            case '50k-75k':
+            case '50k to 75k':
+                return fee >= 50000 && fee <= 75000;
+            case '$75,000 - $100,000':
+            case '75k-100k':
+            case '75k to 100k':
+                return fee >= 75000 && fee <= 100000;
+            case 'over $100,000':
             case 'above-50k':
-                return fee > 50000;
+            case 'above 50k':
+            case 'over 100k':
+                return fee > 50000; // Adjusted to be more inclusive
             default:
-                return true;
+                console.log(`Unknown budget range: ${budgetRange}, fee: ${fee}`);
+                return false; // Changed to false to be more strict
         }
     };
 
@@ -461,25 +806,57 @@ const DashboardStudent = () => {
 
     const handleSave = async () => {
         try {
-            // Separate the data for different storage locations
-            const { collegeGoals, scholarshipGoals, ...basicData } = editData;
+            console.log('=== SAVING USER DATA ===');
+            console.log('editData before save:', editData);
             
-            // Update basic user information in main users document
-            if (basicData && Object.keys(basicData).length > 0) {
-                await updateDoc(doc(db, 'users', currentUser.uid), basicData);
-            }
+            // Prepare the data to save, ensuring proper structure compatible with DashboardUser.jsx
+            const updatedData = {
+                name: editData.name || '',
+                phone: editData.phone || '',
+                dateOfBirth: editData.dateOfBirth || '',
+                role: editData.role || 'student',
+                status: editData.status || 'active',
+                // Ensure address object exists and has proper structure
+                address: {
+                    country: editData.address?.country || editData.country || '',
+                    province: editData.address?.province || editData.province || '',
+                    city: editData.address?.city || editData.city || '',
+                    district: editData.address?.district || editData.district || ''
+                },
+                // Store collegeGoals as array of objects to match DashboardUser.jsx structure
+                collegeGoals: [{
+                    targetCountry: editData.collegeGoals?.targetCountry || '',
+                    desiredMajor: editData.collegeGoals?.desiredMajor || '',
+                    desiredDegree: editData.collegeGoals?.desiredDegree || '',
+                    budgetRange: editData.collegeGoals?.budgetRange || ''
+                }],
+                // Store scholarshipGoals as array of objects to match DashboardUser.jsx structure
+                scholarshipGoals: [{
+                    country: editData.scholarshipGoals?.country || '',
+                    major: editData.scholarshipGoals?.major || '',
+                    type: editData.scholarshipGoals?.type || ''
+                }],
+                updatedAt: new Date()
+            };
             
-            // Update collegeGoals in separate document if it exists
-            if (collegeGoals && Object.keys(collegeGoals).length > 0) {
-                await setDoc(doc(db, 'users', currentUser.uid, 'collegeGoals'), collegeGoals, { merge: true });
-            }
+            console.log('Saving data to Firestore:', updatedData);
             
-            // Update scholarshipGoals in separate document if it exists
-            if (scholarshipGoals && Object.keys(scholarshipGoals).length > 0) {
-                await setDoc(doc(db, 'users', currentUser.uid, 'scholarshipGoals'), scholarshipGoals, { merge: true });
-            }
+            // Save to main users document (compatible with DashboardUser.jsx)
+            await updateDoc(doc(db, 'users', currentUser.uid), updatedData);
             
-            setUserData(editData);
+            // Update local state with merged data, extracting objects for display
+            const mergedData = { 
+                ...userData, 
+                ...updatedData,
+                // Extract objects from arrays for display purposes
+                collegeGoals: updatedData.collegeGoals[0],
+                scholarshipGoals: updatedData.scholarshipGoals[0]
+            };
+            
+            console.log('Merged data for state update:', mergedData);
+            
+            setUserData(mergedData);
+            setEditData(mergedData);
             setEditMode(false);
             setSuccessMessage('Profile updated successfully!');
             setTimeout(() => setSuccessMessage(''), 3000);
@@ -640,6 +1017,11 @@ const DashboardStudent = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Behavior-Based Recommendations */}
+            
+            {/* Behavior-based Recommendations */}
+            <BehaviorBasedRecommendations />
 
             {/* Success Message */}
             {successMessage && (
@@ -1242,7 +1624,36 @@ const DashboardStudent = () => {
                             <FaUniversity className="text-blue-500 w-6 h-6" />
                             <h3 className="text-xl font-bold text-gray-800">Recommended Universities for You</h3>
                         </div>
-                        <p className="text-gray-600 mt-1">Based on your college goals and preferences</p>
+                        <p className="text-gray-600 mt-1">
+                            Based on your college goals - showing only universities that match ALL your specified criteria
+                        </p>
+                        {userData?.collegeGoals && (
+                            <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                <div className="flex flex-wrap gap-2 text-sm">
+                                    <span className="font-medium text-blue-800">Active Filters:</span>
+                                    {userData.collegeGoals.targetCountry && (
+                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                            📍 {userData.collegeGoals.targetCountry}
+                                        </span>
+                                    )}
+                                    {userData.collegeGoals.desiredMajor && (
+                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                            🎓 {userData.collegeGoals.desiredMajor}
+                                        </span>
+                                    )}
+                                    {userData.collegeGoals.desiredDegree && (
+                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                            🎯 {userData.collegeGoals.desiredDegree}
+                                        </span>
+                                    )}
+                                    {userData.collegeGoals.budgetRange && (
+                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                            💰 {userData.collegeGoals.budgetRange}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <div className="p-6">
                         {loadingRecommendations ? (
@@ -1258,9 +1669,17 @@ const DashboardStudent = () => {
                                                 <h4 className="font-semibold text-gray-800">{university.name}</h4>
                                                 <p className="text-sm text-gray-600">{university.country}</p>
                                             </div>
-                                            <div className="flex items-center gap-1 bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">
-                                                <FaStar className="w-3 h-3" />
-                                                #{university.ranking}
+                                            <div className="flex flex-col items-end gap-1">
+                                                <div className="flex items-center gap-1 bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">
+                                                    <FaStar className="w-3 h-3" />
+                                                    #{university.ranking}
+                                                </div>
+                                                <div className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">
+                                                    {university.compatibilityScore}% match
+                                                </div>
+                                                <div className="bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full text-xs font-semibold">
+                                                    ✓ ALL Criteria Met
+                                                </div>
                                             </div>
                                         </div>
                                         <div className="text-sm text-gray-600 mb-3">
@@ -1268,6 +1687,15 @@ const DashboardStudent = () => {
                                                 <FaDollarSign className="w-3 h-3" />
                                                 {formatCurrency(university.tuitionFee)} / year
                                             </div>
+                                            {university.matchedCriteria && university.matchedCriteria.length > 0 && (
+                                                <div className="flex flex-wrap gap-1 mt-2">
+                                                    {university.matchedCriteria.map((criteria, idx) => (
+                                                        <span key={idx} className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                                            ✓ {criteria}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                         <div className="flex gap-2">
                                             <button
@@ -1286,8 +1714,35 @@ const DashboardStudent = () => {
                         ) : (
                             <div className="text-center py-8">
                                 <FaLightbulb className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                                <p className="text-gray-500 mb-2">No recommendations yet</p>
-                                <p className="text-gray-400 text-sm">Complete your college goals to get personalized recommendations</p>
+                                <p className="text-gray-500 mb-2">No universities match ALL your criteria</p>
+                                <p className="text-gray-400 text-sm mb-4">Try adjusting your college goals or add more options to see recommendations</p>
+                                
+                                {/* Debug info for College Goals */}
+                                {userData?.collegeGoals && (
+                                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 max-w-md mx-auto">
+                                        <h4 className="font-semibold text-gray-700 mb-2">Your College Goals:</h4>
+                                        <div className="text-sm text-gray-600 space-y-1">
+                                            <p>Target Country: {userData.collegeGoals.targetCountry || 'Not specified'}</p>
+                                            <p>Desired Major: {userData.collegeGoals.desiredMajor || 'Not specified'}</p>
+                                            <p>Desired Degree: {userData.collegeGoals.desiredDegree || 'Not specified'}</p>
+                                            <p>Budget Range: {userData.collegeGoals.budgetRange || 'Not specified'}</p>
+                                        </div>
+                                        <div className="mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded">
+                                            <p className="text-xs text-yellow-800">
+                                                <strong>Note:</strong> Universities must match ALL specified criteria to appear in recommendations.
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                                
+                                <div className="mt-4 flex justify-center">
+                                    <button
+                                        onClick={() => setActiveTab('profile')}
+                                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
+                                    >
+                                        Edit College Goals
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -1316,12 +1771,41 @@ const DashboardStudent = () => {
                                                 {scholarship.type}
                                             </div>
                                         </div>
+                                        
+                                        {/* Compatibility Score */}
+                                        {scholarship.compatibilityScore && (
+                                            <div className="mb-2">
+                                                <div className="flex items-center gap-2">
+                                                    <FaStar className="w-3 h-3 text-yellow-500" />
+                                                    <span className="text-xs text-gray-600">
+                                                        {scholarship.compatibilityScore}% match
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Matched Criteria */}
+                                        {scholarship.matchedCriteria && scholarship.matchedCriteria.length > 0 && (
+                                            <div className="mb-3">
+                                                <div className="flex flex-wrap gap-1">
+                                                    {scholarship.matchedCriteria.map((criteria, idx) => (
+                                                        <span key={idx} className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">
+                                                            ✓ {criteria}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
                                         <div className="text-sm text-gray-600 mb-3">
-                                            <p>Major: {scholarship.major}</p>
+                                            {scholarship.description && (
+                                                <p className="line-clamp-2 mb-2">{scholarship.description}</p>
+                                            )}
                                             {scholarship.amount && (
                                                 <p>Amount: {formatCurrency(scholarship.amount)}</p>
                                             )}
                                         </div>
+                                        
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={() => navigate(`/scholarship/${scholarship.id}`)}
@@ -1339,8 +1823,13 @@ const DashboardStudent = () => {
                         ) : (
                             <div className="text-center py-8">
                                 <FaLightbulb className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                                <p className="text-gray-500 mb-2">No scholarship recommendations yet</p>
-                                <p className="text-gray-400 text-sm">Complete your scholarship goals to get personalized recommendations</p>
+                                <p className="text-gray-500 mb-2">No scholarship recommendations found</p>
+                                <p className="text-gray-400 text-sm">
+                                    {!userData?.scholarshipGoals?.country && !userData?.scholarshipGoals?.major && !userData?.scholarshipGoals?.type 
+                                        ? "Complete your scholarship goals to get personalized recommendations"
+                                        : "No scholarships match ALL your criteria. Try adjusting your scholarship goals for more options."
+                                    }
+                                </p>
                             </div>
                         )}
                     </div>
@@ -1409,26 +1898,6 @@ const DashboardStudent = () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            {/* Debug Section - Remove this after testing */}
-            {userData && (
-                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 mx-6 mt-4">
-                    <strong>🐛 DEBUG INFO:</strong>
-                    <br />
-                    <strong>Basic Info Country:</strong> {userData.country || 'EMPTY'}
-                    <br />
-                    <strong>College Goals Target Country:</strong> {userData.collegeGoals?.targetCountry || 'EMPTY'}
-                    <br />
-                    <strong>College Goals Desired Major:</strong> {userData.collegeGoals?.desiredMajor || 'EMPTY'}
-                    <br />
-                    <strong>College Goals Budget Range:</strong> {userData.collegeGoals?.budgetRange || 'EMPTY'}
-                    <br />
-                    <strong>Scholarship Goals Country:</strong> {userData.scholarshipGoals?.country || 'EMPTY'}
-                    <br />
-                    <strong>Raw collegeGoals object:</strong> {JSON.stringify(userData.collegeGoals)}
-                    <br />
-                    <strong>Raw scholarshipGoals object:</strong> {JSON.stringify(userData.scholarshipGoals)}
-                </div>
-            )}
             
             <div className="bg-white shadow-sm border-b border-gray-200">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-6">

@@ -11,9 +11,11 @@ import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar, FiChevro
 import { AnimatePresence } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexplorescholarships.png";
 import Banner from "../components/Banner.jsx";
+import { useActivityLogger } from '../hooks/useActivityLogger';
 
 const ExploreScholarships = () => {
     const navigate = useNavigate();
+    const { logSearch, logFilter } = useActivityLogger();
     
     // Updated state management
     const [allScholarships, setAllScholarships] = useState([]);
@@ -202,7 +204,12 @@ const ExploreScholarships = () => {
     const handleSearchChange = useCallback((e) => {
         const value = e.target.value;
         setSearchTerm(value);
-    }, []);
+        
+        // Log search activity when user types
+        if (value.trim() && value.length > 2) {
+            logSearch(value.trim(), 'scholarship');
+        }
+    }, [logSearch]);
 
     // Filter handler
     const handleFilterChange = useCallback((filterType, value) => {
@@ -211,6 +218,11 @@ const ExploreScholarships = () => {
             [filterType]: value
         }));
 
+        // Log filter activity
+        if (value) {
+            logFilter(filterType, value, 'scholarship');
+        }
+
         // Close dropdown
         const newDropdownOpen = {
             ...dropdownOpenRef.current,
@@ -218,7 +230,7 @@ const ExploreScholarships = () => {
         };
         dropdownOpenRef.current = newDropdownOpen;
         setDropdownOpen(newDropdownOpen);
-    }, []);
+    }, [logFilter]);
 
     // Dropdown toggle handler
     const handleDropdownToggle = useCallback((type) => {

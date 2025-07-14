@@ -26,6 +26,7 @@ import {
     FaTag
 } from 'react-icons/fa';
 import { BiCrown, BiCertification } from 'react-icons/bi';
+import { useActivityLogger } from '../hooks/useActivityLogger';
 
 // Default scholarship image
 import IfErrorImg from '../assets/images/universities/iferror.png';
@@ -33,6 +34,7 @@ import IfErrorImg from '../assets/images/universities/iferror.png';
 const ScholarshipProfile = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { logProfileView } = useActivityLogger();
     const [scholarship, setScholarship] = useState(null);
     const [relatedUniversities, setRelatedUniversities] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -48,6 +50,9 @@ const ScholarshipProfile = () => {
                 if (scholarshipDoc.exists()) {
                     const scholarshipData = { id: scholarshipDoc.id, ...scholarshipDoc.data() };
                     setScholarship(scholarshipData);
+                    
+                    // Log profile view activity
+                    logProfileView(id, 'scholarship');
                     
                     // Fetch related universities data
                     if (scholarshipData.universities && Array.isArray(scholarshipData.universities)) {
@@ -82,7 +87,7 @@ const ScholarshipProfile = () => {
         if (id) {
             fetchScholarship();
         }
-    }, [id]);
+    }, [id, logProfileView]);
 
     const formatEligibility = (eligibility) => {
         if (!eligibility) return [];

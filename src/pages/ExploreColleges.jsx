@@ -7,9 +7,11 @@ import { FiSearch, FiChevronDown, FiStar, FiChevronLeft, FiChevronRight } from '
 import { AnimatePresence, motion } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexplorecolleges.png";
 import Banner from "../components/Banner.jsx";
+import { useActivityLogger } from '../hooks/useActivityLogger';
 
 const ExploreColleges = () => {
     const navigate = useNavigate();
+    const { logSearch, logFilter } = useActivityLogger();
     const [displayedUniversities, setDisplayedUniversities] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filters, setFilters] = useState({
@@ -84,7 +86,12 @@ const ExploreColleges = () => {
     const handleSearchChange = useCallback((e) => {
         const value = e.target.value;
         setSearchTerm(value);
-    }, []);
+        
+        // Log search activity when user types
+        if (value.trim() && value.length > 2) {
+            logSearch(value.trim(), 'university');
+        }
+    }, [logSearch]);
 
     // Filter handler
     const handleFilterChange = useCallback((filterType, value) => {
@@ -97,6 +104,11 @@ const ExploreColleges = () => {
                 return newFilters;
             });
 
+            // Log filter activity
+            if (value) {
+                logFilter(filterType, value, 'university');
+            }
+
             const newDropdownOpen = {
                 ...dropdownOpenRef.current,
                 [filterType]: false
@@ -106,7 +118,7 @@ const ExploreColleges = () => {
         } catch (error) {
             console.error('Error in handleFilterChange:', error);
         }
-    }, []);
+    }, [logFilter]);
 
     // Get available options for dropdown
     const getAvailableOptions = useMemo(() => {

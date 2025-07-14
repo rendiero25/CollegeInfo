@@ -6,10 +6,12 @@ import { FiArrowLeft, FiStar, FiMapPin, FiDollarSign, FiBookOpen, FiUsers, FiGlo
 import { BiCrown, BiBook, BiAbacus, BiCertification } from 'react-icons/bi';
 import { FaGraduationCap, FaUniversity, FaBullhorn, FaBookmark, FaShare } from 'react-icons/fa';
 import IfErrorImg from "../assets/images/universities/iferror.png";
+import { useActivityLogger } from '../hooks/useActivityLogger';
 
 const UniversityProfile = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { logProfileView } = useActivityLogger();
     const [university, setUniversity] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -22,10 +24,14 @@ const UniversityProfile = () => {
                 const universityDoc = await getDoc(doc(db, 'universities', id));
                 
                 if (universityDoc.exists()) {
-                    setUniversity({
+                    const universityData = {
                         id: universityDoc.id,
                         ...universityDoc.data()
-                    });
+                    };
+                    setUniversity(universityData);
+                    
+                    // Log profile view activity
+                    logProfileView(id, 'university');
                 } else {
                     setError('University not found');
                 }
@@ -40,7 +46,7 @@ const UniversityProfile = () => {
         if (id) {
             fetchUniversity();
         }
-    }, [id]);
+    }, [id]); // Removed logProfileView from dependency array to prevent infinite loop
 
     const formatMajors = (majors) => {
         if (!majors || !Array.isArray(majors)) return 'Not specified';
