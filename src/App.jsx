@@ -7,7 +7,8 @@ import Footer from "./components/Footer.jsx"
 import Index from "./pages/index.jsx"
 import SignIn from "./pages/SignIn.jsx"
 import SignUp from "./pages/SignUp.jsx"
-import DashboardUser from "./pages/DashboardUser.jsx"
+import DashboardStudent from "./pages/DashboardStudent.jsx"
+import DashboardParent from "./pages/DashboardParent.jsx"
 import DashboardAdmin from "./pages/DashboardAdmin.jsx"
 import ExploreColleges from "./pages/ExploreColleges.jsx"
 import ExploreScholarships from "./pages/ExploreScholarships.jsx"
@@ -44,10 +45,19 @@ const App = () => {
                     <Route path="/signup" element={<SignUp />} />
 
                     <Route
-                        path="/dashboard-user"
+                        path="/dashboard-student"
                         element={
-                            <ProtectedRoute allowedRoles={['user', 'student', 'parent']}>
-                                <DashboardUser />
+                            <ProtectedRoute allowedRoles={['student']}>
+                                <DashboardStudent />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/dashboard-parent"
+                        element={
+                            <ProtectedRoute allowedRoles={['parent']}>
+                                <DashboardParent />
                             </ProtectedRoute>
                         }
                     />

@@ -67,9 +67,15 @@ const SignIn = () => {
             if (userRole === 'admin') {
                 console.log("Redirecting to admin dashboard");
                 navigate("/dashboard-admin");
+            } else if (userRole === 'student') {
+                console.log("Redirecting to student dashboard");
+                navigate("/dashboard-student");
+            } else if (userRole === 'parent') {
+                console.log("Redirecting to parent dashboard");
+                navigate("/dashboard-parent");
             } else {
-                console.log("Redirecting to user dashboard");
-                navigate("/dashboard-user");
+                console.log("Redirecting to student dashboard (default)");
+                navigate("/dashboard-student");
             }
         } catch (error) {
             console.error("Error handling auth success:", error);

@@ -34,8 +34,10 @@ const Header = () => {
             // Navigate based on user role
             if (userRole === 'admin') {
                 navigate("/dashboard-admin");
+            } else if (userRole === 'parent') {
+                navigate("/dashboard-parent");
             } else {
-                navigate("/dashboard-user");
+                navigate("/dashboard-student");
             }
         } else {
             navigate("/signin");

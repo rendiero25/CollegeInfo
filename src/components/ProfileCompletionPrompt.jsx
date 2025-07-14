@@ -5,7 +5,7 @@ import useProfileCompletion from '../hooks/useProfileCompletion';
 
 const ProfileCompletionPrompt = ({ onClose, showCloseButton = true }) => {
     const navigate = useNavigate();
-    const { loading, isProfileComplete, getMissingFields, getCompletionPercentage } = useProfileCompletion();
+    const { loading, isProfileComplete, getMissingFields, getCompletionPercentage, userData } = useProfileCompletion();
     
     // Don't render if loading or profile is complete
     if (loading || isProfileComplete) {
@@ -16,7 +16,15 @@ const ProfileCompletionPrompt = ({ onClose, showCloseButton = true }) => {
     const completionPercentage = getCompletionPercentage();
     
     const handleGoToProfile = () => {
-        navigate('/dashboard-user');
+        // Navigate based on user role
+        const userRole = userData?.role || 'student';
+        if (userRole === 'admin') {
+            navigate('/dashboard-admin');
+        } else if (userRole === 'parent') {
+            navigate('/dashboard-parent');
+        } else {
+            navigate('/dashboard-student');
+        }
         if (onClose) onClose();
     };
     

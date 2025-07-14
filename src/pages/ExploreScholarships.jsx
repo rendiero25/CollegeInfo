@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexplorescholarships.png";
 import Banner from "../components/Banner.jsx";
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { FaEye, FaEyeSlash, FaUser, FaUsers } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { useNavigate } from "react-router-dom";
 
@@ -11,6 +11,7 @@ import SignUpImg from "../assets/pear/have-an-account.png"
 const SignUp = () => {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [role, setRole] = useState("student"); // Default to student
     const [emailUpdates, setEmailUpdates] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -28,7 +29,7 @@ const SignUp = () => {
                 name: user.displayName || '',
                 phone: '',
                 dateOfBirth: '',
-                role: 'student',
+                role: role, // Use selected role from state
                 status: 'active',
                 address: {
                     country: '',
@@ -69,8 +70,14 @@ const SignUp = () => {
             const userId = await createUserDocument(userCredential.user);
             console.log(`User document ${userId} created`);
 
-            // Redirect to dashboard
-            navigate("/dashboard-user");
+            // Redirect based on role
+            if (role === 'student') {
+                navigate("/dashboard-student");
+            } else if (role === 'parent') {
+                navigate("/dashboard-parent");
+            } else {
+                navigate("/dashboard-student"); // fallback to student
+            }
 
         } catch (error) {
             setError(error.message);
@@ -94,8 +101,14 @@ const SignUp = () => {
             const userId = await createUserDocument(result.user);
             console.log(`User document ${userId} created`);
 
-            // Redirect to dashboard
-            navigate("/dashboard-user");
+            // Redirect based on role
+            if (role === 'student') {
+                navigate("/dashboard-student");
+            } else if (role === 'parent') {
+                navigate("/dashboard-parent");
+            } else {
+                navigate("/dashboard-student"); // fallback to student
+            }
         } catch (error) {
             console.error("Detailed error:", error.code, error.message);
             // Don't show error if user intentionally closed popup
@@ -129,6 +142,44 @@ const SignUp = () => {
 
                     <form onSubmit={handleEmailSignUp} className="w-full flex flex-col gap-8">
                         <div className="flex flex-col justify-between items-center gap-2">
+                            {/* Role Selection */}
+                            <div className="flex flex-col gap-2 w-full">
+                                <label className="text-sm font-medium text-gray-700 mb-2">Select your role:</label>
+                                <div className="flex gap-4 w-full">
+                                    <label className={`flex-1 flex items-center justify-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition-all ${
+                                        role === 'student' 
+                                            ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                                            : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+                                    }`}>
+                                        <input
+                                            type="radio"
+                                            value="student"
+                                            checked={role === 'student'}
+                                            onChange={(e) => setRole(e.target.value)}
+                                            className="sr-only"
+                                        />
+                                        <FaUser className="w-5 h-5" />
+                                        <span className="font-medium">Student</span>
+                                    </label>
+                                    
+                                    <label className={`flex-1 flex items-center justify-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition-all ${
+                                        role === 'parent' 
+                                            ? 'border-purple-500 bg-purple-50 text-purple-700' 
+                                            : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+                                    }`}>
+                                        <input
+                                            type="radio"
+                                            value="parent"
+                                            checked={role === 'parent'}
+                                            onChange={(e) => setRole(e.target.value)}
+                                            className="sr-only"
+                                        />
+                                        <FaUsers className="w-5 h-5" />
+                                        <span className="font-medium">Parent</span>
+                                    </label>
+                                </div>
+                            </div>
+
                             {/* Email Input */}
                             <div className="flex flex-col gap-2 w-full">
                                 <input

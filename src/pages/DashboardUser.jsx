@@ -33,7 +33,7 @@ import {
 import { FiStar, FiMapPin, FiDollarSign } from 'react-icons/fi';
 import Banner from '../components/Banner';
 
-const DashboardUser = () => {
+const DashboardStudent = () => {
     const { currentUser, loading: authLoading } = useAuth();
     const navigate = useNavigate();
     const [userData, setUserData] = useState(null);
@@ -1721,4 +1721,4 @@ const DashboardUser = () => {
     );
 };
 
-export default DashboardUser;
+export default DashboardStudent;

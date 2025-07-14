@@ -4,7 +4,7 @@ import { collection, getDocs, query, orderBy, limit, where, doc, getDoc } from '
 import { db } from '../firebase/config'; // Sesuaikan dengan path firebase config Anda
 import { FiSearch, FiChevronDown, FiStar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 // eslint-disable-next-line no-unused-vars
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexplorecolleges.png";
 import Banner from "../components/Banner.jsx";
 
