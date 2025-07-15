@@ -20,6 +20,12 @@ export const useActivityLogger = () => {
         }
 
         await logActivity(currentUser.uid, activity);
+        
+        // Trigger custom event to notify recommendation system
+        const customEvent = new CustomEvent('userActivityLogged', {
+            detail: { type: activity.type, targetType: activity.targetType }
+        });
+        window.dispatchEvent(customEvent);
     }, [currentUser]);
 
     /**

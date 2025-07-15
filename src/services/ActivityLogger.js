@@ -106,34 +106,56 @@ export const getUserActivityLogs = async (userId, limitCount = 100, activityType
  */
 export const getBehaviorBasedRecommendations = async (userId, type) => {
     try {
-        console.log(`🔍 Getting behavior recommendations for user ${userId}, type: ${type}`);
+        console.log(`🔍 [DEBUG] Getting behavior recommendations for user ${userId}, type: ${type}`);
+        console.log(`🔍 [DEBUG] Current timestamp: ${new Date().toISOString()}`);
         
         if (!userId) {
-            console.warn('Cannot get recommendations: userId is required');
+            console.warn('❌ [DEBUG] Cannot get recommendations: userId is required');
             return { university: null, scholarship: null };
         }
 
         if (!['university', 'scholarship'].includes(type)) {
-            console.warn('Invalid type. Must be "university" or "scholarship"');
+            console.warn('❌ [DEBUG] Invalid type. Must be "university" or "scholarship"');
             return { university: null, scholarship: null };
         }
 
+        console.log(`📋 [DEBUG] Calling getUserActivityLogs with userId: ${userId}, limit: 50`);
         // Get recent activity logs (last 50 activities)
         const activityLogs = await getUserActivityLogs(userId, 50);
-        console.log(`📊 Found ${activityLogs.length} activity logs`);
+        console.log(`📊 [DEBUG] Found ${activityLogs.length} activity logs`);
+        console.log(`📋 [DEBUG] Sample activity logs:`, activityLogs.slice(0, 3));
 
         if (activityLogs.length === 0) {
-            console.log('No activity logs found for user');
-            return { university: null, scholarship: null };
+            console.log('🔮 [DEBUG] No activity logs found for user, providing default recommendations...');
+            
+            // Still try to provide recommendations even without activity logs
+            const defaultBehavior = {
+                keywords: {},
+                countries: {},
+                majors: {},
+                viewedUniversities: {},
+                viewedScholarships: {},
+                searchFrequency: 0,
+                filterFrequency: 0,
+                viewProfileFrequency: 0
+            };
+
+            console.log(`🎯 [DEBUG] Calling generateRecommendations with default behavior for type: ${type}`);
+            // Get recommendations with empty behavior analysis (will trigger fallback logic)
+            const recommendations = await generateRecommendations(defaultBehavior, type);
+            console.log('🎯 [DEBUG] Default recommendations result:', recommendations);
+            return recommendations;
         }
 
+        console.log(`📈 [DEBUG] Calling analyzeBehaviorPatterns with ${activityLogs.length} logs`);
         // Analyze user behavior patterns
         const behaviorAnalysis = analyzeBehaviorPatterns(activityLogs);
-        console.log('📈 Behavior analysis:', behaviorAnalysis);
+        console.log('📈 [DEBUG] Behavior analysis result:', behaviorAnalysis);
 
+        console.log(`🔮 [DEBUG] Calling generateRecommendations with behavior analysis for type: ${type}`);
         // Get recommendations based on behavior
         const recommendations = await generateRecommendations(behaviorAnalysis, type);
-        console.log('🎯 Generated recommendations:', recommendations);
+        console.log('🎯 [DEBUG] Generated recommendations:', recommendations);
 
         return recommendations;
     } catch (error) {
@@ -230,35 +252,50 @@ const isMajorKeyword = (keyword) => {
  */
 const generateRecommendations = async (behaviorAnalysis, type) => {
     try {
-        console.log('🎯 Starting generateRecommendations with type:', type);
+        console.log('🎯 [DEBUG] Starting generateRecommendations with type:', type);
+        console.log('🎯 [DEBUG] Behavior analysis received:', behaviorAnalysis);
+        
         const recommendations = { university: null, scholarship: null };
 
+        console.log('🎯 [DEBUG] Calling getUniversitiesData() and getScholarshipsData()...');
         // Get universities and scholarships data
         const [universities, scholarships] = await Promise.all([
             getUniversitiesData(),
             getScholarshipsData()
         ]);
 
-        console.log(`📚 Fetched ${universities.length} universities and ${scholarships.length} scholarships`);
+        console.log(`📚 [DEBUG] Fetched ${universities.length} universities and ${scholarships.length} scholarships`);
+        if (universities.length > 0) {
+            console.log(`📚 [DEBUG] Sample university:`, universities[0]);
+        }
+        if (scholarships.length > 0) {
+            console.log(`💰 [DEBUG] Sample scholarship:`, scholarships[0]);
+        }
 
         // Generate university recommendation
         if (type === 'university' || type === 'both') {
+            console.log('🎓 [DEBUG] Generating university recommendation...');
+            console.log('🎓 [DEBUG] Calling calculateUniversityRecommendation with', universities.length, 'universities');
+            
             const universityRecommendation = calculateUniversityRecommendation(
                 universities,
                 behaviorAnalysis
             );
             recommendations.university = universityRecommendation;
-            console.log('🎓 University recommendation:', universityRecommendation);
+            console.log('🎓 [DEBUG] University recommendation result:', universityRecommendation);
         }
 
         // Generate scholarship recommendation
         if (type === 'scholarship' || type === 'both') {
+            console.log('💰 [DEBUG] Generating scholarship recommendation...');
+            console.log('💰 [DEBUG] Calling calculateScholarshipRecommendation with', scholarships.length, 'scholarships');
+            
             const scholarshipRecommendation = calculateScholarshipRecommendation(
                 scholarships,
                 behaviorAnalysis
             );
             recommendations.scholarship = scholarshipRecommendation;
-            console.log('💰 Scholarship recommendation:', scholarshipRecommendation);
+            console.log('💰 [DEBUG] Scholarship recommendation result:', scholarshipRecommendation);
         }
 
         console.log('✅ Final recommendations:', recommendations);
@@ -275,21 +312,28 @@ const generateRecommendations = async (behaviorAnalysis, type) => {
  */
 const getUniversitiesData = async () => {
     try {
+        console.log('📚 Starting to fetch universities from Firestore...');
         const universitiesRef = collection(db, 'universities');
         const q = query(universitiesRef, orderBy('name'));
         const querySnapshot = await getDocs(q);
         
+        console.log('📊 Firestore query completed. Documents found:', querySnapshot.size);
+        
         const universities = [];
         querySnapshot.forEach((doc) => {
-            universities.push({
+            const universityData = {
                 id: doc.id,
                 ...doc.data()
-            });
+            };
+            universities.push(universityData);
+            console.log('🏫 Added university:', universityData.name);
         });
 
+        console.log('✅ Universities fetch completed. Total:', universities.length);
+        console.log('📋 Universities list:', universities.map(u => u.name));
         return universities;
     } catch (error) {
-        console.error('Error fetching universities:', error);
+        console.error('❌ Error fetching universities:', error);
         return [];
     }
 };
@@ -326,14 +370,26 @@ const getScholarshipsData = async () => {
  * @returns {Object|null} Top university recommendation
  */
 const calculateUniversityRecommendation = (universities, behaviorAnalysis) => {
-    if (universities.length === 0) return null;
+    console.log('🏫 [DEBUG] Calculating university recommendations...');
+    console.log('📊 [DEBUG] Universities available:', universities.length);
+    console.log('📈 [DEBUG] Behavior analysis received:', behaviorAnalysis);
+    console.log('🔍 [DEBUG] University sample:', universities.slice(0, 3));
 
-    const scoredUniversities = universities.map(university => {
+    if (universities.length === 0) {
+        console.log('❌ [DEBUG] No universities available for recommendation');
+        return null;
+    }
+
+    console.log('🏫 [DEBUG] Starting to score universities...');
+    const scoredUniversities = universities.map((university, index) => {
         let score = 0;
+        console.log(`🔍 [DEBUG] Scoring university ${index + 1}/${universities.length}: ${university.name}`);
 
         // Score based on viewed universities (highest weight)
-        if (behaviorAnalysis.viewedUniversities[university.id]) {
-            score += behaviorAnalysis.viewedUniversities[university.id] * 10;
+        if (behaviorAnalysis.viewedUniversities && behaviorAnalysis.viewedUniversities[university.id]) {
+            const viewCount = behaviorAnalysis.viewedUniversities[university.id];
+            score += viewCount * 10;
+            console.log(`   📈 [DEBUG] Viewed universities score: +${viewCount * 10} (viewed ${viewCount} times)`);
         }
 
         // Score based on country matches
@@ -342,6 +398,7 @@ const calculateUniversityRecommendation = (universities, behaviorAnalysis) => {
             Object.entries(behaviorAnalysis.countries).forEach(([country, count]) => {
                 if (countryLower.includes(country) || country.includes(countryLower)) {
                     score += count * 5;
+                    console.log(`   🌍 [DEBUG] Country match score: +${count * 5} (matched country: ${country})`);
                 }
             });
         }
@@ -353,6 +410,7 @@ const calculateUniversityRecommendation = (universities, behaviorAnalysis) => {
                 Object.entries(behaviorAnalysis.majors).forEach(([searchedMajor, count]) => {
                     if (majorLower.includes(searchedMajor) || searchedMajor.includes(majorLower)) {
                         score += count * 3;
+                        console.log(`   🎓 [DEBUG] Major match score: +${count * 3} (matched major: ${searchedMajor})`);
                     }
                 });
             });
@@ -369,21 +427,64 @@ const calculateUniversityRecommendation = (universities, behaviorAnalysis) => {
 
             if (universityText.includes(keyword)) {
                 score += count * 2;
+                console.log(`   🔑 [DEBUG] Keyword match score: +${count * 2} (matched keyword: ${keyword})`);
             }
         });
 
+        console.log(`   ✅ [DEBUG] Total score for ${university.name}: ${score}`);
         return {
             ...university,
             recommendationScore: score
         };
     });
 
-    // Sort by score and return top recommendation
+    // Sort by score
     scoredUniversities.sort((a, b) => b.recommendationScore - a.recommendationScore);
     
-    // Return top university with score > 0
-    const topUniversity = scoredUniversities.find(uni => uni.recommendationScore > 0);
-    return topUniversity || null;
+    console.log('📊 Top 5 universities by score:', scoredUniversities.slice(0, 5).map(u => ({
+        name: u.name,
+        score: u.recommendationScore
+    })));
+
+    // Return top university with score > 0, or fallback to random popular university
+    let topUniversity = scoredUniversities.find(uni => uni.recommendationScore > 0);
+    
+    console.log('🔍 [DEBUG] Looking for university with score > 0...');
+    console.log('🔍 [DEBUG] Found university with score > 0?', !!topUniversity);
+    if (topUniversity) {
+        console.log('🔍 [DEBUG] Top university found:', topUniversity.name, 'Score:', topUniversity.recommendationScore);
+    }
+    
+    if (!topUniversity) {
+        console.log('🎲 [DEBUG] No behavioral matches found, providing guaranteed fallback...');
+        
+        // Enhanced fallback: Try to get a university with good ranking first
+        let fallbackUniversity = universities.find(uni => uni.ranking && uni.ranking <= 50);
+        
+        if (!fallbackUniversity) {
+            // If no top-ranked universities, get any university
+            fallbackUniversity = universities[0];
+        }
+        
+        if (fallbackUniversity) {
+            console.log('🎲 [DEBUG] Fallback university selected:', fallbackUniversity.name);
+            topUniversity = {
+                ...fallbackUniversity,
+                recommendationScore: 1 // Minimal score to indicate it's a fallback
+            };
+            console.log('🎲 [DEBUG] Final fallback university object:', topUniversity);
+        } else {
+            console.log('❌ [DEBUG] No universities available for fallback');
+        }
+    }
+
+    console.log('🎯 [DEBUG] Selected university recommendation:', topUniversity?.name);
+    console.log('🔍 [DEBUG] Full university recommendation object:', topUniversity);
+    console.log('📈 [DEBUG] Final recommendation score:', topUniversity?.recommendationScore);
+    
+    const result = topUniversity || null;
+    console.log('🎯 [DEBUG] Returning from calculateUniversityRecommendation:', result);
+    return result;
 };
 
 /**
@@ -393,7 +494,13 @@ const calculateUniversityRecommendation = (universities, behaviorAnalysis) => {
  * @returns {Object|null} Top scholarship recommendation
  */
 const calculateScholarshipRecommendation = (scholarships, behaviorAnalysis) => {
-    if (scholarships.length === 0) return null;
+    console.log('🎓 Calculating scholarship recommendations...');
+    console.log('Scholarships available:', scholarships.length);
+
+    if (scholarships.length === 0) {
+        console.log('❌ No scholarships available');
+        return null;
+    }
 
     const scoredScholarships = scholarships.map(scholarship => {
         let score = 0;
@@ -445,10 +552,39 @@ const calculateScholarshipRecommendation = (scholarships, behaviorAnalysis) => {
         };
     });
 
-    // Sort by score and return top recommendation
+    // Sort by score
     scoredScholarships.sort((a, b) => b.recommendationScore - a.recommendationScore);
     
-    // Return top scholarship with score > 0
-    const topScholarship = scoredScholarships.find(scholarship => scholarship.recommendationScore > 0);
-    return topScholarship || null;
+    console.log('📊 Top 5 scholarships by score:', scoredScholarships.slice(0, 5).map(s => ({
+        name: s.name,
+        score: s.recommendationScore
+    })));
+
+    // Return top scholarship with score > 0, or fallback to random scholarship
+    let topScholarship = scoredScholarships.find(scholarship => scholarship.recommendationScore > 0);
+    
+    if (!topScholarship) {
+        console.log('🎲 [DEBUG] No behavioral matches found for scholarships, providing guaranteed fallback...');
+        
+        // Enhanced fallback: Try to get any available scholarship
+        let fallbackScholarship = scholarships[0];
+        
+        if (fallbackScholarship) {
+            console.log('🎲 [DEBUG] Fallback scholarship selected:', fallbackScholarship.name);
+            topScholarship = {
+                ...fallbackScholarship,
+                recommendationScore: 1 // Minimal score to indicate it's a fallback
+            };
+            console.log('🎲 [DEBUG] Final fallback scholarship object:', topScholarship);
+        } else {
+            console.log('❌ [DEBUG] No scholarships available for fallback');
+        }
+    }
+
+    console.log('🎯 [DEBUG] Selected scholarship recommendation:', topScholarship?.name);
+    console.log('🔍 [DEBUG] Full scholarship recommendation object:', topScholarship);
+    
+    const result = topScholarship || null;
+    console.log('🎯 [DEBUG] Returning from calculateScholarshipRecommendation:', result);
+    return result;
 };

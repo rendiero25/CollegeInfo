@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { FaTimes, FaImage, FaEdit, FaCheck } from 'react-icons/fa';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
@@ -14,7 +13,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         requirements: [], // Ubah dari string menjadi array
         tuitionFee: '',
         description: '',
-        image: ''
+        image: '',
+        webAddress: ''
     });
 
     const [errors, setErrors] = useState({});
@@ -146,7 +146,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                     (university.requirements ? [university.requirements] : []), // Handle backward compatibility
                 tuitionFee: university.tuitionFee || '',
                 description: university.description || '',
-                image: typeof university.image === 'string' ? university.image : (university.image?.url || '')
+                image: typeof university.image === 'string' ? university.image : (university.image?.url || ''),
+                webAddress: university.webAddress || ''
             });
 
             setCurrentRequirement('');
@@ -165,7 +166,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 requirements: [],
                 tuitionFee: '',
                 description: '',
-                image: ''
+                image: '',
+                webAddress: ''
             });
             setCurrentRequirement('');
             setRequirementValue('');
@@ -895,6 +897,23 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         />
                         {errors.description && (
                             <p className="text-sm text-red-600 mt-1">{errors.description}</p>
+                        )}
+                    </div>
+
+                    {/* Web Address */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            University Web Address
+                        </label>
+                        <input
+                            type="url"
+                            value={formData.webAddress}
+                            onChange={(e) => handleInputChange('webAddress', e.target.value)}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="https://www.university.edu"
+                        />
+                        {errors.webAddress && (
+                            <p className="text-sm text-red-600 mt-1">{errors.webAddress}</p>
                         )}
                     </div>
 

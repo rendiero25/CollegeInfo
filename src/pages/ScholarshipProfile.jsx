@@ -27,6 +27,7 @@ import {
 } from 'react-icons/fa';
 import { BiCrown, BiCertification } from 'react-icons/bi';
 import { useActivityLogger } from '../hooks/useActivityLogger';
+import { useBookmark } from '../hooks/useBookmark';
 
 // Default scholarship image
 import IfErrorImg from '../assets/images/universities/iferror.png';
@@ -35,11 +36,13 @@ const ScholarshipProfile = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { logProfileView } = useActivityLogger();
+    const { toggleScholarshipBookmark, checkScholarshipBookmark, loading: bookmarkLoading } = useBookmark();
     const [scholarship, setScholarship] = useState(null);
     const [relatedUniversities, setRelatedUniversities] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [imageError, setImageError] = useState(false);
+    const [isBookmarked, setIsBookmarked] = useState(false);
 
     useEffect(() => {
         const fetchScholarship = async () => {
@@ -53,6 +56,10 @@ const ScholarshipProfile = () => {
                     
                     // Log profile view activity
                     logProfileView(id, 'scholarship');
+                    
+                    // Check bookmark status
+                    const bookmarkStatus = await checkScholarshipBookmark(id);
+                    setIsBookmarked(bookmarkStatus);
                     
                     // Fetch related universities data
                     if (scholarshipData.universities && Array.isArray(scholarshipData.universities)) {
@@ -87,7 +94,26 @@ const ScholarshipProfile = () => {
         if (id) {
             fetchScholarship();
         }
-    }, [id, logProfileView]);
+    }, [id, logProfileView, checkScholarshipBookmark]);
+
+    // Handle bookmark toggle
+    const handleBookmarkToggle = async () => {
+        if (!scholarship) return;
+        
+        try {
+            const newBookmarkStatus = await toggleScholarshipBookmark(scholarship);
+            setIsBookmarked(newBookmarkStatus);
+            
+            // Show feedback to user
+            if (newBookmarkStatus) {
+                console.log('Scholarship bookmarked successfully');
+            } else {
+                console.log('Scholarship bookmark removed');
+            }
+        } catch (error) {
+            console.error('Error toggling bookmark:', error);
+        }
+    };
 
     const formatEligibility = (eligibility) => {
         if (!eligibility) return [];
@@ -251,9 +277,24 @@ const ScholarshipProfile = () => {
                                             Apply Now
                                         </a>
                                     )}
-                                    <button className="border-2 border-secondary text-secondary px-8 py-3 rounded-lg font-bold cursor-pointer text-lg hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500 flex items-center gap-2">
-                                        <FaBookmark className="w-5 h-5" />
-                                        Bookmark
+                                    <button 
+                                        onClick={handleBookmarkToggle}
+                                        disabled={bookmarkLoading}
+                                        className={`border-2 px-8 py-3 rounded-lg font-bold cursor-pointer text-lg transition-colors ease duration-500 flex items-center gap-2 ${
+                                            bookmarkLoading
+                                                ? 'border-gray-400 text-gray-400 cursor-not-allowed'
+                                                : isBookmarked
+                                                    ? 'border-red-600 text-red-600 hover:bg-red-600 hover:text-white'
+                                                    : 'border-secondary text-secondary hover:bg-primary hover:text-secondary hover:border-primary'
+                                        }`}
+                                    >
+                                        <FaBookmark className={`w-5 h-5 ${bookmarkLoading ? 'animate-pulse' : ''}`} />
+                                        {bookmarkLoading 
+                                            ? 'Processing...' 
+                                            : isBookmarked 
+                                                ? 'Bookmarked' 
+                                                : 'Bookmark'
+                                        }
                                     </button>
                                     <button className="border-2 border-secondary text-secondary px-6 py-3 cursor-pointer rounded-lg font-bold hover:bg-primary hover:border-primary transition-colors ease duration-500">
                                         <FaShare className="w-5 h-5" />

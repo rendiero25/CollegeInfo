@@ -43,9 +43,11 @@ import {
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'motion/react';
 import BehaviorBasedRecommendations from '../components/BehaviorBasedRecommendations';
+import { useBookmark } from '../hooks/useBookmark';
 
 const DashboardStudent = () => {
     const { currentUser, loading: authLoading } = useAuth();
+    const { getAllBookmarks } = useBookmark();
     const navigate = useNavigate();
     const [userData, setUserData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -81,6 +83,8 @@ const DashboardStudent = () => {
     const [recommendedScholarships, setRecommendedScholarships] = useState([]);
     const [loadingRecommendations, setLoadingRecommendations] = useState(false);
     const [recentActivities, setRecentActivities] = useState([]);
+    const [bookmarkedUniversities, setBookmarkedUniversities] = useState([]);
+    const [bookmarkedScholarships, setBookmarkedScholarships] = useState([]);
 
     // Tabs configuration
     const tabs = [
@@ -103,10 +107,7 @@ const DashboardStudent = () => {
                 if (userDoc.exists()) {
                     const userData = userDoc.data();
                     
-                    console.log('=== BASIC USER DATA DEBUG ===');
-                    console.log('Full userData from Firestore:', userData);
-                    console.log('Address object:', userData.address);
-                    console.log('Address.country:', userData.address?.country);
+
                     
                     // Extract basic user data from main document (users > userid)
                     basicUserData = {
@@ -130,8 +131,7 @@ const DashboardStudent = () => {
                         photoURL: userData.photoURL || '',
                         emailVerified: userData.emailVerified || false
                     };
-                    
-                    console.log('Extracted basicUserData:', basicUserData);
+
                 }
                 
                 // 2. Fetch collegeGoals from users > userid document (not subcollection)
@@ -142,17 +142,14 @@ const DashboardStudent = () => {
                 if (userDoc.exists()) {
                     const userData = userDoc.data();
                     if (userData.collegeGoals) {
-                        console.log('=== COLLEGE GOALS FROM MAIN DOCUMENT ===');
-                        console.log('collegeGoals from main document:', userData.collegeGoals);
+
                         
                         if (Array.isArray(userData.collegeGoals) && userData.collegeGoals.length > 0) {
                             // If stored as array, take the first element
                             collegeGoalsData = userData.collegeGoals[0];
-                            console.log('Using first element from array:', collegeGoalsData);
                         } else if (typeof userData.collegeGoals === 'object' && !Array.isArray(userData.collegeGoals)) {
                             // If stored as object, use directly
                             collegeGoalsData = userData.collegeGoals;
-                            console.log('Using object directly:', collegeGoalsData);
                         }
                     }
                 }
@@ -163,15 +160,8 @@ const DashboardStudent = () => {
                     const collegeGoalsSnapshot = await getDocs(collegeGoalsRef);
                     
                     if (!collegeGoalsSnapshot.empty) {
-                        // Get the first document or merge all documents from collegeGoals subcollection
-                        console.log('=== COLLEGE GOALS SUBCOLLECTION DEBUG ===');
-                        console.log('Number of documents found:', collegeGoalsSnapshot.docs.length);
-                        
-                        collegeGoalsSnapshot.docs.forEach((doc, index) => {
+                        collegeGoalsSnapshot.docs.forEach((doc) => {
                             const docData = doc.data();
-                            console.log(`Document ${index + 1} ID:`, doc.id);
-                            console.log(`Document ${index + 1} data:`, docData);
-                            console.log(`Document ${index + 1} keys:`, Object.keys(docData));
                             
                             collegeGoalsData = { 
                                 ...collegeGoalsData, 
@@ -182,7 +172,6 @@ const DashboardStudent = () => {
                                 targetCountry: docData.targetCountry || ''
                             };
                         });
-                        console.log('Final merged collegeGoalsData from subcollection:', collegeGoalsData);
                     }
                 }
                 
@@ -194,7 +183,6 @@ const DashboardStudent = () => {
                         desiredDegree: '',
                         budgetRange: ''
                     };
-                    console.log('Using default collegeGoalsData:', collegeGoalsData);
                 }
                 
                 // 3. Fetch scholarshipGoals from users > userid document (not subcollection)
@@ -205,17 +193,14 @@ const DashboardStudent = () => {
                 if (userDoc.exists()) {
                     const userData = userDoc.data();
                     if (userData.scholarshipGoals) {
-                        console.log('=== SCHOLARSHIP GOALS FROM MAIN DOCUMENT ===');
-                        console.log('scholarshipGoals from main document:', userData.scholarshipGoals);
+
                         
                         if (Array.isArray(userData.scholarshipGoals) && userData.scholarshipGoals.length > 0) {
                             // If stored as array, take the first element
                             scholarshipGoalsData = userData.scholarshipGoals[0];
-                            console.log('Using first element from array:', scholarshipGoalsData);
                         } else if (typeof userData.scholarshipGoals === 'object' && !Array.isArray(userData.scholarshipGoals)) {
                             // If stored as object, use directly
                             scholarshipGoalsData = userData.scholarshipGoals;
-                            console.log('Using object directly:', scholarshipGoalsData);
                         }
                     }
                 }
@@ -746,6 +731,53 @@ const DashboardStudent = () => {
         }
     }, [userData]);
 
+    // Fetch bookmark data
+    useEffect(() => {
+        const fetchBookmarkData = async () => {
+            if (!currentUser) return;
+            
+            try {
+                console.log('🔖 Fetching bookmark data for user:', currentUser.uid);
+                
+                const bookmarks = await getAllBookmarks();
+                console.log('🔖 Retrieved bookmarks:', bookmarks);
+                
+                setBookmarkedUniversities(bookmarks.universities || []);
+                setBookmarkedScholarships(bookmarks.scholarships || []);
+                
+                console.log('� Universities bookmarks:', bookmarks.universities || []);
+                console.log('🎓 Scholarships bookmarks:', bookmarks.scholarships || []);
+                
+            } catch (error) {
+                console.error('❌ Error fetching bookmark data:', error);
+                setBookmarkedUniversities([]);
+                setBookmarkedScholarships([]);
+            }
+        };
+
+        if (currentUser && !authLoading) {
+            fetchBookmarkData();
+        }
+    }, [currentUser, authLoading, getAllBookmarks]);
+
+    // Refresh bookmarks when tab becomes active
+    useEffect(() => {
+        if (activeTab === 'bookmarks' && currentUser) {
+            const refreshBookmarks = async () => {
+                try {
+                    console.log('🔄 Refreshing bookmarks for active tab');
+                    const bookmarks = await getAllBookmarks();
+                    setBookmarkedUniversities(bookmarks.universities || []);
+                    setBookmarkedScholarships(bookmarks.scholarships || []);
+                } catch (error) {
+                    console.error('❌ Error refreshing bookmarks:', error);
+                }
+            };
+            
+            refreshBookmarks();
+        }
+    }, [activeTab, currentUser, getAllBookmarks]);
+
     // Helper function to check budget compatibility
     const checkBudgetCompatibility = (tuitionFee, budgetRange) => {
         if (!tuitionFee || !budgetRange) return false;
@@ -940,13 +972,6 @@ const DashboardStudent = () => {
             status,
             ...status
         }));
-    };
-
-    const getPreferences = () => {
-        if (!userData?.preferences || !Array.isArray(userData.preferences)) {
-            return [];
-        }
-        return userData.preferences;
     };
 
     const formatActivityType = (type) => {
@@ -1567,29 +1592,31 @@ const DashboardStudent = () => {
     };
 
     const renderBookmarksTab = () => {
-        const bookmarks = getPreferences();
-        
         return (
             <div className="space-y-6">
+                {/* Bookmarked Universities */}
                 <div className="bg-white rounded-xl shadow-lg border border-gray-200">
                     <div className="p-6 border-b border-gray-200">
-                        <h3 className="text-xl font-bold text-gray-800">Bookmarked Universities ({bookmarks.length})</h3>
+                        <div className="flex items-center gap-3">
+                            <FaUniversity className="text-blue-500 w-6 h-6" />
+                            <h3 className="text-xl font-bold text-gray-800">Bookmarked Universities ({bookmarkedUniversities.length})</h3>
+                        </div>
                     </div>
                     <div className="p-6">
-                        {bookmarks.length > 0 ? (
+                        {bookmarkedUniversities.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {bookmarks.map((bookmark, index) => (
+                                {bookmarkedUniversities.map((university, index) => (
                                     <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-3 mb-3">
                                             <FaUniversity className="text-blue-500 w-5 h-5" />
-                                            <div>
-                                                <h4 className="font-semibold text-gray-800">{bookmark.name || `University ${bookmark.id}`}</h4>
-                                                <p className="text-sm text-gray-600">ID: {bookmark.id || bookmark}</p>
+                                            <div className="flex-1">
+                                                <h4 className="font-semibold text-gray-800">{university.name}</h4>
+                                                <p className="text-sm text-gray-600">{university.country}</p>
                                             </div>
                                         </div>
                                         <button
-                                            onClick={() => navigate(`/university/${bookmark.id || bookmark}`)}
-                                            className="mt-3 w-full px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors text-sm"
+                                            onClick={() => navigate(`/university/${university.id}`)}
+                                            className="w-full px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium"
                                         >
                                             View Details
                                         </button>
@@ -1598,13 +1625,62 @@ const DashboardStudent = () => {
                             </div>
                         ) : (
                             <div className="text-center py-8">
-                                <FaBookmark className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                                <p className="text-gray-500">No bookmarks found</p>
+                                <FaUniversity className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                                <p className="text-gray-500 mb-2">No universities bookmarked yet</p>
+                                <p className="text-gray-400 text-sm mb-4">Bookmark universities you're interested in to save them here</p>
                                 <button 
                                     onClick={() => navigate('/explore-colleges')}
-                                    className="mt-4 px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                                    className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                                 >
                                     Explore Universities
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Bookmarked Scholarships */}
+                <div className="bg-white rounded-xl shadow-lg border border-gray-200">
+                    <div className="p-6 border-b border-gray-200">
+                        <div className="flex items-center gap-3">
+                            <FaScholarship className="text-purple-500 w-6 h-6" />
+                            <h3 className="text-xl font-bold text-gray-800">Bookmarked Scholarships ({bookmarkedScholarships.length})</h3>
+                        </div>
+                    </div>
+                    <div className="p-6">
+                        {bookmarkedScholarships.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {bookmarkedScholarships.map((scholarship, index) => (
+                                    <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <FaScholarship className="text-purple-500 w-5 h-5" />
+                                            <div className="flex-1">
+                                                <h4 className="font-semibold text-gray-800">{scholarship.name}</h4>
+                                                <p className="text-sm text-gray-600">{scholarship.country}</p>
+                                                <span className="inline-block mt-1 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
+                                                    {scholarship.type}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={() => navigate(`/scholarship/${scholarship.id}`)}
+                                            className="w-full px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors text-sm font-medium"
+                                        >
+                                            View Details
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8">
+                                <FaScholarship className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                                <p className="text-gray-500 mb-2">No scholarships bookmarked yet</p>
+                                <p className="text-gray-400 text-sm mb-4">Bookmark scholarships you're interested in to save them here</p>
+                                <button 
+                                    onClick={() => navigate('/explore-scholarships')}
+                                    className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                                >
+                                    Explore Scholarships
                                 </button>
                             </div>
                         )}

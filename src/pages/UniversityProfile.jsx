@@ -7,15 +7,18 @@ import { BiCrown, BiBook, BiAbacus, BiCertification } from 'react-icons/bi';
 import { FaGraduationCap, FaUniversity, FaBullhorn, FaBookmark, FaShare } from 'react-icons/fa';
 import IfErrorImg from "../assets/images/universities/iferror.png";
 import { useActivityLogger } from '../hooks/useActivityLogger';
+import { useBookmark } from '../hooks/useBookmark';
 
 const UniversityProfile = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { logProfileView } = useActivityLogger();
+    const { toggleUniversityBookmark, checkUniversityBookmark, loading: bookmarkLoading } = useBookmark();
     const [university, setUniversity] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [imageError, setImageError] = useState(false);
+    const [isBookmarked, setIsBookmarked] = useState(false);
 
     useEffect(() => {
         const fetchUniversity = async () => {
@@ -32,6 +35,10 @@ const UniversityProfile = () => {
                     
                     // Log profile view activity
                     logProfileView(id, 'university');
+                    
+                    // Check bookmark status
+                    const bookmarkStatus = await checkUniversityBookmark(id);
+                    setIsBookmarked(bookmarkStatus);
                 } else {
                     setError('University not found');
                 }
@@ -46,7 +53,26 @@ const UniversityProfile = () => {
         if (id) {
             fetchUniversity();
         }
-    }, [id]); // Removed logProfileView from dependency array to prevent infinite loop
+    }, [id, logProfileView, checkUniversityBookmark]);
+
+    // Handle bookmark toggle
+    const handleBookmarkToggle = async () => {
+        if (!university) return;
+        
+        try {
+            const newBookmarkStatus = await toggleUniversityBookmark(university);
+            setIsBookmarked(newBookmarkStatus);
+            
+            // Show feedback to user
+            if (newBookmarkStatus) {
+                console.log('University bookmarked successfully');
+            } else {
+                console.log('University bookmark removed');
+            }
+        } catch (error) {
+            console.error('Error toggling bookmark:', error);
+        }
+    };
 
     const formatMajors = (majors) => {
         if (!majors || !Array.isArray(majors)) return 'Not specified';
@@ -185,11 +211,35 @@ const UniversityProfile = () => {
                                 </p>
 
                                 <div className="flex flex-wrap gap-4 pt-4">
-                                    <button className="bg-secondary text-white px-8 py-3 rounded-lg font-bold text-lg cursor-pointer hover:bg-primary hover:text-secondary transition-colors ease duration-500 flex items-center gap-2">
-                                        <FaBookmark className="w-5 h-5" />
-                                        Bookmark University
+                                    <button 
+                                        onClick={handleBookmarkToggle}
+                                        disabled={bookmarkLoading}
+                                        className={`flex items-center gap-2 px-8 py-3 rounded-lg font-bold text-lg cursor-pointer transition-colors ease duration-500 ${
+                                            bookmarkLoading 
+                                                ? 'bg-gray-400 text-white cursor-not-allowed' 
+                                                : isBookmarked 
+                                                    ? 'bg-red-600 text-white hover:bg-red-700' 
+                                                    : 'bg-secondary text-white hover:bg-primary hover:text-secondary'
+                                        }`}
+                                    >
+                                        <FaBookmark className={`w-5 h-5 ${bookmarkLoading ? 'animate-pulse' : ''}`} />
+                                        {bookmarkLoading 
+                                            ? 'Processing...' 
+                                            : isBookmarked 
+                                                ? 'Bookmarked' 
+                                                : 'Bookmark University'
+                                        }
                                     </button>
-                                    <button className="border-2 border-secondary text-secondary px-8 py-3 rounded-lg font-bold text-lg cursor-pointer hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500 flex items-center gap-2">
+                                    <button 
+                                        onClick={() => {
+                                            if (university.webAddress) {
+                                                window.open(university.webAddress, '_blank');
+                                            } else {
+                                                alert('Web address not available for this university');
+                                            }
+                                        }}
+                                        className="border-2 border-secondary text-secondary px-8 py-3 rounded-lg font-bold text-lg cursor-pointer hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500 flex items-center gap-2"
+                                    >
                                         <FaBullhorn className="w-5 h-5" />
                                         Apply Now
                                     </button>
@@ -410,7 +460,16 @@ const UniversityProfile = () => {
                         Take the first step towards your future. Join thousands of students who have chosen excellence in education.
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                        <button className="bg-secondary text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white hover:text-secondary cursor-pointer transition-colors ease duration-500">
+                        <button 
+                            onClick={() => {
+                                if (university.webAddress) {
+                                    window.open(university.webAddress, '_blank');
+                                } else {
+                                    alert('Web address not available for this university');
+                                }
+                            }}
+                            className="bg-secondary text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white hover:text-secondary cursor-pointer transition-colors ease duration-500"
+                        >
                             Apply Now
                         </button>
                         <button className="border-2 border-white text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white cursor-pointer hover:text-secondary transition-colors ease duration-500">
