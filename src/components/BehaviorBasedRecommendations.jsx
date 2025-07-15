@@ -30,6 +30,8 @@ const BehaviorBasedRecommendations = () => {
             setError(null);
             
             console.log('🔍 BehaviorBasedRecommendations: Starting to fetch recommendations...');
+            console.log('🔍 Current timestamp:', new Date().toISOString());
+            console.log('🔍 Component mounted and about to call getBehaviorRecommendations...');
 
             // Get user activity logs first
             const userActivityLogs = await getActivityLogs(50);
@@ -60,8 +62,8 @@ const BehaviorBasedRecommendations = () => {
 
             // Log the exact structure we're setting
             const newRecommendations = {
-                university: universityRec.university,
-                scholarship: scholarshipRec.scholarship
+                university: universityRec?.university || null,
+                scholarship: scholarshipRec?.scholarship || null
             };
             
             console.log('🔍 Setting recommendations to:', newRecommendations);
@@ -293,18 +295,33 @@ const BehaviorBasedRecommendations = () => {
                 ) : (
                     <div className="text-center py-8">
                         <FaLightbulb className="mx-auto text-gray-400 text-4xl mb-4" />
-                        <p className="text-gray-600 mb-2">Sedang menganalisis aktivitas Anda...</p>
+                        <p className="text-gray-600 mb-2">Tidak ada rekomendasi universitas yang tersedia</p>
                         <p className="text-gray-500 text-sm mb-3">
-                            Jelajahi lebih banyak universitas untuk mendapatkan rekomendasi personal!
+                            Kemungkinan penyebab:
                         </p>
+                        <ul className="text-left text-gray-500 text-sm mb-4 max-w-md mx-auto">
+                            <li>• Database universitas kosong</li>
+                            <li>• Belum ada aktivitas pencarian/filter</li>
+                            <li>• Belum login atau tidak terautentikasi</li>
+                        </ul>
+                        <p className="text-gray-500 text-sm mb-3">
+                            Silakan coba:
+                        </p>
+                        <ul className="text-left text-gray-500 text-sm mb-4 max-w-md mx-auto">
+                            <li>• Jelajahi universitas dan lakukan pencarian</li>
+                            <li>• Gunakan filter berdasarkan negara/jurusan</li>
+                            <li>• Lihat profil universitas yang menarik</li>
+                        </ul>
                         
-                        {/* Debug info - temporary for testing */}
+                        {/* Debug info - enhanced for better diagnosis */}
                         <div className="text-left bg-gray-50 p-3 rounded text-xs text-gray-600 mt-4">
                             <p><strong>Debug Info:</strong></p>
                             <p>Loading: {loading ? 'Yes' : 'No'}</p>
+                            <p>Error: {_error || 'None'}</p>
                             <p>University data: {recommendations.university ? 'Found' : 'Not found'}</p>
                             <p>University type: {typeof recommendations.university}</p>
                             <p>University value: {JSON.stringify(recommendations.university)}</p>
+                            <p>Recommendations object: {JSON.stringify(recommendations)}</p>
                         </div>
                         
                         <div className="mt-4">
@@ -313,9 +330,29 @@ const BehaviorBasedRecommendations = () => {
                                     console.log('🔄 Manual refresh triggered');
                                     fetchRecommendations();
                                 }}
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
+                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm mr-2"
                             >
                                 🔄 Coba Lagi
+                            </button>
+                            <button
+                                onClick={() => navigate('/explore-colleges')}
+                                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm mr-2"
+                            >
+                                🔍 Jelajahi Universitas
+                            </button>
+                            <button
+                                onClick={() => {
+                                    console.log('🧪 Testing database connection...');
+                                    // Test database connection
+                                    import('../services/ActivityLogger').then(({ getBehaviorBasedRecommendations }) => {
+                                        getBehaviorBasedRecommendations('test-user', 'university').then(result => {
+                                            console.log('🧪 Test result:', result);
+                                        });
+                                    });
+                                }}
+                                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm"
+                            >
+                                🧪 Test Database
                             </button>
                         </div>
                     </div>

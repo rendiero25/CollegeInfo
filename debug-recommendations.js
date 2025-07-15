@@ -2,14 +2,15 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, query, orderBy } from 'firebase/firestore';
 
-// Firebase config - sesuaikan dengan config Anda
+// Firebase config - correct config
 const firebaseConfig = {
-    apiKey: "AIzaSyAhHNJ9GdvAa6e0MiDHTtV8z8E5MN9JMyA",
-    authDomain: "college-info-website-ea27a.firebaseapp.com",
-    projectId: "college-info-website-ea27a",
-    storageBucket: "college-info-website-ea27a.firebasestorage.app",
-    messagingSenderId: "962567842881",
-    appId: "1:962567842881:web:28e5c49f73f2c8eb7db9dc"
+    apiKey: "AIzaSyCy5wQEQ6x_OgiSyLfSWOHp6j0TexATwQc",
+    authDomain: "college-info-943a6.firebaseapp.com",
+    projectId: "college-info-943a6",
+    storageBucket: "college-info-943a6.firebasestorage.app",
+    messagingSenderId: "629472257006",
+    appId: "1:629472257006:web:a11bd364976f23520e24ff",
+    measurementId: "G-ZNZNMYZGB3"
 };
 
 // Initialize Firebase
