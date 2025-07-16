@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { FaTimes, FaImage, FaEdit, FaCheck } from 'react-icons/fa';
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
 const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
@@ -10,7 +10,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         majors: [],
         programs: [],
         ranking: '',
-        requirements: [], // Ubah dari string menjadi array
         tuitionFee: '',
         description: '',
         image: '',
@@ -30,14 +29,17 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     // State untuk requirement yang sedang dipilih
     const [currentRequirement, setCurrentRequirement] = useState('');
     const [requirementValue, setRequirementValue] = useState('');
+    const [currentRequirementSubItem, setCurrentRequirementSubItem] = useState('');
 
     // State untuk major yang sedang dipilih
     const [currentMajor, setCurrentMajor] = useState('');
     const [majorRanking, setMajorRanking] = useState('');
+    const [majorRequirements, setMajorRequirements] = useState([]);
     
     // State untuk edit major
     const [editingMajorIndex, setEditingMajorIndex] = useState(-1);
     const [editMajorRanking, setEditMajorRanking] = useState('');
+    const [editMajorRequirements, setEditMajorRequirements] = useState([]);
 
     useEffect(() => {
         if (isOpen) {
@@ -94,7 +96,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 setAvailablePrograms([]);
             }
 
-            // Load requirements from metadata - mengakses field list
+            // Load requirements from metadata - mengakses field list dengan subItems
             try {
                 const requirementsDoc = await getDoc(doc(db, 'metadata', 'requirements'));
                 if (requirementsDoc.exists()) {
@@ -124,13 +126,18 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 if (Array.isArray(university.majors)) {
                     // Check if it's new format (array of objects) or old format (array of strings)
                     if (university.majors.length > 0 && typeof university.majors[0] === 'object') {
-                        // New format: array of {majorName, majorRanking}
-                        majorsData = university.majors;
+                        // New format: array of {majorName, majorRanking, majorRequirements}
+                        majorsData = university.majors.map(major => ({
+                            majorName: major.majorName,
+                            majorRanking: major.majorRanking,
+                            majorRequirements: major.majorRequirements || []
+                        }));
                     } else {
                         // Old format: array of strings, convert to new format with default ranking
                         majorsData = university.majors.map(major => ({
                             majorName: major,
-                            majorRanking: 0 // Default ranking
+                            majorRanking: 0, // Default ranking
+                            majorRequirements: []
                         }));
                     }
                 }
@@ -142,8 +149,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majors: majorsData,
                 programs: university.programs || [],
                 ranking: university.ranking || '',
-                requirements: Array.isArray(university.requirements) ? university.requirements :
-                    (university.requirements ? [university.requirements] : []), // Handle backward compatibility
                 tuitionFee: university.tuitionFee || '',
                 description: university.description || '',
                 image: typeof university.image === 'string' ? university.image : (university.image?.url || ''),
@@ -152,10 +157,13 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
             setCurrentRequirement('');
             setRequirementValue('');
+            setCurrentRequirementSubItem('');
             setCurrentMajor('');
             setMajorRanking('');
+            setMajorRequirements([]);
             setEditingMajorIndex(-1);
             setEditMajorRanking('');
+            setEditMajorRequirements([]);
         } else {
             setFormData({
                 name: '',
@@ -163,7 +171,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majors: [],
                 programs: [],
                 ranking: '',
-                requirements: [],
                 tuitionFee: '',
                 description: '',
                 image: '',
@@ -171,10 +178,13 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             });
             setCurrentRequirement('');
             setRequirementValue('');
+            setCurrentRequirementSubItem('');
             setCurrentMajor('');
             setMajorRanking('');
+            setMajorRequirements([]);
             setEditingMajorIndex(-1);
             setEditMajorRanking('');
+            setEditMajorRequirements([]);
         }
         setErrors({});
     }, [university, isOpen]);
@@ -189,15 +199,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         if (!formData.ranking || formData.ranking < 1) newErrors.ranking = 'Valid ranking is required';
         if (!formData.tuitionFee || formData.tuitionFee < 0) newErrors.tuitionFee = 'Valid tuition fee is required';
         if (!formData.description.trim()) newErrors.description = 'Description is required';
-        if (formData.requirements.length === 0) newErrors.requirements = 'At least one admission requirement is required';
-
-        if (formData.image && formData.image.trim()) {
-            try {
-                new URL(formData.image);
-            } catch {
-                newErrors.image = 'Please enter a valid image URL';
-            }
-        }
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -208,57 +209,44 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             ...prev,
             [field]: value
         }));
-
-        if (errors[field]) {
-            setErrors(prev => ({
-                ...prev,
-                [field]: undefined
-            }));
-        }
     };
 
     const handleDropdownSelect = (field, value) => {
-        // For programs field only, store as array
-        if (field === 'programs') {
-            setFormData(prev => ({
-                ...prev,
-                [field]: prev[field].includes(value)
-                    ? prev[field].filter(item => item !== value)
-                    : [...prev[field], value]
-            }));
-        }
+        setFormData(prev => ({
+            ...prev,
+            [field]: value
+        }));
     };
 
-    // Fungsi untuk menambahkan requirement
-    const addRequirement = () => {
+    // Fungsi untuk menambahkan requirement ke major saat ini
+    const addRequirementToMajor = () => {
         if (currentRequirement && requirementValue.trim()) {
-            const newRequirement = `${currentRequirement}: ${requirementValue.trim()}`;
-
-            setFormData(prev => ({
-                ...prev,
-                requirements: [...prev.requirements, newRequirement]
-            }));
-
-            // Reset inputs
+            let requirementText = currentRequirement;
+            
+            // Jika ada sub-item yang dipilih, tambahkan ke requirement text
+            if (currentRequirementSubItem) {
+                requirementText = `${currentRequirement} (${currentRequirementSubItem})`;
+            }
+            
+            const newRequirement = `${requirementText}: ${requirementValue.trim()}`;
+            setMajorRequirements(prev => [...prev, newRequirement]);
             setCurrentRequirement('');
+            setCurrentRequirementSubItem('');
             setRequirementValue('');
         }
     };
 
-    // Fungsi untuk menghapus requirement
-    const removeRequirement = (index) => {
-        setFormData(prev => ({
-            ...prev,
-            requirements: prev.requirements.filter((_, i) => i !== index)
-        }));
+    // Fungsi untuk menghapus requirement dari major saat ini
+    const removeRequirementFromMajor = (index) => {
+        setMajorRequirements(prev => prev.filter((_, i) => i !== index));
     };
 
-    // Fungsi untuk mendapatkan requirement types yang sudah dipilih
-    const getUsedRequirementTypes = () => {
-        return formData.requirements.map(req => req.split(':')[0].trim());
+    // Fungsi untuk mendapatkan requirement types yang sudah dipilih untuk major saat ini
+    const getUsedRequirementTypesForMajor = () => {
+        return majorRequirements.map(req => req.split(':')[0].trim());
     };
 
-    // Fungsi untuk menambahkan major dengan ranking
+    // Fungsi untuk menambahkan major dengan ranking dan requirements
     const addMajor = () => {
         if (currentMajor && majorRanking.trim()) {
             const rankingValue = parseInt(majorRanking);
@@ -274,7 +262,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
             const newMajor = {
                 majorName: currentMajor,
-                majorRanking: rankingValue
+                majorRanking: rankingValue,
+                majorRequirements: [...majorRequirements]
             };
 
             // Check if major already exists
@@ -296,6 +285,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 // Reset inputs
                 setCurrentMajor('');
                 setMajorRanking('');
+                setMajorRequirements([]);
             } else {
                 setErrors(prev => ({
                     ...prev,
@@ -316,6 +306,35 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const startEditMajor = (index) => {
         setEditingMajorIndex(index);
         setEditMajorRanking(formData.majors[index].majorRanking.toString());
+        setEditMajorRequirements(formData.majors[index].majorRequirements || []);
+    };
+
+    // Fungsi untuk menambahkan requirement ke major yang sedang di-edit
+    const addRequirementToEditMajor = () => {
+        if (currentRequirement && requirementValue.trim()) {
+            let requirementText = currentRequirement;
+            
+            // Jika ada sub-item yang dipilih, tambahkan ke requirement text
+            if (currentRequirementSubItem) {
+                requirementText = `${currentRequirement} (${currentRequirementSubItem})`;
+            }
+            
+            const newRequirement = `${requirementText}: ${requirementValue.trim()}`;
+            setEditMajorRequirements(prev => [...prev, newRequirement]);
+            setCurrentRequirement('');
+            setCurrentRequirementSubItem('');
+            setRequirementValue('');
+        }
+    };
+
+    // Fungsi untuk menghapus requirement dari major yang sedang di-edit
+    const removeRequirementFromEditMajor = (index) => {
+        setEditMajorRequirements(prev => prev.filter((_, i) => i !== index));
+    };
+
+    // Fungsi untuk mendapatkan requirement types yang sudah dipilih untuk major yang sedang di-edit
+    const getUsedRequirementTypesForEdit = () => {
+        return editMajorRequirements.map(req => req.split(':')[0].trim());
     };
 
     // Fungsi untuk menyimpan edit major
@@ -335,7 +354,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             ...prev,
             majors: prev.majors.map((major, index) => 
                 index === editingMajorIndex 
-                    ? { ...major, majorRanking: rankingValue }
+                    ? { ...major, majorRanking: rankingValue, majorRequirements: editMajorRequirements }
                     : major
             )
         }));
@@ -343,6 +362,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         // Clear edit state
         setEditingMajorIndex(-1);
         setEditMajorRanking('');
+        setEditMajorRequirements([]);
         
         // Clear any previous errors
         if (errors.majors) {
@@ -357,6 +377,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const cancelEditMajor = () => {
         setEditingMajorIndex(-1);
         setEditMajorRanking('');
+        setEditMajorRequirements([]);
     };
 
     const removeProgram = (index) => {
@@ -382,22 +403,13 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
         try {
             console.log('Starting to save university...', formData);
-
-            // Convert requirements array back to string for backward compatibility if needed
-            const dataToSave = {
-                ...formData,
-                // Keep as array for new format, or convert to string if your backend expects string
-                requirements: formData.requirements // Keep as array
-            };
-
-            await onSave(dataToSave);
-            clearTimeout(timeoutId);
+            await onSave(formData);
             console.log('University saved successfully');
+            clearTimeout(timeoutId);
             onClose();
         } catch (error) {
-            clearTimeout(timeoutId);
             console.error('Error saving university:', error);
-
+            clearTimeout(timeoutId);
             if (error.code === 'permission-denied') {
                 setErrors({ general: 'Permission denied: Unable to save university' });
             } else {
@@ -420,10 +432,9 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         </h2>
                         <button
                             onClick={onClose}
-                            className="text-gray-500 hover:text-gray-700 text-2xl"
-                            disabled={isLoading}
+                            className="text-gray-500 hover:text-gray-700 transition-colors"
                         >
-                            <FaTimes />
+                            <FaTimes className="text-xl" />
                         </button>
                     </div>
                 </div>
@@ -431,250 +442,47 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 <form onSubmit={handleSubmit} className="p-6 space-y-6">
                     {/* General Error Message */}
                     {errors.general && (
-                        <div className="p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
                             {errors.general}
                         </div>
                     )}
 
-                    {/* Loading Metadata */}
-                    {loadingMetadata && (
-                        <div className="p-4 bg-blue-100 border border-blue-400 text-blue-700 rounded-lg">
-                            Loading metadata...
-                        </div>
-                    )}
-
-                    {/* Debug Info */}
-                    {!loadingMetadata && (
-                        <div className="p-2 bg-gray-100 text-xs text-gray-600 rounded">
-                            Debug: Countries: {countries.length}, Majors: {availableMajors.length}, Programs: {availablePrograms.length}, Requirements: {availableRequirements.length}
-                        </div>
-                    )}
-
-                    {/* Image URL Section */}
+                    {/* University Name */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            University Image URL
+                            University Name *
                         </label>
-                        <div className="flex items-start gap-4">
-                            {formData.image ? (
-                                <div className="relative">
-                                    <img
-                                        src={formData.image}
-                                        alt="University Preview"
-                                        className="w-32 h-32 object-cover rounded-lg border border-gray-300"
-                                        onError={(e) => {
-                                            e.target.style.display = 'none';
-                                        }}
-                                    />
-                                </div>
-                            ) : (
-                                <div className="w-32 h-32 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                                    <FaImage className="text-gray-400 text-2xl" />
-                                </div>
-                            )}
-
-                            <div className="flex-1">
-                                <input
-                                    type="url"
-                                    placeholder="https://example.com/image.jpg"
-                                    value={formData.image}
-                                    onChange={(e) => handleInputChange('image', e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                />
-                                {errors.image && (
-                                    <p className="text-sm text-red-600 mt-1">{errors.image}</p>
-                                )}
-                                <p className="text-sm text-gray-500 mt-2">
-                                    Enter a direct URL to the university image
-                                </p>
-                            </div>
-                        </div>
+                        <input
+                            type="text"
+                            value={formData.name}
+                            onChange={(e) => handleInputChange('name', e.target.value)}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Enter university name"
+                        />
+                        {errors.name && (
+                            <p className="text-sm text-red-600 mt-1">{errors.name}</p>
+                        )}
                     </div>
 
-                    {/* Basic Information */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                University Name *
-                            </label>
-                            <input
-                                type="text"
-                                value={formData.name}
-                                onChange={(e) => handleInputChange('name', e.target.value)}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="Enter university name"
-                            />
-                            {errors.name && (
-                                <p className="text-sm text-red-600 mt-1">{errors.name}</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Country *
-                            </label>
-                            <select
-                                value={formData.country}
-                                onChange={(e) => handleInputChange('country', e.target.value)}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            >
-                                <option value="">Select Country</option>
-                                {countries.map((country, index) => (
-                                    <option key={index} value={country}>
-                                        {country}
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.country && (
-                                <p className="text-sm text-red-600 mt-1">{errors.country}</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                World Ranking
-                            </label>
-                            <input
-                                type="number"
-                                value={formData.ranking}
-                                onChange={(e) => handleInputChange('ranking', parseInt(e.target.value) || '')}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="Enter world ranking"
-                                min="1"
-                            />
-                            {errors.ranking && (
-                                <p className="text-sm text-red-600 mt-1">{errors.ranking}</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Tuition Fee (USD)
-                            </label>
-                            <input
-                                type="number"
-                                value={formData.tuitionFee}
-                                onChange={(e) => handleInputChange('tuitionFee', parseInt(e.target.value) || '')}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="Enter tuition fee"
-                                min="0"
-                            />
-                            {errors.tuitionFee && (
-                                <p className="text-sm text-red-600 mt-1">{errors.tuitionFee}</p>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Admission Requirements */}
+                    {/* Country */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Admission Requirements *
+                            Country *
                         </label>
-
-                        <div className="space-y-4">
-                            {/* Form untuk menambah requirement baru */}
-                            <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
-                                <h4 className="text-sm font-medium text-gray-700 mb-3">Add New Requirement</h4>
-
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                    {/* Dropdown untuk memilih requirement type */}
-                                    <select
-                                        value={currentRequirement}
-                                        onChange={(e) => setCurrentRequirement(e.target.value)}
-                                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    >
-                                        <option value="">Select Requirement Type</option>
-                                        {availableRequirements
-                                            .filter(req => !getUsedRequirementTypes().includes(req)) // Filter yang sudah dipilih
-                                            .map((requirement, index) => (
-                                                <option key={index} value={requirement}>
-                                                    {requirement}
-                                                </option>
-                                            ))
-                                        }
-                                    </select>
-
-                                    {/* Input untuk nilai requirement */}
-                                    <input
-                                        type="text"
-                                        placeholder="e.g., minimal 6.5, above 80, etc."
-                                        value={requirementValue}
-                                        onChange={(e) => setRequirementValue(e.target.value)}
-                                        disabled={!currentRequirement}
-                                        onKeyPress={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                addRequirement();
-                                            }
-                                        }}
-                                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
-                                    />
-
-                                    {/* Tombol Add */}
-                                    <button
-                                        type="button"
-                                        onClick={addRequirement}
-                                        disabled={!currentRequirement || !requirementValue.trim()}
-                                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-                                    >
-                                        Add Requirement
-                                    </button>
-                                </div>
-
-                                <p className="text-xs text-gray-500 mt-2">
-                                    Select a requirement type and enter its value, then click "Add Requirement"
-                                </p>
-                            </div>
-
-                            {/* List requirements yang sudah ditambahkan */}
-                            {formData.requirements.length > 0 && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Added Requirements:
-                                    </label>
-                                    <div className="space-y-2">
-                                        {formData.requirements.map((requirement, index) => (
-                                            <div
-                                                key={index}
-                                                className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg"
-                                            >
-                                                <span className="text-sm font-medium text-green-800">
-                                                    {requirement}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => removeRequirement(index)}
-                                                    className="text-green-600 hover:text-green-800 ml-2"
-                                                    title="Remove requirement"
-                                                >
-                                                    <FaTimes className="text-sm" />
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    {/* Summary display */}
-                                    <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                                        <div className="text-sm font-medium text-blue-700 mb-1">
-                                            Requirements Summary:
-                                        </div>
-                                        <div className="text-sm text-blue-600">
-                                            {formData.requirements.join(', ')}
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Pesan jika belum ada requirements */}
-                            {formData.requirements.length === 0 && (
-                                <div className="text-center py-4 text-gray-500 text-sm">
-                                    No admission requirements added yet. Please add at least one requirement.
-                                </div>
-                            )}
-                        </div>
-
-                        {errors.requirements && (
-                            <p className="text-sm text-red-600 mt-1">{errors.requirements}</p>
+                        <select
+                            value={formData.country}
+                            onChange={(e) => handleDropdownSelect('country', e.target.value)}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                            <option value="">Select a country</option>
+                            {countries.map((country, index) => (
+                                <option key={index} value={country}>
+                                    {country}
+                                </option>
+                            ))}
+                        </select>
+                        {errors.country && (
+                            <p className="text-sm text-red-600 mt-1">{errors.country}</p>
                         )}
                     </div>
 
@@ -689,53 +497,177 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                             <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
                                 <h4 className="text-sm font-medium text-gray-700 mb-3">Add New Major</h4>
 
-                                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                                    {/* Dropdown untuk memilih major */}
-                                    <select
-                                        value={currentMajor}
-                                        onChange={(e) => setCurrentMajor(e.target.value)}
-                                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    >
-                                        <option value="">Select Major</option>
-                                        {availableMajors
-                                            .filter(major => !formData.majors.some(m => m.majorName === major))
-                                            .map((major, index) => (
-                                                <option key={index} value={major}>
-                                                    {major}
-                                                </option>
-                                            ))
-                                        }
-                                    </select>
-
-                                    {/* Input untuk ranking major */}
-                                    <input
-                                        type="number"
-                                        placeholder="Major ranking"
-                                        value={majorRanking}
-                                        onChange={(e) => setMajorRanking(e.target.value)}
-                                        disabled={!currentMajor}
-                                        min="1"
-                                        onKeyPress={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                addMajor();
+                                <div className="space-y-4">
+                                    {/* Major selection dan ranking */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {/* Dropdown untuk memilih major */}
+                                        <select
+                                            value={currentMajor}
+                                            onChange={(e) => setCurrentMajor(e.target.value)}
+                                            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                        >
+                                            <option value="">Select Major</option>
+                                            {availableMajors
+                                                .filter(major => !formData.majors.some(m => m.majorName === major))
+                                                .map((major, index) => (
+                                                    <option key={index} value={major}>
+                                                        {major}
+                                                    </option>
+                                                ))
                                             }
-                                        }}
-                                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
-                                    />
+                                        </select>
 
-                                    {/* Tombol Add */}
-                                    <button
-                                        type="button"
-                                        onClick={addMajor}
-                                        disabled={!currentMajor || !majorRanking.trim()}
-                                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-                                    >
-                                        Add Major
-                                    </button>
+                                        {/* Input untuk ranking major */}
+                                        <input
+                                            type="number"
+                                            placeholder="Major ranking"
+                                            value={majorRanking}
+                                            onChange={(e) => setMajorRanking(e.target.value)}
+                                            disabled={!currentMajor}
+                                            min="1"
+                                            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
+                                        />
+                                    </div>
 
-                                    <div className="text-xs text-gray-500">
-                                        Select a major and enter its ranking
+                                    {/* Major Requirements Section */}
+                                    {currentMajor && (
+                                        <div className="border-t pt-4">
+                                            <h5 className="text-sm font-medium text-gray-700 mb-3">Major Requirements for {currentMajor}</h5>
+                                            
+                                            {/* Add requirement to current major */}
+                                            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
+                                                {/* Dropdown untuk memilih requirement type */}
+                                                <select
+                                                    value={currentRequirement}
+                                                    onChange={(e) => {
+                                                        setCurrentRequirement(e.target.value);
+                                                        setCurrentRequirementSubItem('');
+                                                    }}
+                                                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                >
+                                                    <option value="">Select Requirement Type</option>
+                                                    {availableRequirements
+                                                        .filter(req => {
+                                                            // Handle both string and object format
+                                                            if (typeof req === 'string') {
+                                                                return !getUsedRequirementTypesForMajor().includes(req);
+                                                            } else if (typeof req === 'object' && req.name) {
+                                                                return !getUsedRequirementTypesForMajor().includes(req.name);
+                                                            }
+                                                            return false;
+                                                        })
+                                                        .map((requirement, index) => {
+                                                            const reqName = typeof requirement === 'string' ? requirement : requirement.name;
+                                                            return (
+                                                                <option key={index} value={reqName}>
+                                                                    {reqName}
+                                                                </option>
+                                                            );
+                                                        })
+                                                    }
+                                                </select>
+
+                                                {/* Dropdown untuk memilih sub-item jika ada */}
+                                                <select
+                                                    value={currentRequirementSubItem}
+                                                    onChange={(e) => setCurrentRequirementSubItem(e.target.value)}
+                                                    disabled={!currentRequirement}
+                                                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
+                                                >
+                                                    <option value="">Select Sub-Type</option>
+                                                    {currentRequirement && (() => {
+                                                        const selectedReq = availableRequirements.find(req => {
+                                                            const reqName = typeof req === 'string' ? req : req.name;
+                                                            return reqName === currentRequirement;
+                                                        });
+                                                        
+                                                        if (selectedReq && typeof selectedReq === 'object' && selectedReq.subItems) {
+                                                            return selectedReq.subItems.map((subItem, index) => (
+                                                                <option key={index} value={subItem.name}>
+                                                                    {subItem.name}
+                                                                </option>
+                                                            ));
+                                                        }
+                                                        return [];
+                                                    })()}
+                                                </select>
+
+                                                {/* Input untuk nilai requirement */}
+                                                <input
+                                                    type="text"
+                                                    placeholder="e.g., minimal 6.5, above 80, etc."
+                                                    value={requirementValue}
+                                                    onChange={(e) => setRequirementValue(e.target.value)}
+                                                    disabled={!currentRequirement}
+                                                    onKeyPress={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            addRequirementToMajor();
+                                                        }
+                                                    }}
+                                                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
+                                                />
+
+                                                {/* Tombol Add Requirement */}
+                                                <button
+                                                    type="button"
+                                                    onClick={addRequirementToMajor}
+                                                    disabled={!currentRequirement || !requirementValue.trim()}
+                                                    className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                                                >
+                                                    Add Requirement
+                                                </button>
+                                            </div>
+
+                                            {/* List requirements untuk major saat ini */}
+                                            {majorRequirements.length > 0 && (
+                                                <div className="mb-3">
+                                                    <label className="block text-xs text-gray-600 mb-2">
+                                                        Added Requirements:
+                                                    </label>
+                                                    <div className="space-y-1">
+                                                        {majorRequirements.map((requirement, index) => (
+                                                            <div
+                                                                key={index}
+                                                                className="flex items-center justify-between p-2 bg-green-50 border border-green-200 rounded text-sm"
+                                                            >
+                                                                <span className="text-green-800">
+                                                                    {requirement}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeRequirementFromMajor(index)}
+                                                                    className="text-green-600 hover:text-green-800"
+                                                                    title="Remove requirement"
+                                                                >
+                                                                    <FaTimes className="text-xs" />
+                                                                </button>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <p className="text-xs text-gray-500 mb-3">
+                                                Add requirements specific to this major (optional)
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {/* Tombol Add Major */}
+                                    <div className="flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={addMajor}
+                                            disabled={!currentMajor || !majorRanking.trim()}
+                                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                                        >
+                                            Add Major
+                                        </button>
+
+                                        <p className="text-xs text-gray-500">
+                                            Select a major, enter its ranking, and optionally add specific requirements
+                                        </p>
                                     </div>
                                 </div>
                             </div>
@@ -746,67 +678,191 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Added Majors:
                                     </label>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div className="space-y-3">
                                         {formData.majors.map((major, index) => (
                                             <div
                                                 key={index}
-                                                className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg"
+                                                className="p-4 bg-green-50 border border-green-200 rounded-lg"
                                             >
-                                                <div className="flex-1">
-                                                    <div className="text-sm font-medium text-green-800">
-                                                        {major.majorName}
-                                                    </div>
-                                                    {editingMajorIndex === index ? (
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <input
-                                                                type="number"
-                                                                value={editMajorRanking}
-                                                                onChange={(e) => setEditMajorRanking(e.target.value)}
-                                                                className="w-20 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
-                                                                placeholder="Rank"
-                                                                min="1"
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                onClick={saveEditMajor}
-                                                                className="text-green-600 hover:text-green-800"
-                                                                title="Save ranking"
-                                                            >
-                                                                <FaCheck className="text-xs" />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={cancelEditMajor}
-                                                                className="text-red-600 hover:text-red-800"
-                                                                title="Cancel edit"
-                                                            >
-                                                                <FaTimes className="text-xs" />
-                                                            </button>
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex-1">
+                                                        <div className="text-sm font-medium text-green-800">
+                                                            {major.majorName}
                                                         </div>
-                                                    ) : (
-                                                        <div className="text-xs text-green-600">
-                                                            Ranking: #{major.majorRanking}
+                                                        {editingMajorIndex === index ? (
+                                                            <div className="flex items-center gap-2 mt-1">
+                                                                <input
+                                                                    type="number"
+                                                                    value={editMajorRanking}
+                                                                    onChange={(e) => setEditMajorRanking(e.target.value)}
+                                                                    className="w-20 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                                                                    placeholder="Rank"
+                                                                    min="1"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={saveEditMajor}
+                                                                    className="text-green-600 hover:text-green-800"
+                                                                    title="Save ranking"
+                                                                >
+                                                                    <FaCheck className="text-xs" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={cancelEditMajor}
+                                                                    className="text-red-600 hover:text-red-800"
+                                                                    title="Cancel edit"
+                                                                >
+                                                                    <FaTimes className="text-xs" />
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="text-xs text-green-600">
+                                                                Ranking: #{major.majorRanking}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    {editingMajorIndex !== index && (
+                                                        <div className="flex items-center gap-1 ml-2">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => startEditMajor(index)}
+                                                                className="text-blue-600 hover:text-blue-800"
+                                                                title="Edit major"
+                                                            >
+                                                                <FaEdit className="text-sm" />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => removeMajor(index)}
+                                                                className="text-green-600 hover:text-green-800"
+                                                                title="Remove major"
+                                                            >
+                                                                <FaTimes className="text-sm" />
+                                                            </button>
                                                         </div>
                                                     )}
                                                 </div>
-                                                {editingMajorIndex !== index && (
-                                                    <div className="flex items-center gap-1 ml-2">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => startEditMajor(index)}
-                                                            className="text-blue-600 hover:text-blue-800"
-                                                            title="Edit ranking"
-                                                        >
-                                                            <FaEdit className="text-sm" />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => removeMajor(index)}
-                                                            className="text-green-600 hover:text-green-800"
-                                                            title="Remove major"
-                                                        >
-                                                            <FaTimes className="text-sm" />
-                                                        </button>
+                                                
+                                                {/* Major Requirements */}
+                                                {major.majorRequirements && major.majorRequirements.length > 0 && (
+                                                    <div className="mt-2 pl-4 border-l-2 border-green-300">
+                                                        <div className="text-xs font-medium text-green-700 mb-1">
+                                                            Major Requirements:
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-1">
+                                                            {major.majorRequirements.map((requirement, reqIndex) => (
+                                                                <span
+                                                                    key={reqIndex}
+                                                                    className="inline-block px-2 py-1 bg-green-100 text-green-800 rounded text-xs"
+                                                                >
+                                                                    {requirement}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                
+                                                {/* Edit Major Requirements */}
+                                                {editingMajorIndex === index && (
+                                                    <div className="mt-3 pt-3 border-t border-green-300">
+                                                        <h6 className="text-xs font-medium text-green-700 mb-2">
+                                                            Edit Major Requirements:
+                                                        </h6>
+                                                        
+                                                        {/* Add requirement to editing major */}
+                                                        <div className="grid grid-cols-1 md:grid-cols-4 gap-2 mb-2">
+                                                            <select
+                                                                value={currentRequirement}
+                                                                onChange={(e) => {
+                                                                    setCurrentRequirement(e.target.value);
+                                                                    setCurrentRequirementSubItem('');
+                                                                }}
+                                                                className="px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                                                            >
+                                                                <option value="">Select Requirement</option>
+                                                                {availableRequirements
+                                                                    .filter(req => {
+                                                                        const reqName = typeof req === 'string' ? req : req.name;
+                                                                        return !getUsedRequirementTypesForEdit().includes(reqName);
+                                                                    })
+                                                                    .map((requirement, reqIndex) => {
+                                                                        const reqName = typeof requirement === 'string' ? requirement : requirement.name;
+                                                                        return (
+                                                                            <option key={reqIndex} value={reqName}>
+                                                                                {reqName}
+                                                                            </option>
+                                                                        );
+                                                                    })
+                                                                }
+                                                            </select>
+                                                            
+                                                            <select
+                                                                value={currentRequirementSubItem}
+                                                                onChange={(e) => setCurrentRequirementSubItem(e.target.value)}
+                                                                disabled={!currentRequirement}
+                                                                className="px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500 disabled:bg-gray-100"
+                                                            >
+                                                                <option value="">Select Sub-Type</option>
+                                                                {currentRequirement && (() => {
+                                                                    const selectedReq = availableRequirements.find(req => {
+                                                                        const reqName = typeof req === 'string' ? req : req.name;
+                                                                        return reqName === currentRequirement;
+                                                                    });
+                                                                    
+                                                                    if (selectedReq && typeof selectedReq === 'object' && selectedReq.subItems) {
+                                                                        return selectedReq.subItems.map((subItem, index) => (
+                                                                            <option key={index} value={subItem.name}>
+                                                                                {subItem.name}
+                                                                            </option>
+                                                                        ));
+                                                                    }
+                                                                    return [];
+                                                                })()}
+                                                            </select>
+                                                            
+                                                            <input
+                                                                type="text"
+                                                                placeholder="Requirement value"
+                                                                value={requirementValue}
+                                                                onChange={(e) => setRequirementValue(e.target.value)}
+                                                                disabled={!currentRequirement}
+                                                                className="px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500 disabled:bg-gray-100"
+                                                            />
+                                                            
+                                                            <button
+                                                                type="button"
+                                                                onClick={addRequirementToEditMajor}
+                                                                disabled={!currentRequirement || !requirementValue.trim()}
+                                                                className="px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 disabled:bg-gray-300"
+                                                            >
+                                                                Add Req
+                                                            </button>
+                                                        </div>
+                                                        
+                                                        {/* List edit major requirements */}
+                                                        {editMajorRequirements.length > 0 && (
+                                                            <div className="space-y-1">
+                                                                {editMajorRequirements.map((requirement, reqIndex) => (
+                                                                    <div
+                                                                        key={reqIndex}
+                                                                        className="flex items-center justify-between p-1 bg-green-100 border border-green-200 rounded text-xs"
+                                                                    >
+                                                                        <span className="text-green-800">
+                                                                            {requirement}
+                                                                        </span>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => removeRequirementFromEditMajor(reqIndex)}
+                                                                            className="text-green-600 hover:text-green-800"
+                                                                            title="Remove requirement"
+                                                                        >
+                                                                            <FaTimes className="text-xs" />
+                                                                        </button>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
@@ -836,13 +892,16 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         <select
                             onChange={(e) => {
                                 if (e.target.value) {
-                                    handleDropdownSelect('programs', e.target.value);
-                                    e.target.value = ''; // Reset dropdown
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        programs: [...prev.programs, e.target.value]
+                                    }));
+                                    e.target.value = '';
                                 }
                             }}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="mb-3 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         >
-                            <option value="">Select Programs</option>
+                            <option value="">Select a program to add</option>
                             {availablePrograms
                                 .filter(program => !formData.programs.includes(program))
                                 .map((program, index) => (
@@ -853,45 +912,77 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                             }
                         </select>
 
-                        {/* Selected Programs */}
+                        {/* List programs yang sudah ditambahkan */}
                         {formData.programs.length > 0 && (
-                            <div className="mt-3">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Selected Programs:
-                                </label>
-                                <div className="flex flex-wrap gap-2">
-                                    {formData.programs.map((program, index) => (
-                                        <span
-                                            key={index}
-                                            className="inline-flex items-center px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm"
+                            <div className="flex flex-wrap gap-2 mb-3">
+                                {formData.programs.map((program, index) => (
+                                    <span
+                                        key={index}
+                                        className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm"
+                                    >
+                                        {program}
+                                        <button
+                                            type="button"
+                                            onClick={() => removeProgram(index)}
+                                            className="ml-2 text-blue-600 hover:text-blue-800"
                                         >
-                                            {program}
-                                            <button
-                                                type="button"
-                                                onClick={() => removeProgram(index)}
-                                                className="ml-2 text-purple-600 hover:text-purple-800"
-                                            >
-                                                <FaTimes className="text-xs" />
-                                            </button>
-                                        </span>
-                                    ))}
-                                </div>
+                                            <FaTimes className="text-xs" />
+                                        </button>
+                                    </span>
+                                ))}
                             </div>
                         )}
+
                         {errors.programs && (
                             <p className="text-sm text-red-600 mt-1">{errors.programs}</p>
+                        )}
+                    </div>
+
+                    {/* Ranking */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            University Ranking *
+                        </label>
+                        <input
+                            type="number"
+                            value={formData.ranking}
+                            onChange={(e) => handleInputChange('ranking', e.target.value)}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Enter university ranking"
+                            min="1"
+                        />
+                        {errors.ranking && (
+                            <p className="text-sm text-red-600 mt-1">{errors.ranking}</p>
+                        )}
+                    </div>
+
+                    {/* Tuition Fee */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Tuition Fee (USD) *
+                        </label>
+                        <input
+                            type="number"
+                            value={formData.tuitionFee}
+                            onChange={(e) => handleInputChange('tuitionFee', e.target.value)}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Enter tuition fee in USD"
+                            min="0"
+                        />
+                        {errors.tuitionFee && (
+                            <p className="text-sm text-red-600 mt-1">{errors.tuitionFee}</p>
                         )}
                     </div>
 
                     {/* Description */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            University Description *
+                            Description *
                         </label>
                         <textarea
                             value={formData.description}
                             onChange={(e) => handleInputChange('description', e.target.value)}
-                            rows="4"
+                            rows={4}
                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             placeholder="Enter university description"
                         />
@@ -900,30 +991,64 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         )}
                     </div>
 
+                    {/* University Image */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            University Image
+                        </label>
+                        <div className="space-y-3">
+                            <input
+                                type="text"
+                                value={formData.image}
+                                onChange={(e) => handleInputChange('image', e.target.value)}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Enter image URL"
+                            />
+                            {formData.image && (
+                                <div className="border border-gray-200 rounded-lg p-3">
+                                    <img
+                                        src={formData.image}
+                                        alt="University preview"
+                                        className="w-full h-48 object-cover rounded"
+                                        onError={(e) => {
+                                            e.target.style.display = 'none';
+                                            e.target.nextSibling.style.display = 'flex';
+                                        }}
+                                    />
+                                    <div className="hidden items-center justify-center h-48 bg-gray-100 text-gray-500 rounded">
+                                        <FaImage className="text-4xl" />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        {errors.image && (
+                            <p className="text-sm text-red-600 mt-1">{errors.image}</p>
+                        )}
+                    </div>
+
                     {/* Web Address */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            University Web Address
+                            University Website
                         </label>
                         <input
                             type="url"
                             value={formData.webAddress}
                             onChange={(e) => handleInputChange('webAddress', e.target.value)}
                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="https://www.university.edu"
+                            placeholder="Enter university website URL"
                         />
                         {errors.webAddress && (
                             <p className="text-sm text-red-600 mt-1">{errors.webAddress}</p>
                         )}
                     </div>
 
-                    {/* Action Buttons */}
-                    <div className="flex justify-end gap-4 pt-6">
+                    {/* Submit Buttons */}
+                    <div className="flex justify-end gap-3 pt-4 border-t">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-500"
-                            disabled={isLoading}
+                            className="px-6 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 focus:ring-2 focus:ring-gray-400"
                         >
                             Cancel
                         </button>

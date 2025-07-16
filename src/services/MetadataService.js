@@ -119,7 +119,7 @@ export const deleteMetadata = async (metadataName) => {
 /**
  * Add item to metadata list
  * @param {string} metadataName
- * @param {string} item
+ * @param {string|Object} item - Can be string or object with name and subItems
  * @returns {Promise<void>}
  */
 export const addMetadataItem = async (metadataName, item) => {
@@ -130,7 +130,14 @@ export const addMetadataItem = async (metadataName, item) => {
             const data = metadataDoc.data();
             const currentList = data.list || [];
 
-            if (!currentList.includes(item)) {
+            // Check if item already exists (handle both string and object types)
+            const itemName = typeof item === 'string' ? item : item.name;
+            const itemExists = currentList.some(existingItem => {
+                const existingName = typeof existingItem === 'string' ? existingItem : existingItem.name;
+                return existingName === itemName;
+            });
+
+            if (!itemExists) {
                 const updatedList = [...currentList, item];
                 await updateDoc(doc(db, 'metadata', metadataName), {
                     list: updatedList,
@@ -151,7 +158,7 @@ export const addMetadataItem = async (metadataName, item) => {
 /**
  * Remove item from metadata list
  * @param {string} metadataName
- * @param {string} item
+ * @param {string|Object} item - Can be string or object with name
  * @returns {Promise<void>}
  */
 export const removeMetadataItem = async (metadataName, item) => {
@@ -161,7 +168,12 @@ export const removeMetadataItem = async (metadataName, item) => {
         if (metadataDoc.exists()) {
             const data = metadataDoc.data();
             const currentList = data.list || [];
-            const updatedList = currentList.filter(listItem => listItem !== item);
+            const itemName = typeof item === 'string' ? item : item.name;
+            
+            const updatedList = currentList.filter(listItem => {
+                const listItemName = typeof listItem === 'string' ? listItem : listItem.name;
+                return listItemName !== itemName;
+            });
 
             await updateDoc(doc(db, 'metadata', metadataName), {
                 list: updatedList,
@@ -179,8 +191,8 @@ export const removeMetadataItem = async (metadataName, item) => {
 /**
  * Update item in metadata list
  * @param {string} metadataName
- * @param {string} oldItem
- * @param {string} newItem
+ * @param {string|Object} oldItem - Can be string or object with name
+ * @param {string|Object} newItem - Can be string or object with name and subItems
  * @returns {Promise<void>}
  */
 export const updateMetadataItem = async (metadataName, oldItem, newItem) => {
@@ -191,14 +203,25 @@ export const updateMetadataItem = async (metadataName, oldItem, newItem) => {
             const data = metadataDoc.data();
             const currentList = data.list || [];
 
+            const oldItemName = typeof oldItem === 'string' ? oldItem : oldItem.name;
+            const newItemName = typeof newItem === 'string' ? newItem : newItem.name;
+
             // Check if new item already exists (and it's not the same as old item)
-            if (newItem !== oldItem && currentList.includes(newItem)) {
-                throw new Error('New item name already exists in the list');
+            if (newItemName !== oldItemName) {
+                const itemExists = currentList.some(existingItem => {
+                    const existingName = typeof existingItem === 'string' ? existingItem : existingItem.name;
+                    return existingName === newItemName;
+                });
+
+                if (itemExists) {
+                    throw new Error('New item name already exists in the list');
+                }
             }
 
-            const updatedList = currentList.map(item =>
-                item === oldItem ? newItem : item
-            );
+            const updatedList = currentList.map(item => {
+                const itemName = typeof item === 'string' ? item : item.name;
+                return itemName === oldItemName ? newItem : item;
+            });
 
             await updateDoc(doc(db, 'metadata', metadataName), {
                 list: updatedList,
@@ -209,6 +232,170 @@ export const updateMetadataItem = async (metadataName, oldItem, newItem) => {
         }
     } catch (error) {
         console.error(`Error updating item in metadata ${metadataName}:`, error);
+        throw error;
+    }
+};
+
+/**
+ * Add sub-item to a metadata item
+ * @param {string} metadataName
+ * @param {string} parentItemName
+ * @param {string} subItemName
+ * @param {string} subItemValue
+ * @returns {Promise<void>}
+ */
+export const addSubItem = async (metadataName, parentItemName, subItemName, subItemValue) => {
+    try {
+        const metadataDoc = await getDoc(doc(db, 'metadata', metadataName));
+
+        if (metadataDoc.exists()) {
+            const data = metadataDoc.data();
+            const currentList = data.list || [];
+
+            const updatedList = currentList.map(item => {
+                const itemName = typeof item === 'string' ? item : item.name;
+                
+                if (itemName === parentItemName) {
+                    // Convert string item to object if needed
+                    let itemObj = typeof item === 'string' ? { name: item, subItems: [] } : item;
+                    
+                    // Ensure subItems array exists
+                    if (!itemObj.subItems) {
+                        itemObj.subItems = [];
+                    }
+
+                    // Check if sub-item already exists
+                    const subItemExists = itemObj.subItems.some(subItem => subItem.name === subItemName);
+                    if (subItemExists) {
+                        throw new Error('Sub-item already exists');
+                    }
+
+                    // Add new sub-item
+                    itemObj.subItems.push({
+                        name: subItemName,
+                        value: subItemValue
+                    });
+
+                    return itemObj;
+                }
+                
+                return item;
+            });
+
+            await updateDoc(doc(db, 'metadata', metadataName), {
+                list: updatedList,
+                updatedAt: new Date()
+            });
+        } else {
+            throw new Error('Metadata collection not found');
+        }
+    } catch (error) {
+        console.error(`Error adding sub-item to metadata ${metadataName}:`, error);
+        throw error;
+    }
+};
+
+/**
+ * Update sub-item in a metadata item
+ * @param {string} metadataName
+ * @param {string} parentItemName
+ * @param {string} oldSubItemName
+ * @param {string} newSubItemName
+ * @param {string} newSubItemValue
+ * @returns {Promise<void>}
+ */
+export const updateSubItem = async (metadataName, parentItemName, oldSubItemName, newSubItemName, newSubItemValue) => {
+    try {
+        const metadataDoc = await getDoc(doc(db, 'metadata', metadataName));
+
+        if (metadataDoc.exists()) {
+            const data = metadataDoc.data();
+            const currentList = data.list || [];
+
+            const updatedList = currentList.map(item => {
+                const itemName = typeof item === 'string' ? item : item.name;
+                
+                if (itemName === parentItemName && typeof item === 'object' && item.subItems) {
+                    // Check if new sub-item name already exists (and it's not the same as old name)
+                    if (newSubItemName !== oldSubItemName) {
+                        const subItemExists = item.subItems.some(subItem => subItem.name === newSubItemName);
+                        if (subItemExists) {
+                            throw new Error('New sub-item name already exists');
+                        }
+                    }
+
+                    // Update the sub-item
+                    const updatedSubItems = item.subItems.map(subItem => {
+                        if (subItem.name === oldSubItemName) {
+                            return {
+                                name: newSubItemName,
+                                value: newSubItemValue
+                            };
+                        }
+                        return subItem;
+                    });
+
+                    return {
+                        ...item,
+                        subItems: updatedSubItems
+                    };
+                }
+                
+                return item;
+            });
+
+            await updateDoc(doc(db, 'metadata', metadataName), {
+                list: updatedList,
+                updatedAt: new Date()
+            });
+        } else {
+            throw new Error('Metadata collection not found');
+        }
+    } catch (error) {
+        console.error(`Error updating sub-item in metadata ${metadataName}:`, error);
+        throw error;
+    }
+};
+
+/**
+ * Remove sub-item from a metadata item
+ * @param {string} metadataName
+ * @param {string} parentItemName
+ * @param {string} subItemName
+ * @returns {Promise<void>}
+ */
+export const removeSubItem = async (metadataName, parentItemName, subItemName) => {
+    try {
+        const metadataDoc = await getDoc(doc(db, 'metadata', metadataName));
+
+        if (metadataDoc.exists()) {
+            const data = metadataDoc.data();
+            const currentList = data.list || [];
+
+            const updatedList = currentList.map(item => {
+                const itemName = typeof item === 'string' ? item : item.name;
+                
+                if (itemName === parentItemName && typeof item === 'object' && item.subItems) {
+                    const updatedSubItems = item.subItems.filter(subItem => subItem.name !== subItemName);
+                    
+                    return {
+                        ...item,
+                        subItems: updatedSubItems
+                    };
+                }
+                
+                return item;
+            });
+
+            await updateDoc(doc(db, 'metadata', metadataName), {
+                list: updatedList,
+                updatedAt: new Date()
+            });
+        } else {
+            throw new Error('Metadata collection not found');
+        }
+    } catch (error) {
+        console.error(`Error removing sub-item from metadata ${metadataName}:`, error);
         throw error;
     }
 };

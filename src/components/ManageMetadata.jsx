@@ -14,6 +14,7 @@ import {
     FaInfo,
     FaChevronLeft,
     FaChevronRight,
+    FaChevronDown,
     FaSort,
     FaSortUp,
     FaSortDown
@@ -26,7 +27,10 @@ import {
     deleteMetadata,
     addMetadataItem,
     removeMetadataItem,
-    updateMetadataItem
+    updateMetadataItem,
+    addSubItem,
+    updateSubItem,
+    removeSubItem
 } from '../services/MetadataService';
 
 const ManageMetadata = () => {
@@ -46,8 +50,12 @@ const ManageMetadata = () => {
     // Modal states
     const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
     const [isItemModalOpen, setIsItemModalOpen] = useState(false);
+    const [isSubItemModalOpen, setIsSubItemModalOpen] = useState(false);
     const [editingCollection, setEditingCollection] = useState(null);
     const [editingItem, setEditingItem] = useState(null);
+    const [editingSubItem, setEditingSubItem] = useState(null);
+    const [selectedParentItem, setSelectedParentItem] = useState(null);
+    const [expandedItems, setExpandedItems] = useState(new Set());
 
     // Form states
     const [collectionForm, setCollectionForm] = useState({
@@ -56,6 +64,10 @@ const ManageMetadata = () => {
         list: []
     });
     const [itemForm, setItemForm] = useState('');
+    const [subItemForm, setSubItemForm] = useState({
+        name: '',
+        value: ''
+    });
 
     // Sorting states
     const [sortConfig, setSortConfig] = useState({
@@ -106,9 +118,21 @@ const ManageMetadata = () => {
 
         // Apply search filter
         if (itemSearchTerm) {
-            filtered = filtered.filter(item =>
-                item.toLowerCase().includes(itemSearchTerm.toLowerCase())
-            );
+            filtered = filtered.filter(item => {
+                const itemName = typeof item === 'string' ? item : item.name;
+                const nameMatch = itemName.toLowerCase().includes(itemSearchTerm.toLowerCase());
+                
+                // Also search in sub-items if item has subItems
+                if (typeof item === 'object' && item.subItems) {
+                    const subItemMatch = item.subItems.some(subItem => 
+                        subItem.name.toLowerCase().includes(itemSearchTerm.toLowerCase()) ||
+                        subItem.value.toLowerCase().includes(itemSearchTerm.toLowerCase())
+                    );
+                    return nameMatch || subItemMatch;
+                }
+                
+                return nameMatch;
+            });
         }
 
         // Apply sorting
@@ -176,9 +200,14 @@ const ManageMetadata = () => {
             let aValue, bValue;
 
             if (isItems) {
-                // For items, we're just sorting strings
-                aValue = a.toString().toLowerCase();
-                bValue = b.toString().toLowerCase();
+                // For items, handle both string and object types
+                if (typeof a === 'string' && typeof b === 'string') {
+                    aValue = a.toLowerCase();
+                    bValue = b.toLowerCase();
+                } else {
+                    aValue = (typeof a === 'string' ? a : a.name || '').toLowerCase();
+                    bValue = (typeof b === 'string' ? b : b.name || '').toLowerCase();
+                }
             } else {
                 // For collections
                 switch (config.key) {
@@ -433,6 +462,100 @@ const ManageMetadata = () => {
             console.error('Error deleting item:', err);
             setError(`Failed to delete item: ${err.message || 'Unknown error'}`);
         }
+    };
+
+    // Sub-item handlers
+    const handleAddSubItem = (parentItem) => {
+        setSelectedParentItem(parentItem);
+        setEditingSubItem(null);
+        setSubItemForm({ name: '', value: '' });
+        setIsSubItemModalOpen(true);
+    };
+
+    const handleEditSubItem = (parentItem, subItem) => {
+        setSelectedParentItem(parentItem);
+        setEditingSubItem(subItem);
+        setSubItemForm({ name: subItem.name, value: subItem.value });
+        setIsSubItemModalOpen(true);
+    };
+
+    const handleSaveSubItem = async () => {
+        if (!subItemForm.name.trim() || !subItemForm.value.trim()) {
+            setError('Sub-item name and value are required');
+            return;
+        }
+
+        if (!selectedParentItem) {
+            setError('No parent item selected');
+            return;
+        }
+
+        try {
+            const parentItemName = typeof selectedParentItem === 'string' ? selectedParentItem : selectedParentItem.name;
+
+            if (editingSubItem) {
+                // Update existing sub-item
+                await updateSubItem(
+                    selectedMetadata.name,
+                    parentItemName,
+                    editingSubItem.name,
+                    subItemForm.name.trim(),
+                    subItemForm.value.trim()
+                );
+            } else {
+                // Add new sub-item
+                await addSubItem(
+                    selectedMetadata.name,
+                    parentItemName,
+                    subItemForm.name.trim(),
+                    subItemForm.value.trim()
+                );
+            }
+
+            setIsSubItemModalOpen(false);
+            await loadMetadataDetails(selectedMetadata.name);
+            await loadMetadataCollections(); // Refresh to update item counts
+        } catch (err) {
+            console.error('Error saving sub-item:', err);
+            setError(err.message || 'Failed to save sub-item');
+        }
+    };
+
+    const handleDeleteSubItem = async (parentItem, subItem) => {
+        const parentItemName = typeof parentItem === 'string' ? parentItem : parentItem.name;
+        const deleteKey = `${parentItemName}_${subItem.name}`;
+
+        if (deleteConfirm.type !== 'subitem' || deleteConfirm.target !== deleteKey) {
+            setDeleteConfirm({
+                type: 'subitem',
+                target: deleteKey,
+                collectionName: selectedMetadata.name
+            });
+            setTimeout(() => {
+                setDeleteConfirm({ type: null, target: null, collectionName: null });
+            }, 5000);
+            return;
+        }
+
+        try {
+            await removeSubItem(selectedMetadata.name, parentItemName, subItem.name);
+            await loadMetadataDetails(selectedMetadata.name);
+            await loadMetadataCollections(); // Refresh to update item counts
+            setDeleteConfirm({ type: null, target: null, collectionName: null });
+        } catch (err) {
+            console.error('Error deleting sub-item:', err);
+            setError(`Failed to delete sub-item: ${err.message || 'Unknown error'}`);
+        }
+    };
+
+    const toggleItemExpansion = (itemName) => {
+        const newExpanded = new Set(expandedItems);
+        if (newExpanded.has(itemName)) {
+            newExpanded.delete(itemName);
+        } else {
+            newExpanded.add(itemName);
+        }
+        setExpandedItems(newExpanded);
     };
 
     const formatDate = (date) => {
@@ -906,49 +1029,119 @@ const ManageMetadata = () => {
 
                                     {/* Items */}
                                     <div className="space-y-2">
-                                        {displayedItems.map((item, index) => (
-                                            <div
-                                                key={index}
-                                                className="flex justify-between items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-                                                onClick={() => handleEditItem(item)} // Tambahkan onClick handler
-                                            >
-                                                <span className="font-medium text-gray-900">{item}</span>
-                                                <div className="flex items-center gap-2">
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation(); // Prevent event bubbling
-                                                            handleEditItem(item);
-                                                        }}
-                                                        className="p-1 text-gray-400 hover:text-blue-500 cursor-pointer"
-                                                        title="Edit item"
-                                                    >
-                                                        <FaEdit className="text-sm" />
-                                                    </button>
+                                        {displayedItems.map((item, index) => {
+                                            const itemName = typeof item === 'string' ? item : item.name;
+                                            const hasSubItems = typeof item === 'object' && item.subItems && item.subItems.length > 0;
+                                            const isExpanded = expandedItems.has(itemName);
+                                            
+                                            return (
+                                                <div key={index} className="border rounded-lg bg-gray-50">
+                                                    {/* Main Item */}
+                                                    <div className="flex justify-between items-center p-3 hover:bg-gray-100 transition-colors">
+                                                        <div className="flex items-center gap-2">
+                                                            {hasSubItems && (
+                                                                <button
+                                                                    onClick={() => toggleItemExpansion(itemName)}
+                                                                    className="p-1 text-gray-400 hover:text-gray-600"
+                                                                    title={isExpanded ? 'Collapse' : 'Expand'}
+                                                                >
+                                                                    {isExpanded ? <FaChevronDown /> : <FaChevronRight />}
+                                                                </button>
+                                                            )}
+                                                            <span className="font-medium text-gray-900">{itemName}</span>
+                                                            {hasSubItems && (
+                                                                <span className="text-xs text-gray-500 bg-gray-200 px-2 py-1 rounded">
+                                                                    {item.subItems.length} sub-items
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex items-center gap-2">
+                                                            <button
+                                                                onClick={() => handleAddSubItem(item)}
+                                                                className="p-1 text-gray-400 hover:text-green-500 cursor-pointer"
+                                                                title="Add sub-item"
+                                                            >
+                                                                <FaPlus className="text-sm" />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleEditItem(item)}
+                                                                className="p-1 text-gray-400 hover:text-blue-500 cursor-pointer"
+                                                                title="Edit item"
+                                                            >
+                                                                <FaEdit className="text-sm" />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleDeleteItem(item)}
+                                                                className={`p-1 transition-colors cursor-pointer ${
+                                                                    deleteConfirm.type === 'item' && deleteConfirm.target === item
+                                                                        ? 'text-white bg-red-600 px-2 py-1 rounded'
+                                                                        : 'text-gray-400 hover:text-red-500'
+                                                                }`}
+                                                                title={
+                                                                    deleteConfirm.type === 'item' && deleteConfirm.target === item
+                                                                        ? 'Click again to confirm'
+                                                                        : 'Delete item'
+                                                                }
+                                                            >
+                                                                <FaTrash className="text-sm" />
+                                                                {deleteConfirm.type === 'item' && deleteConfirm.target === item && (
+                                                                    <span className="ml-1 text-xs">Confirm?</span>
+                                                                )}
+                                                            </button>
+                                                        </div>
+                                                    </div>
 
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation(); // Prevent event bubbling
-                                                            handleDeleteItem(item);
-                                                        }}
-                                                        className={`p-1 transition-colors cursor-pointer ${
-                                                            deleteConfirm.type === 'item' && deleteConfirm.target === item
-                                                                ? 'text-white bg-red-600 px-2 py-1 rounded'
-                                                                : 'text-gray-400 hover:text-red-500'
-                                                        }`}
-                                                        title={
-                                                            deleteConfirm.type === 'item' && deleteConfirm.target === item
-                                                                ? 'Click again to confirm'
-                                                                : 'Delete item'
-                                                        }
-                                                    >
-                                                        <FaTrash className="text-sm" />
-                                                        {deleteConfirm.type === 'item' && deleteConfirm.target === item && (
-                                                            <span className="ml-1 text-xs">Confirm?</span>
-                                                        )}
-                                                    </button>
+                                                    {/* Sub-items */}
+                                                    {hasSubItems && isExpanded && (
+                                                        <div className="pl-8 pr-3 pb-3">
+                                                            <div className="space-y-2">
+                                                                {item.subItems.map((subItem, subIndex) => (
+                                                                    <div
+                                                                        key={subIndex}
+                                                                        className="flex justify-between items-center p-2 bg-white rounded border hover:bg-gray-50 transition-colors"
+                                                                    >
+                                                                        <div className="flex-1">
+                                                                            <div className="flex items-center gap-2">
+                                                                                <span className="font-medium text-sm text-gray-700">{subItem.name}</span>
+                                                                                <span className="text-xs text-gray-500">:</span>
+                                                                                <span className="text-sm text-gray-600">{subItem.value}</span>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div className="flex items-center gap-1">
+                                                                            <button
+                                                                                onClick={() => handleEditSubItem(item, subItem)}
+                                                                                className="p-1 text-gray-400 hover:text-blue-500 cursor-pointer"
+                                                                                title="Edit sub-item"
+                                                                            >
+                                                                                <FaEdit className="text-xs" />
+                                                                            </button>
+                                                                            <button
+                                                                                onClick={() => handleDeleteSubItem(item, subItem)}
+                                                                                className={`p-1 transition-colors cursor-pointer ${
+                                                                                    deleteConfirm.type === 'subitem' && deleteConfirm.target === `${itemName}_${subItem.name}`
+                                                                                        ? 'text-white bg-red-600 px-2 py-1 rounded'
+                                                                                        : 'text-gray-400 hover:text-red-500'
+                                                                                }`}
+                                                                                title={
+                                                                                    deleteConfirm.type === 'subitem' && deleteConfirm.target === `${itemName}_${subItem.name}`
+                                                                                        ? 'Click again to confirm'
+                                                                                        : 'Delete sub-item'
+                                                                                }
+                                                                            >
+                                                                                <FaTrash className="text-xs" />
+                                                                                {deleteConfirm.type === 'subitem' && deleteConfirm.target === `${itemName}_${subItem.name}` && (
+                                                                                    <span className="ml-1 text-xs">Confirm?</span>
+                                                                                )}
+                                                                            </button>
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
 
                                     {/* Items Pagination */}
@@ -1145,6 +1338,73 @@ const ManageMetadata = () => {
                             >
                                 <FaSave />
                                 {editingItem ? 'Update' : 'Add'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Sub-Item Modal */}
+            {isSubItemModalOpen && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white max-w-md w-full rounded-xl">
+                        <div className="p-6 border-b border-gray-200">
+                            <h3 className="text-lg font-semibold text-gray-900">
+                                {editingSubItem ? 'Edit Sub-Item' : 'Add New Sub-Item'}
+                            </h3>
+                            <p className="text-sm text-gray-600 mt-1">
+                                Parent: {typeof selectedParentItem === 'string' ? selectedParentItem : selectedParentItem?.name}
+                            </p>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Sub-Item Name *
+                                </label>
+                                <input
+                                    type="text"
+                                    value={subItemForm.name}
+                                    onChange={(e) => setSubItemForm({...subItemForm, name: e.target.value})}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="Enter sub-item name..."
+                                    autoFocus
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Sub-Item Value *
+                                </label>
+                                <input
+                                    type="text"
+                                    value={subItemForm.value}
+                                    onChange={(e) => setSubItemForm({...subItemForm, value: e.target.value})}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="Enter sub-item value..."
+                                    onKeyPress={(e) => {
+                                        if (e.key === 'Enter') {
+                                            handleSaveSubItem();
+                                        }
+                                    }}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+                            <button
+                                onClick={() => setIsSubItemModalOpen(false)}
+                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSaveSubItem}
+                                disabled={!subItemForm.name.trim() || !subItemForm.value.trim()}
+                                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 flex items-center gap-2"
+                            >
+                                <FaSave />
+                                {editingSubItem ? 'Update' : 'Add'}
                             </button>
                         </div>
                     </div>
