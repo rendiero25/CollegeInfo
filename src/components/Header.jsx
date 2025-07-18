@@ -81,6 +81,7 @@ const Header = () => {
                         <ul className="flex flex-row w-full justify-between items-center gap-6 2xl:gap-12 font-medium text-black text-lg">
                             <li onClick={() => navigate("/")} className="cursor-pointer">Home</li>
                             <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">Explore Colleges</li>
+                            <li onClick={() => navigate("/explore-majors")} className="cursor-pointer">Explore Majors</li>
                             <li onClick={() => navigate("/explore-scholarships")} className="cursor-pointer">Explore Scholarships</li>
                             <li onClick={() => navigate("/about")} className="cursor-pointer">About</li>
                             <li onClick={() => navigate("/contact")} className="cursor-pointer">Contact</li>
@@ -129,6 +130,7 @@ const Header = () => {
                         <ul className="flex flex-col justify-between items-start text-white font-light text-5xl gap-8">
                             <li onClick={() => navigate("/")}>Home</li>
                             <li onClick={() => navigate("/explore-colleges")}>Explore Colleges</li>
+                            <li onClick={() => navigate("/explore-majors")}>Explore Majors</li>
                             <li onClick={() => navigate("/explore-scholarships")}>Explore Scholarships</li>
                             <li onClick={() => navigate("/about")}>About</li>
                             <li onClick={() => navigate("/contact")}>Contact</li>

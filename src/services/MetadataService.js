@@ -241,10 +241,9 @@ export const updateMetadataItem = async (metadataName, oldItem, newItem) => {
  * @param {string} metadataName
  * @param {string} parentItemName
  * @param {string} subItemName
- * @param {string} subItemValue
  * @returns {Promise<void>}
  */
-export const addSubItem = async (metadataName, parentItemName, subItemName, subItemValue) => {
+export const addSubItem = async (metadataName, parentItemName, subItemName) => {
     try {
         const metadataDoc = await getDoc(doc(db, 'metadata', metadataName));
 
@@ -272,8 +271,7 @@ export const addSubItem = async (metadataName, parentItemName, subItemName, subI
 
                     // Add new sub-item
                     itemObj.subItems.push({
-                        name: subItemName,
-                        value: subItemValue
+                        name: subItemName
                     });
 
                     return itemObj;
@@ -301,10 +299,9 @@ export const addSubItem = async (metadataName, parentItemName, subItemName, subI
  * @param {string} parentItemName
  * @param {string} oldSubItemName
  * @param {string} newSubItemName
- * @param {string} newSubItemValue
  * @returns {Promise<void>}
  */
-export const updateSubItem = async (metadataName, parentItemName, oldSubItemName, newSubItemName, newSubItemValue) => {
+export const updateSubItem = async (metadataName, parentItemName, oldSubItemName, newSubItemName) => {
     try {
         const metadataDoc = await getDoc(doc(db, 'metadata', metadataName));
 
@@ -328,8 +325,7 @@ export const updateSubItem = async (metadataName, parentItemName, oldSubItemName
                     const updatedSubItems = item.subItems.map(subItem => {
                         if (subItem.name === oldSubItemName) {
                             return {
-                                name: newSubItemName,
-                                value: newSubItemValue
+                                name: newSubItemName
                             };
                         }
                         return subItem;

@@ -65,8 +65,7 @@ const ManageMetadata = () => {
     });
     const [itemForm, setItemForm] = useState('');
     const [subItemForm, setSubItemForm] = useState({
-        name: '',
-        value: ''
+        name: ''
     });
 
     // Sorting states
@@ -125,8 +124,7 @@ const ManageMetadata = () => {
                 // Also search in sub-items if item has subItems
                 if (typeof item === 'object' && item.subItems) {
                     const subItemMatch = item.subItems.some(subItem => 
-                        subItem.name.toLowerCase().includes(itemSearchTerm.toLowerCase()) ||
-                        subItem.value.toLowerCase().includes(itemSearchTerm.toLowerCase())
+                        subItem.name.toLowerCase().includes(itemSearchTerm.toLowerCase())
                     );
                     return nameMatch || subItemMatch;
                 }
@@ -468,20 +466,20 @@ const ManageMetadata = () => {
     const handleAddSubItem = (parentItem) => {
         setSelectedParentItem(parentItem);
         setEditingSubItem(null);
-        setSubItemForm({ name: '', value: '' });
+        setSubItemForm({ name: '' });
         setIsSubItemModalOpen(true);
     };
 
     const handleEditSubItem = (parentItem, subItem) => {
         setSelectedParentItem(parentItem);
         setEditingSubItem(subItem);
-        setSubItemForm({ name: subItem.name, value: subItem.value });
+        setSubItemForm({ name: subItem.name });
         setIsSubItemModalOpen(true);
     };
 
     const handleSaveSubItem = async () => {
-        if (!subItemForm.name.trim() || !subItemForm.value.trim()) {
-            setError('Sub-item name and value are required');
+        if (!subItemForm.name.trim()) {
+            setError('Sub-item name is required');
             return;
         }
 
@@ -499,16 +497,14 @@ const ManageMetadata = () => {
                     selectedMetadata.name,
                     parentItemName,
                     editingSubItem.name,
-                    subItemForm.name.trim(),
-                    subItemForm.value.trim()
+                    subItemForm.name.trim()
                 );
             } else {
                 // Add new sub-item
                 await addSubItem(
                     selectedMetadata.name,
                     parentItemName,
-                    subItemForm.name.trim(),
-                    subItemForm.value.trim()
+                    subItemForm.name.trim()
                 );
             }
 
@@ -1103,8 +1099,6 @@ const ManageMetadata = () => {
                                                                         <div className="flex-1">
                                                                             <div className="flex items-center gap-2">
                                                                                 <span className="font-medium text-sm text-gray-700">{subItem.name}</span>
-                                                                                <span className="text-xs text-gray-500">:</span>
-                                                                                <span className="text-sm text-gray-600">{subItem.value}</span>
                                                                             </div>
                                                                         </div>
                                                                         <div className="flex items-center gap-1">
@@ -1369,19 +1363,6 @@ const ManageMetadata = () => {
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                     placeholder="Enter sub-item name..."
                                     autoFocus
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Sub-Item Value *
-                                </label>
-                                <input
-                                    type="text"
-                                    value={subItemForm.value}
-                                    onChange={(e) => setSubItemForm({...subItemForm, value: e.target.value})}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    placeholder="Enter sub-item value..."
                                     onKeyPress={(e) => {
                                         if (e.key === 'Enter') {
                                             handleSaveSubItem();
@@ -1400,7 +1381,7 @@ const ManageMetadata = () => {
                             </button>
                             <button
                                 onClick={handleSaveSubItem}
-                                disabled={!subItemForm.name.trim() || !subItemForm.value.trim()}
+                                disabled={!subItemForm.name.trim()}
                                 className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 flex items-center gap-2"
                             >
                                 <FaSave />

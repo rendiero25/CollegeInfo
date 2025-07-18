@@ -11,6 +11,7 @@ import DashboardStudent from "./pages/DashboardStudent.jsx"
 import DashboardParent from "./pages/DashboardParent.jsx"
 import DashboardAdmin from "./pages/DashboardAdmin.jsx"
 import ExploreColleges from "./pages/ExploreColleges.jsx"
+import ExploreMajors from "./pages/ExploreMajors.jsx"
 import ExploreScholarships from "./pages/ExploreScholarships.jsx"
 import UniversityProfile from "./pages/UniversityProfile.jsx"
 import ScholarshipProfile from "./pages/ScholarshipProfile.jsx"
@@ -73,6 +74,7 @@ const App = () => {
                     />
 
                     <Route path="/explore-colleges" element={<ExploreColleges />} />
+                    <Route path="/explore-majors" element={<ExploreMajors />} />
                     <Route path="/university/:id" element={<UniversityProfile />} />
                     <Route path="/explore-scholarships" element={<ExploreScholarships />} />
                     <Route path="/scholarship/:id" element={<ScholarshipProfile />} />

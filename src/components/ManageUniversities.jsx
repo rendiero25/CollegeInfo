@@ -6,7 +6,8 @@ import {
     addDoc,
     updateDoc,
     deleteDoc,
-    doc
+    doc,
+    getDoc
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import UniversityModal from './UniversityModal';
@@ -203,6 +204,30 @@ const ManageUniversities = () => {
 
     const handleSaveUniversity = async (universityData) => {
         console.log('handleSaveUniversity called with:', { universityData });
+        console.log('Major requirements data:', universityData.majors);
+        
+        // DETAILED DEBUG: Check each major and its requirements
+        if (universityData.majors && universityData.majors.length > 0) {
+            console.log('=== DETAILED MAJOR REQUIREMENTS DEBUG ===');
+            universityData.majors.forEach((major, index) => {
+                console.log(`Major ${index + 1}:`, {
+                    majorName: major.majorName,
+                    majorRanking: major.majorRanking,
+                    majorRequirements: major.majorRequirements,
+                    requirementsCount: major.majorRequirements?.length || 0
+                });
+                
+                if (major.majorRequirements && major.majorRequirements.length > 0) {
+                    console.log(`  Requirements for ${major.majorName}:`);
+                    major.majorRequirements.forEach((req, reqIndex) => {
+                        console.log(`    ${reqIndex + 1}. ${req.type}: ${req.value}${req.subItem ? ` (${req.subItem})` : ''}`);
+                    });
+                } else {
+                    console.log(`  No requirements for ${major.majorName}`);
+                }
+            });
+        }
+        
         setError('');
 
         try {
@@ -219,19 +244,71 @@ const ManageUniversities = () => {
             };
 
             console.log('Final data to save:', finalData);
+            console.log('Majors in final data:', finalData.majors);
+            
+            // ADDITIONAL DEBUG: Verify the structure will be saved correctly
+            console.log('=== FIRESTORE SAVE VERIFICATION ===');
+            console.log('Will save to collection: universities');
+            console.log('Document ID:', selectedUniversity?.id || 'NEW_DOCUMENT');
+            console.log('Major requirements structure for Firestore:');
+            finalData.majors.forEach((major, index) => {
+                console.log(`  majors[${index}].majorRequirements:`, major.majorRequirements);
+            });
 
             if (selectedUniversity) {
                 // Update existing university
                 console.log('Updating university:', selectedUniversity.id);
+                console.log('Update data payload:', JSON.stringify(finalData, null, 2));
                 const universityDoc = doc(db, 'universities', selectedUniversity.id);
                 await updateDoc(universityDoc, finalData);
                 console.log('University updated successfully');
+                
+                // VERIFICATION: Read back the saved data
+                console.log('=== VERIFYING SAVED DATA ===');
+                const savedDoc = await getDoc(universityDoc);
+                if (savedDoc.exists()) {
+                    const savedData = savedDoc.data();
+                    console.log('Saved majors:', savedData.majors);
+                    if (savedData.majors && savedData.majors.length > 0) {
+                        savedData.majors.forEach((major, index) => {
+                            console.log(`Saved major ${index + 1}:`, {
+                                majorName: major.majorName,
+                                majorRanking: major.majorRanking,
+                                majorRequirements: major.majorRequirements,
+                                requirementsCount: major.majorRequirements?.length || 0
+                            });
+                        });
+                    }
+                } else {
+                    console.log('Could not retrieve saved document for verification');
+                }
             } else {
                 // Add new university
                 console.log('Adding new university...');
+                console.log('New university data payload:', JSON.stringify(finalData, null, 2));
                 finalData.createdAt = new Date();
                 const docRef = await addDoc(collection(db, 'universities'), finalData);
                 console.log('University added successfully with ID:', docRef.id);
+                
+                // VERIFICATION: Read back the saved data
+                console.log('=== VERIFYING SAVED DATA ===');
+                const savedDoc = await getDoc(docRef);
+                if (savedDoc.exists()) {
+                    const savedData = savedDoc.data();
+                    console.log('Saved majors:', savedData.majors);
+                    if (savedData.majors && savedData.majors.length > 0) {
+                        savedData.majors.forEach((major, index) => {
+                            console.log(`Saved major ${index + 1}:`, {
+                                majorName: major.majorName,
+                                majorRanking: major.majorRanking,
+                                majorRequirements: major.majorRequirements,
+                                requirementsCount: major.majorRequirements?.length || 0
+                            });
+                        });
+                    }
+                } else {
+                    console.log('Could not retrieve saved document for verification');
+                }
             }
 
             // Reload universities

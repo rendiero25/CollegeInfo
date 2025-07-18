@@ -75,18 +75,23 @@ const UniversityProfile = () => {
     };
 
     const formatMajors = (majors) => {
-        if (!majors || !Array.isArray(majors)) return 'Not specified';
+        if (!majors || !Array.isArray(majors)) return [];
         
-        // Handle new format: array of {majorName, majorRanking}
+        // Handle new format: array of {majorName, majorRanking, majorRequirements}
         if (majors.length > 0 && typeof majors[0] === 'object' && majors[0].majorName) {
             return majors.map(major => ({
                 name: major.majorName,
-                ranking: major.majorRanking || 'N/A'
+                ranking: major.majorRanking || 'N/A',
+                requirements: major.majorRequirements || []
             }));
         }
         
         // Handle old format: array of strings
-        return majors.map(major => ({ name: major, ranking: 'N/A' }));
+        return majors.map(major => ({ 
+            name: major, 
+            ranking: 'N/A',
+            requirements: []
+        }));
     };
 
     const formatPrograms = (programs) => {
@@ -295,25 +300,64 @@ const UniversityProfile = () => {
                                     <FiBookOpen className="w-5 h-5 text-secondary" />
                                     Available Majors ({formatMajors(university.majors).length})
                                 </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 gap-4">
                                     {formatMajors(university.majors).length > 0 ? (
                                         formatMajors(university.majors).map((major, index) => (
-                                            <div key={index} className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                                                <div className="flex justify-between items-start">
+                                            <div key={index} className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                                                <div className="flex justify-between items-start mb-4">
                                                     <div className="flex-1">
-                                                        <h4 className="font-semibold text-black">{major.name}</h4>
+                                                        <h4 className="font-semibold text-black text-lg">{major.name}</h4>
                                                         {major.ranking !== 'N/A' && (
-                                                            <div className="flex items-center gap-1 mt-1">
+                                                            <div className="flex items-center gap-1 mt-2">
                                                                 <FiAward className="w-4 h-4 text-secondary" />
-                                                                <span className="text-sm text-black">Rank: {major.ranking}</span>
+                                                                <span className="text-sm text-black">Rank: #{major.ranking}</span>
                                                             </div>
                                                         )}
                                                     </div>
                                                 </div>
+                                                
+                                                {/* Major Requirements */}
+                                                {major.requirements && major.requirements.length > 0 && (
+                                                    <div className="mt-4 pt-4 border-t border-blue-200">
+                                                        <h5 className="font-medium text-black mb-3 flex items-center gap-2">
+                                                            <BiAbacus className="w-4 h-4 text-secondary" />
+                                                            Major Requirements
+                                                        </h5>
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                                            {major.requirements.map((requirement, reqIndex) => {
+                                                                // Handle both string and object format
+                                                                let reqText = '';
+                                                                if (typeof requirement === 'string') {
+                                                                    reqText = requirement;
+                                                                } else if (requirement && typeof requirement === 'object') {
+                                                                    if (requirement.type && requirement.value) {
+                                                                        reqText = `${requirement.type}: ${requirement.value}`;
+                                                                        if (requirement.subItem) {
+                                                                            reqText += ` (${requirement.subItem})`;
+                                                                        }
+                                                                    } else {
+                                                                        reqText = 'Invalid requirement format';
+                                                                    }
+                                                                }
+                                                                
+                                                                return (
+                                                                    <div 
+                                                                        key={reqIndex} 
+                                                                        className="bg-white border border-blue-300 rounded-md px-3 py-2"
+                                                                    >
+                                                                        <span className="text-sm text-gray-700 font-medium">
+                                                                            {reqText}
+                                                                        </span>
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         ))
                                     ) : (
-                                        <div className="col-span-2 text-center py-8 text-gray-500">
+                                        <div className="text-center py-8 text-gray-500">
                                             <FiBookOpen className="w-12 h-12 mx-auto mb-2 text-gray-300" />
                                             No major information available
                                         </div>

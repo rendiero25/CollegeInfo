@@ -120,19 +120,57 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
     useEffect(() => {
         if (university) {
+            console.log('=== LOADING UNIVERSITY DATA FOR EDIT ===');
+            console.log('Raw university data:', university);
+            console.log('University majors:', university.majors);
+            
             // Handle majors - convert from old format to new format if needed
             let majorsData = [];
             if (university.majors) {
                 if (Array.isArray(university.majors)) {
+                    console.log('Processing majors array of length:', university.majors.length);
+                    console.log('First major type:', typeof university.majors[0]);
+                    console.log('First major data:', university.majors[0]);
+                    
                     // Check if it's new format (array of objects) or old format (array of strings)
                     if (university.majors.length > 0 && typeof university.majors[0] === 'object') {
+                        console.log('Using NEW format (array of objects)');
                         // New format: array of {majorName, majorRanking, majorRequirements}
-                        majorsData = university.majors.map(major => ({
-                            majorName: major.majorName,
-                            majorRanking: major.majorRanking,
-                            majorRequirements: major.majorRequirements || []
-                        }));
+                        majorsData = university.majors.map((major, majorIndex) => {
+                            console.log(`Processing major ${majorIndex + 1}: ${major.majorName}`);
+                            console.log(`  Original majorRequirements:`, major.majorRequirements);
+                            console.log(`  majorRequirements type:`, typeof major.majorRequirements);
+                            console.log(`  majorRequirements isArray:`, Array.isArray(major.majorRequirements));
+                            console.log(`  majorRequirements length:`, major.majorRequirements?.length);
+                            
+                            const processedRequirements = major.majorRequirements ? major.majorRequirements.map((req, reqIndex) => {
+                                console.log(`    Processing requirement ${reqIndex + 1}:`, req);
+                                // Convert string requirements to object format if needed
+                                if (typeof req === 'string') {
+                                    const parts = req.split(':');
+                                    const processedReq = {
+                                        type: parts[0].trim(),
+                                        value: parts[1] ? parts[1].trim() : '',
+                                        subItem: null
+                                    };
+                                    console.log(`    Converted string requirement to object:`, processedReq);
+                                    return processedReq;
+                                }
+                                console.log(`    Using existing object requirement:`, req);
+                                return req;
+                            }) : [];
+                            
+                            console.log(`  Final processed requirements for ${major.majorName}:`, processedRequirements);
+                            console.log(`  Final processed requirements count:`, processedRequirements.length);
+                            
+                            return {
+                                majorName: major.majorName,
+                                majorRanking: major.majorRanking,
+                                majorRequirements: processedRequirements
+                            };
+                        });
                     } else {
+                        console.log('Using OLD format (array of strings)');
                         // Old format: array of strings, convert to new format with default ranking
                         majorsData = university.majors.map(major => ({
                             majorName: major,
@@ -142,8 +180,15 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                     }
                 }
             }
+            
+            console.log('Processed majors data:', majorsData);
+            majorsData.forEach((major, index) => {
+                console.log(`Major ${index + 1}: ${major.majorName}`);
+                console.log(`  Ranking: ${major.majorRanking}`);
+                console.log(`  Requirements:`, major.majorRequirements);
+            });
 
-            setFormData({
+            const newFormData = {
                 name: university.name || '',
                 country: university.country || '',
                 majors: majorsData,
@@ -153,7 +198,12 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 description: university.description || '',
                 image: typeof university.image === 'string' ? university.image : (university.image?.url || ''),
                 webAddress: university.webAddress || ''
-            });
+            };
+            
+            console.log('Setting formData:', newFormData);
+            console.log('FormData majors:', newFormData.majors);
+            
+            setFormData(newFormData);
 
             setCurrentRequirement('');
             setRequirementValue('');
@@ -228,7 +278,13 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 requirementText = `${currentRequirement} (${currentRequirementSubItem})`;
             }
             
-            const newRequirement = `${requirementText}: ${requirementValue.trim()}`;
+            // Create requirement object instead of string
+            const newRequirement = {
+                type: requirementText,
+                value: requirementValue.trim(),
+                subItem: currentRequirementSubItem || null
+            };
+            
             setMajorRequirements(prev => [...prev, newRequirement]);
             setCurrentRequirement('');
             setCurrentRequirementSubItem('');
@@ -243,7 +299,12 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
     // Fungsi untuk mendapatkan requirement types yang sudah dipilih untuk major saat ini
     const getUsedRequirementTypesForMajor = () => {
-        return majorRequirements.map(req => req.split(':')[0].trim());
+        return majorRequirements.map(req => {
+            if (typeof req === 'string') {
+                return req.split(':')[0].trim();
+            }
+            return req.type;
+        });
     };
 
     // Fungsi untuk menambahkan major dengan ranking dan requirements
@@ -304,9 +365,32 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
     // Fungsi untuk memulai edit major
     const startEditMajor = (index) => {
+        console.log('=== STARTING EDIT MAJOR ===');
+        console.log('Index:', index);
+        console.log('Major to edit:', formData.majors[index]);
+        console.log('Major requirements:', formData.majors[index].majorRequirements);
+        console.log('Major requirements length:', formData.majors[index].majorRequirements?.length || 0);
+        
+        // Verify each requirement
+        if (formData.majors[index].majorRequirements && formData.majors[index].majorRequirements.length > 0) {
+            formData.majors[index].majorRequirements.forEach((req, reqIndex) => {
+                console.log(`  Requirement ${reqIndex + 1}:`, req);
+            });
+        } else {
+            console.log('  No requirements found for this major');
+        }
+        
         setEditingMajorIndex(index);
         setEditMajorRanking(formData.majors[index].majorRanking.toString());
-        setEditMajorRequirements(formData.majors[index].majorRequirements || []);
+        
+        const requirementsToEdit = formData.majors[index].majorRequirements || [];
+        console.log('Setting editMajorRequirements to:', requirementsToEdit);
+        setEditMajorRequirements(requirementsToEdit);
+        
+        // Verify the state was set correctly
+        setTimeout(() => {
+            console.log('After state update - editMajorRequirements should be:', requirementsToEdit);
+        }, 100);
     };
 
     // Fungsi untuk menambahkan requirement ke major yang sedang di-edit
@@ -319,11 +403,38 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 requirementText = `${currentRequirement} (${currentRequirementSubItem})`;
             }
             
-            const newRequirement = `${requirementText}: ${requirementValue.trim()}`;
-            setEditMajorRequirements(prev => [...prev, newRequirement]);
+            // Create requirement object instead of string
+            const newRequirement = {
+                type: requirementText,
+                value: requirementValue.trim(),
+                subItem: currentRequirementSubItem || null
+            };
+            
+            console.log('=== ADDING REQUIREMENT TO EDIT MAJOR ===');
+            console.log('Current requirement:', currentRequirement);
+            console.log('Requirement value:', requirementValue);
+            console.log('Sub-item:', currentRequirementSubItem);
+            console.log('New requirement object:', newRequirement);
+            console.log('Current editMajorRequirements before adding:', editMajorRequirements);
+            console.log('Editing major index:', editingMajorIndex);
+            
+            setEditMajorRequirements(prev => {
+                const updated = [...prev, newRequirement];
+                console.log('Updated editMajorRequirements:', updated);
+                console.log('Updated editMajorRequirements length:', updated.length);
+                console.log('First requirement in updated array:', updated[0]);
+                return updated;
+            });
+            
             setCurrentRequirement('');
             setCurrentRequirementSubItem('');
             setRequirementValue('');
+        } else {
+            console.log('=== FAILED TO ADD REQUIREMENT ===');
+            console.log('Current requirement:', currentRequirement);
+            console.log('Requirement value:', requirementValue);
+            console.log('Value trimmed:', requirementValue.trim());
+            console.log('Both conditions met:', currentRequirement && requirementValue.trim());
         }
     };
 
@@ -334,7 +445,12 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
     // Fungsi untuk mendapatkan requirement types yang sudah dipilih untuk major yang sedang di-edit
     const getUsedRequirementTypesForEdit = () => {
-        return editMajorRequirements.map(req => req.split(':')[0].trim());
+        return editMajorRequirements.map(req => {
+            if (typeof req === 'string') {
+                return req.split(':')[0].trim();
+            }
+            return req.type;
+        });
     };
 
     // Fungsi untuk menyimpan edit major
@@ -350,19 +466,86 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             return;
         }
 
-        setFormData(prev => ({
-            ...prev,
-            majors: prev.majors.map((major, index) => 
-                index === editingMajorIndex 
-                    ? { ...major, majorRanking: rankingValue, majorRequirements: editMajorRequirements }
-                    : major
-            )
-        }));
+        console.log('=== SAVING EDIT MAJOR ===');
+        console.log('Editing major index:', editingMajorIndex);
+        console.log('New ranking value:', rankingValue);
+        console.log('Current editMajorRequirements:', editMajorRequirements);
+        console.log('Current editMajorRequirements length:', editMajorRequirements.length);
+        console.log('Current formData.majors before update:', formData.majors);
+        
+        // Verify each requirement in editMajorRequirements
+        editMajorRequirements.forEach((req, index) => {
+            console.log(`Requirement ${index + 1}:`, {
+                type: req.type,
+                value: req.value,
+                subItem: req.subItem,
+                isValid: req.type && req.value,
+                fullObject: req
+            });
+        });
 
-        // Clear edit state
-        setEditingMajorIndex(-1);
-        setEditMajorRanking('');
-        setEditMajorRequirements([]);
+        // CRITICAL FIX: Ensure we have the latest requirements
+        // Use functional update to get the most current state
+        setFormData(prev => {
+            console.log('=== UPDATING FORMDATA MAJORS ===');
+            console.log('Previous formData.majors:', prev.majors);
+            console.log('editingMajorIndex:', editingMajorIndex);
+            console.log('editMajorRequirements at save time:', editMajorRequirements);
+            
+            const updatedMajors = prev.majors.map((major, index) => {
+                if (index === editingMajorIndex) {
+                    const updatedMajor = { 
+                        ...major, 
+                        majorRanking: rankingValue, 
+                        majorRequirements: [...editMajorRequirements] // Use current state
+                    };
+                    console.log('Updated major:', updatedMajor);
+                    console.log('Updated major requirements:', updatedMajor.majorRequirements);
+                    console.log('Updated major requirements length:', updatedMajor.majorRequirements.length);
+                    
+                    // Additional validation
+                    if (updatedMajor.majorRequirements.length === 0) {
+                        console.warn('WARNING: majorRequirements is empty after update!');
+                        console.warn('editMajorRequirements was:', editMajorRequirements);
+                    }
+                    
+                    return updatedMajor;
+                } else {
+                    return major;
+                }
+            });
+            
+            console.log('Updated majors array:', updatedMajors);
+            console.log('Major at edited index:', updatedMajors[editingMajorIndex]);
+            console.log('Requirements in major at edited index:', updatedMajors[editingMajorIndex]?.majorRequirements);
+            
+            const newFormData = {
+                ...prev,
+                majors: updatedMajors
+            };
+            
+            console.log('New formData will be:', newFormData);
+            console.log('New formData majors:', newFormData.majors);
+            
+            return newFormData;
+        });
+
+        // VERIFICATION: Check if the update was successful
+        setTimeout(() => {
+            console.log('=== POST-UPDATE VERIFICATION ===');
+            console.log('FormData after state update:', formData);
+            console.log('Major at index', editingMajorIndex, ':', formData.majors[editingMajorIndex]);
+            console.log('Requirements in updated major:', formData.majors[editingMajorIndex]?.majorRequirements);
+        }, 100);
+
+        // Clear edit state AFTER formData update
+        setTimeout(() => {
+            console.log('=== CLEARING EDIT STATE ===');
+            setEditingMajorIndex(-1);
+            setEditMajorRanking('');
+            setEditMajorRequirements([]);
+            console.log('Edit state cleared');
+        }, 100); // Small delay to ensure state update completes
         
         // Clear any previous errors
         if (errors.majors) {
@@ -402,8 +585,94 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         }, 30000);
 
         try {
-            console.log('Starting to save university...', formData);
-            await onSave(formData);
+            console.log('=== SUBMITTING UNIVERSITY DATA ===');
+            
+            // CRITICAL FIX: Prepare final form data with any unsaved major edits
+            let finalFormData = { ...formData };
+            
+            if (editingMajorIndex !== -1) {
+                console.log('=== AUTO-SAVING EDIT MAJOR BEFORE SUBMIT ===');
+                console.log('Editing major index:', editingMajorIndex);
+                console.log('Edit major requirements to save:', editMajorRequirements);
+                console.log('Edit major requirements length:', editMajorRequirements.length);
+                
+                // Save the currently editing major to final form data
+                const rankingValue = parseInt(editMajorRanking);
+                if (!isNaN(rankingValue) && rankingValue >= 1) {
+                    finalFormData = {
+                        ...finalFormData,
+                        majors: finalFormData.majors.map((major, index) => {
+                            if (index === editingMajorIndex) {
+                                const updatedMajor = { 
+                                    ...major, 
+                                    majorRanking: rankingValue, 
+                                    majorRequirements: [...editMajorRequirements] // Save current edit requirements
+                                };
+                                console.log('Auto-saved major:', updatedMajor);
+                                console.log('Auto-saved major requirements:', updatedMajor.majorRequirements);
+                                console.log('Auto-saved major requirements length:', updatedMajor.majorRequirements.length);
+                                return updatedMajor;
+                            }
+                            return major;
+                        })
+                    };
+                    
+                    // Also update the formData state to keep UI in sync
+                    setFormData(finalFormData);
+                    
+                    // Clear edit state
+                    setEditingMajorIndex(-1);
+                    setEditMajorRanking('');
+                    setEditMajorRequirements([]);
+                }
+            }
+            
+            console.log('Final form data to save:', finalFormData);
+            console.log('Major requirements details:', finalFormData.majors.map(major => ({
+                majorName: major.majorName,
+                majorRanking: major.majorRanking,
+                majorRequirements: major.majorRequirements,
+                requirementsCount: major.majorRequirements?.length || 0
+            })));
+            
+            // Deep verification of requirements structure
+            console.log('=== DETAILED REQUIREMENTS VERIFICATION ===');
+            finalFormData.majors.forEach((major, majorIndex) => {
+                console.log(`Major ${majorIndex + 1}: ${major.majorName}`);
+                console.log(`  Ranking: ${major.majorRanking}`);
+                console.log(`  Requirements count: ${major.majorRequirements?.length || 0}`);
+                
+                if (major.majorRequirements && major.majorRequirements.length > 0) {
+                    major.majorRequirements.forEach((req, reqIndex) => {
+                        console.log(`  Requirement ${reqIndex + 1}:`, {
+                            type: req.type,
+                            value: req.value,
+                            subItem: req.subItem,
+                            fullObject: req
+                        });
+                    });
+                } else {
+                    console.log(`  No requirements found for ${major.majorName}`);
+                }
+            });
+            
+            console.log('=== DETAILED MAJOR REQUIREMENTS CHECK ===');
+            formData.majors.forEach((major, index) => {
+                console.log(`Major ${index + 1}: ${major.majorName}`);
+                console.log(`  Ranking: ${major.majorRanking}`);
+                console.log(`  Requirements count: ${major.majorRequirements?.length || 0}`);
+                if (major.majorRequirements && major.majorRequirements.length > 0) {
+                    major.majorRequirements.forEach((req, reqIndex) => {
+                        console.log(`    Requirement ${reqIndex + 1}:`, req);
+                    });
+                }
+            });
+            
+            console.log('=== FINAL DATA BEFORE SAVE ===');
+            console.log('Complete finalFormData:', JSON.stringify(finalFormData, null, 2));
+            console.log('Specifically, finalFormData.majors:', JSON.stringify(finalFormData.majors, null, 2));
+            
+            await onSave(finalFormData);
             console.log('University saved successfully');
             clearTimeout(timeoutId);
             onClose();
@@ -632,7 +901,16 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                                 className="flex items-center justify-between p-2 bg-green-50 border border-green-200 rounded text-sm"
                                                             >
                                                                 <span className="text-green-800">
-                                                                    {requirement}
+                                                                    {(() => {
+                                                                        if (typeof requirement === 'string') {
+                                                                            return requirement;
+                                                                        } else if (requirement && typeof requirement === 'object' && requirement.type && requirement.value) {
+                                                                            return `${requirement.type}: ${requirement.value}${requirement.subItem ? ` (${requirement.subItem})` : ''}`;
+                                                                        } else {
+                                                                            console.warn('Invalid requirement format:', requirement);
+                                                                            return 'Invalid requirement format';
+                                                                        }
+                                                                    })()}
                                                                 </span>
                                                                 <button
                                                                     type="button"
@@ -756,7 +1034,16 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                                     key={reqIndex}
                                                                     className="inline-block px-2 py-1 bg-green-100 text-green-800 rounded text-xs"
                                                                 >
-                                                                    {requirement}
+                                                                    {(() => {
+                                                                        if (typeof requirement === 'string') {
+                                                                            return requirement;
+                                                                        } else if (requirement && typeof requirement === 'object' && requirement.type && requirement.value) {
+                                                                            return `${requirement.type}: ${requirement.value}${requirement.subItem ? ` (${requirement.subItem})` : ''}`;
+                                                                        } else {
+                                                                            console.warn('Invalid requirement format:', requirement);
+                                                                            return 'Invalid requirement format';
+                                                                        }
+                                                                    })()}
                                                                 </span>
                                                             ))}
                                                         </div>
@@ -848,9 +1135,18 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                                         key={reqIndex}
                                                                         className="flex items-center justify-between p-1 bg-green-100 border border-green-200 rounded text-xs"
                                                                     >
-                                                                        <span className="text-green-800">
-                                                                            {requirement}
-                                                                        </span>
+                                                                <span className="text-green-800">
+                                                                    {(() => {
+                                                                        if (typeof requirement === 'string') {
+                                                                            return requirement;
+                                                                        } else if (requirement && typeof requirement === 'object' && requirement.type && requirement.value) {
+                                                                            return `${requirement.type}: ${requirement.value}${requirement.subItem ? ` (${requirement.subItem})` : ''}`;
+                                                                        } else {
+                                                                            console.warn('Invalid requirement format:', requirement);
+                                                                            return 'Invalid requirement format';
+                                                                        }
+                                                                    })()}
+                                                                </span>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => removeRequirementFromEditMajor(reqIndex)}

@@ -1,14 +1,16 @@
-import {useLocation} from "react-router-dom";
+import {useLocation, useNavigate} from "react-router-dom";
 
 import LogoPear from "../assets/pear/PEAR_LOGO.png"
 
 const Footer = () => {
 
     const location = useLocation();
+    const navigate = useNavigate();
 
     const visibleFooter = [
         "/", 
         "/explore-colleges", 
+        "/explore-majors",
         "/explore-scholarships", 
         "/about", 
         "/contact",
@@ -47,6 +49,7 @@ const Footer = () => {
                             <ul className="flex flex-col lg:flex-row w-full justify-center items-center gap-10 font-bold text-black text-xl">
                                 <li onClick={() => navigate("/")}>Home</li>
                                 <li onClick={() => navigate("/explore-colleges")}>Explore Colleges</li>
+                                <li onClick={() => navigate("/explore-majors")}>Explore Majors</li>
                                 <li onClick={() => navigate("/explore-scholarships")}>Explore Scholarships</li>
                                 <li onClick={() => navigate("/about")}>About</li>
                                 <li onClick={() => navigate("/contact")}>Contact</li>
