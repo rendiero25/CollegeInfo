@@ -356,6 +356,42 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         }
     };
 
+    // Fungsi untuk menambahkan semua major yang tersedia sekaligus
+    const handleAddAllMajors = () => {
+        const availableUnaddedMajors = availableMajors.filter(major => 
+            !formData.majors.some(m => m.majorName === major)
+        );
+
+        if (availableUnaddedMajors.length === 0) {
+            return;
+        }
+
+        // Add all majors with default ranking and empty requirements
+        const newMajors = availableUnaddedMajors.map(majorName => ({
+            majorName: majorName,
+            majorRanking: 1, // Default ranking
+            majorRequirements: []
+        }));
+
+        setFormData(prev => ({
+            ...prev,
+            majors: [...prev.majors, ...newMajors]
+        }));
+
+        // Clear any previous errors
+        if (errors.majors) {
+            setErrors(prev => ({
+                ...prev,
+                majors: undefined
+            }));
+        }
+
+        // Reset current major selection
+        setCurrentMajor('');
+        setMajorRanking('');
+        setMajorRequirements([]);
+    };
+
     const removeMajor = (index) => {
         setFormData(prev => ({
             ...prev,
@@ -772,10 +808,19 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                         {/* Dropdown untuk memilih major */}
                                         <select
                                             value={currentMajor}
-                                            onChange={(e) => setCurrentMajor(e.target.value)}
+                                            onChange={(e) => {
+                                                if (e.target.value === 'ADD_ALL') {
+                                                    handleAddAllMajors();
+                                                } else {
+                                                    setCurrentMajor(e.target.value);
+                                                }
+                                            }}
                                             className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                         >
                                             <option value="">Select Major</option>
+                                            {availableMajors.filter(major => !formData.majors.some(m => m.majorName === major)).length > 1 && (
+                                                <option value="ADD_ALL">Add All Available Majors</option>
+                                            )}
                                             {availableMajors
                                                 .filter(major => !formData.majors.some(m => m.majorName === major))
                                                 .map((major, index) => (

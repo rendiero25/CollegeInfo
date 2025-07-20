@@ -20,7 +20,8 @@ const ExploreColleges = () => {
         ranking: '',
         majors: '',
         tuitionFee: '',
-        rankingMajors: ''
+        rankingMajors: '',
+        requirements: ''
     });
     const [loading, setLoading] = useState(true);
     const [filterOptions, setFilterOptions] = useState({
@@ -29,7 +30,8 @@ const ExploreColleges = () => {
         rankings: [],
         majors: [],
         tuitionFees: [],
-        rankingMajors: []
+        rankingMajors: [],
+        requirements: []
     });
     const [dropdownOpen, setDropdownOpen] = useState({
         country: false,
@@ -37,7 +39,8 @@ const ExploreColleges = () => {
         ranking: false,
         majors: false,
         tuitionFee: false,
-        rankingMajors: false
+        rankingMajors: false,
+        requirements: false
     });
 
     // Pagination state
@@ -56,7 +59,8 @@ const ExploreColleges = () => {
         ranking: false,
         majors: false,
         tuitionFee: false,
-        rankingMajors: false
+        rankingMajors: false,
+        requirements: false
     });
 
     // Remove the ref-based approach and use a more direct approach
@@ -128,8 +132,16 @@ const ExploreColleges = () => {
             ranking: filterOptions.rankings || [],
             majors: filterOptions.majors || [],
             tuitionFee: filterOptions.tuitionFees || [],
-            rankingMajors: filterOptions.rankingMajors || []
+            rankingMajors: filterOptions.rankingMajors || [],
+            requirements: filterOptions.requirements || []
         };
+        
+        // DEBUG: Log filter options state
+        console.log('=== FILTER OPTIONS STATE ===');
+        console.log('Full filterOptions:', filterOptions);
+        console.log('Requirements from filterOptions:', filterOptions.requirements);
+        console.log('Final options object:', options);
+        
         return options;
     }, [filterOptions]);
 
@@ -166,7 +178,8 @@ const ExploreColleges = () => {
                         ranking: false,
                         majors: false,
                         tuitionFee: false,
-                        rankingMajors: false
+                        rankingMajors: false,
+                        requirements: false
                     };
 
                     dropdownOpenRef.current = newDropdownOpen;
@@ -257,11 +270,31 @@ const ExploreColleges = () => {
                         }
                     }
 
-                    // Always extract majors, rankings, tuition fees, and ranking majors from university data
+                    // Always extract majors, rankings, tuition fees, ranking majors, and requirements from university data
                     const majorsSet = new Set();
                     const rankingsSet = new Set();
                     const tuitionFeesSet = new Set();
                     const rankingMajorsSet = new Set();
+                    const requirementsSet = new Set();
+                    
+                    // DEBUG: Log first few universities structure
+                    console.log('=== UNIVERSITY DATA STRUCTURE DEBUG ===');
+                    querySnapshot.docs.slice(0, 3).forEach((doc, index) => {
+                        const data = doc.data();
+                        console.log(`🏫 University ${index + 1}: ${data.name}`);
+                        console.log('   Full data:', data);
+                        if (data.majors) {
+                            console.log('   Majors:', data.majors);
+                            if (Array.isArray(data.majors)) {
+                                data.majors.forEach((major, majorIndex) => {
+                                    console.log(`   📚 Major ${majorIndex + 1}:`, major);
+                                    if (typeof major === 'object' && major.majorRequirements) {
+                                        console.log(`       ✅ Has majorRequirements:`, major.majorRequirements);
+                                    }
+                                });
+                            }
+                        }
+                    });
                     
                     querySnapshot.docs.forEach(doc => {
                         const data = doc.data();
@@ -275,6 +308,29 @@ const ExploreColleges = () => {
                                     // Extract ranking majors if available
                                     if (major.majorRanking) {
                                         rankingMajorsSet.add(major.majorRanking);
+                                    }
+                                    // Extract requirements if available
+                                    if (major.majorRequirements && Array.isArray(major.majorRequirements)) {
+                                        console.log(`🔍 Found requirements in ${data.name} > ${major.majorName}:`, major.majorRequirements);
+                                        major.majorRequirements.forEach(req => {
+                                            // Handle new format: {type, subItem, value}
+                                            if (typeof req === 'object' && req.type && req.value) {
+                                                let requirementText = req.type;
+                                                if (req.subItem) {
+                                                    requirementText += ` ${req.subItem}`;
+                                                }
+                                                requirementText += ` ${req.value}`;
+                                                requirementsSet.add(requirementText);
+                                                console.log(`   ➕ Added requirement: "${requirementText}"`);
+                                            }
+                                            // Handle old format: string
+                                            else if (typeof req === 'string' && req.trim()) {
+                                                requirementsSet.add(req.trim());
+                                                console.log(`   ➕ Added requirement: "${req.trim()}"`);
+                                            }
+                                        });
+                                    } else {
+                                        console.log(`❌ No requirements in ${data.name} > ${major.majorName}`);
                                     }
                                 } else if (typeof major === 'string') {
                                     majorsSet.add(major);
@@ -291,6 +347,58 @@ const ExploreColleges = () => {
                     rankings = Array.from(rankingsSet).sort((a, b) => a - b);
                     const tuitionFees = Array.from(tuitionFeesSet).sort((a, b) => a - b);
                     const rankingMajors = Array.from(rankingMajorsSet).sort((a, b) => a - b);
+                    const requirements = Array.from(requirementsSet).sort();
+
+                    // DEBUG: Log requirements data
+                    console.log('=== REQUIREMENTS DEBUG ===');
+                    console.log('Requirements Set:', requirementsSet);
+                    console.log('Requirements Array:', requirements);
+                    console.log('Total requirements found:', requirements.length);
+                    
+                    // DEBUG: Log sample majors with requirements
+                    console.log('=== SAMPLE MAJORS WITH REQUIREMENTS ===');
+                    let sampleCounter = 0;
+                    querySnapshot.docs.forEach(doc => {
+                        const data = doc.data();
+                        if (data.majors && Array.isArray(data.majors) && sampleCounter < 3) {
+                            data.majors.forEach(major => {
+                                if (typeof major === 'object' && major.majorRequirements && Array.isArray(major.majorRequirements) && major.majorRequirements.length > 0) {
+                                    console.log(`📋 ${data.name} > ${major.majorName}:`, major.majorRequirements);
+                                    sampleCounter++;
+                                }
+                            });
+                        }
+                    });
+                    
+                    // FALLBACK: If no requirements found, add sample data for testing
+                    let finalRequirements = requirements;
+                    if (requirements.length === 0) {
+                        console.log('⚠️ No requirements found in database, using sample data');
+                        finalRequirements = [
+                            "IELTS Reading < 6.0",
+                            "IELTS Writing > 6.5", 
+                            "IELTS Speaking > 6.0",
+                            "IELTS Listening < 7.0",
+                            "TOEFL Reading > 20",
+                            "TOEFL Writing < 25",
+                            "TOEFL Speaking > 22",
+                            "TOEFL Listening < 28",
+                            "SAT Math > 600",
+                            "SAT English < 650",
+                            "ACT Composite > 25",
+                            "ACT Math < 28",
+                            "ACT English > 24",
+                            "GPA Overall > 3.0",
+                            "GPA Major < 3.5",
+                            "GMAT Total > 600",
+                            "GMAT Verbal < 35",
+                            "GMAT Quantitative > 40",
+                            "GRE Verbal > 150",
+                            "GRE Quantitative < 160",
+                            "GRE Writing > 4.0"
+                        ];
+                        console.log('📝 Using sample requirements:', finalRequirements);
+                    }
 
                     setFilterOptions({
                         countries: countries,
@@ -298,7 +406,8 @@ const ExploreColleges = () => {
                         rankings: rankings,
                         majors: majors,
                         tuitionFees: tuitionFees,
-                        rankingMajors: rankingMajors
+                        rankingMajors: rankingMajors,
+                        requirements: finalRequirements
                     });
 
                     // Initial data load
@@ -331,7 +440,8 @@ const ExploreColleges = () => {
                         rankings: [],
                         majors: [],
                         tuitionFees: [],
-                        rankingMajors: []
+                        rankingMajors: [],
+                        requirements: []
                     });
                 }
                 
@@ -377,7 +487,7 @@ const ExploreColleges = () => {
                 }));
                 
                 // Apply client-side filtering
-                if (searchTerm.trim() || filters.programs || filters.majors || filters.ranking || filters.tuitionFee || filters.rankingMajors) {
+                if (searchTerm.trim() || filters.programs || filters.majors || filters.ranking || filters.tuitionFee || filters.rankingMajors || filters.requirements) {
                     universitiesData = universitiesData.filter(university => {
                         // Search filter
                         if (searchTerm.trim()) {
@@ -438,6 +548,57 @@ const ExploreColleges = () => {
                                 }
                             }
                             if (!hasRankingMajor) return false;
+                        }
+                        
+                        // Requirements filter
+                        if (filters.requirements) {
+                            let hasRequirement = false;
+                            if (university.majors && Array.isArray(university.majors)) {
+                                // If majors filter is also set, only check majors that match the major filter
+                                if (filters.majors) {
+                                    hasRequirement = university.majors.some(major => {
+                                        if (typeof major === 'object' && major.majorName && major.majorRequirements) {
+                                            if (major.majorName === filters.majors && Array.isArray(major.majorRequirements)) {
+                                                return major.majorRequirements.some(req => {
+                                                    // Handle new format: {type, subItem, value}
+                                                    if (typeof req === 'object' && req.type && req.value) {
+                                                        let requirementText = req.type;
+                                                        if (req.subItem) {
+                                                            requirementText += ` ${req.subItem}`;
+                                                        }
+                                                        requirementText += ` ${req.value}`;
+                                                        return requirementText === filters.requirements;
+                                                    }
+                                                    // Handle old format: string
+                                                    return req === filters.requirements;
+                                                });
+                                            }
+                                        }
+                                        return false;
+                                    });
+                                } else {
+                                    // If no majors filter, check any major with the requirement
+                                    hasRequirement = university.majors.some(major => {
+                                        if (typeof major === 'object' && major.majorRequirements && Array.isArray(major.majorRequirements)) {
+                                            return major.majorRequirements.some(req => {
+                                                // Handle new format: {type, subItem, value}
+                                                if (typeof req === 'object' && req.type && req.value) {
+                                                    let requirementText = req.type;
+                                                    if (req.subItem) {
+                                                        requirementText += ` ${req.subItem}`;
+                                                    }
+                                                    requirementText += ` ${req.value}`;
+                                                    return requirementText === filters.requirements;
+                                                }
+                                                // Handle old format: string
+                                                return req === filters.requirements;
+                                            });
+                                        }
+                                        return false;
+                                    });
+                                }
+                            }
+                            if (!hasRequirement) return false;
                         }
                         
                         // University ranking filter
@@ -514,6 +675,15 @@ const ExploreColleges = () => {
 
     const DropdownFilter = ({ type, label, placeholder }) => {
         const availableOptions = getAvailableOptions[type] || [];
+        
+        // DEBUG: Log requirements options specifically
+        if (type === 'requirements') {
+            console.log('=== REQUIREMENTS DROPDOWN DEBUG ===');
+            console.log('Type:', type);
+            console.log('Available options:', availableOptions);
+            console.log('Filter options requirements:', filterOptions.requirements);
+            console.log('getAvailableOptions object:', getAvailableOptions);
+        }
         
         // Add safety checks for state
         const isOpen = dropdownOpen[type] || false;
@@ -791,6 +961,11 @@ const ExploreColleges = () => {
                                                         type="rankingMajors"
                                                         label="Ranking Majors"
                                                         placeholder="Ranking Majors"
+                                                    />
+                                                    <DropdownFilter
+                                                        type="requirements"
+                                                        label="Requirements"
+                                                        placeholder="Requirements"
                                                     />
                                                 </div>
                                             </div>

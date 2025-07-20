@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Requirements Filter Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .filter-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+        select {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .university-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: #fff;
+        }
+        .university-card h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        .requirements-list {
+            background-color: #e8f5e8;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .requirements-list ul {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+        .no-results {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 Requirements Filter Test</h1>
+        <p>This page tests the Requirements filter functionality with sample data.</p>
+
+        <div class="filter-section">
+            <h3>Filters</h3>
+            <label>
+                Major:
+                <select id="majorFilter">
+                    <option value="">All Majors</option>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Business Administration">Business Administration</option>
+                    <option value="Engineering">Engineering</option>
+                    <option value="Medicine">Medicine</option>
+                </select>
+            </label>
+            
+            <label>
+                Requirements:
+                <select id="requirementsFilter">
+                    <option value="">All Requirements</option>
+                    <option value="IELTS 6.5">IELTS 6.5</option>
+                    <option value="TOEFL 90">TOEFL 90</option>
+                    <option value="SAT 1200">SAT 1200</option>
+                    <option value="GPA 3.0">GPA 3.0</option>
+                    <option value="Bachelor's Degree">Bachelor's Degree</option>
+                    <option value="Work Experience">Work Experience</option>
+                    <option value="Research Experience">Research Experience</option>
+                    <option value="Portfolio Required">Portfolio Required</option>
+                    <option value="Interview Required">Interview Required</option>
+                    <option value="Letter of Recommendation">Letter of Recommendation</option>
+                </select>
+            </label>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        // Sample test data
+        const testUniversities = [
+            {
+                id: 1,
+                name: "MIT",
+                country: "USA",
+                majors: [
+                    {
+                        majorName: "Computer Science",
+                        majorRanking: 1,
+                        majorRequirements: ["IELTS 6.5", "SAT 1200", "Portfolio Required"]
+                    },
+                    {
+                        majorName: "Engineering",
+                        majorRanking: 2,
+                        majorRequirements: ["TOEFL 90", "GPA 3.0", "Research Experience"]
+                    }
+                ]
+            },
+            {
+                id: 2,
+                name: "Stanford University",
+                country: "USA",
+                majors: [
+                    {
+                        majorName: "Computer Science",
+                        majorRanking: 2,
+                        majorRequirements: ["IELTS 6.5", "Work Experience", "Interview Required"]
+                    },
+                    {
+                        majorName: "Business Administration",
+                        majorRanking: 1,
+                        majorRequirements: ["TOEFL 90", "Bachelor's Degree", "Letter of Recommendation"]
+                    }
+                ]
+            },
+            {
+                id: 3,
+                name: "Harvard University",
+                country: "USA",
+                majors: [
+                    {
+                        majorName: "Medicine",
+                        majorRanking: 1,
+                        majorRequirements: ["IELTS 6.5", "Bachelor's Degree", "Research Experience", "Interview Required"]
+                    },
+                    {
+                        majorName: "Business Administration",
+                        majorRanking: 2,
+                        majorRequirements: ["TOEFL 90", "Work Experience", "Letter of Recommendation"]
+                    }
+                ]
+            },
+            {
+                id: 4,
+                name: "University of Oxford",
+                country: "UK",
+                majors: [
+                    {
+                        majorName: "Computer Science",
+                        majorRanking: 3,
+                        majorRequirements: ["IELTS 6.5", "Portfolio Required"]
+                    },
+                    {
+                        majorName: "Engineering",
+                        majorRanking: 4,
+                        majorRequirements: ["TOEFL 90", "GPA 3.0"]
+                    }
+                ]
+            }
+        ];
+
+        // Filter function (same logic as ExploreColleges.jsx)
+        function applyFilter(universities, majorsFilter, requirementsFilter) {
+            return universities.filter(university => {
+                // Majors filter - MUST pass this filter first
+                if (majorsFilter) {
+                    let hasMajor = false;
+                    if (university.majors) {
+                        hasMajor = university.majors.some(major => major.majorName === majorsFilter);
+                    }
+                    if (!hasMajor) return false;
+                }
+                
+                // Requirements filter
+                if (requirementsFilter) {
+                    let hasRequirement = false;
+                    if (university.majors && Array.isArray(university.majors)) {
+                        // If majors filter is also set, only check majors that match the major filter
+                        if (majorsFilter) {
+                            hasRequirement = university.majors.some(major => {
+                                if (major.majorName === majorsFilter && major.majorRequirements) {
+                                    return Array.isArray(major.majorRequirements) &&
+                                           major.majorRequirements.includes(requirementsFilter);
+                                }
+                                return false;
+                            });
+                        } else {
+                            // If no majors filter, check any major with the requirement
+                            hasRequirement = university.majors.some(major => {
+                                if (major.majorRequirements) {
+                                    return Array.isArray(major.majorRequirements) &&
+                                           major.majorRequirements.includes(requirementsFilter);
+                                }
+                                return false;
+                            });
+                        }
+                    }
+                    if (!hasRequirement) return false;
+                }
+                
+                return true;
+            });
+        }
+
+        // Render results
+        function renderResults(universities, majorsFilter, requirementsFilter) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (universities.length === 0) {
+                resultsDiv.innerHTML = '<div class="no-results">No universities match your filters</div>';
+                return;
+            }
+
+            let html = `<h3>Results (${universities.length} universities found)</h3>`;
+            
+            universities.forEach(university => {
+                html += `
+                    <div class="university-card">
+                        <h3>${university.name} - ${university.country}</h3>
+                        <strong>Majors:</strong>
+                        <ul>
+                `;
+                
+                university.majors.forEach(major => {
+                    // Highlight matching major and requirements
+                    let majorClass = '';
+                    let reqClass = '';
+                    
+                    if (majorsFilter && major.majorName === majorsFilter) {
+                        majorClass = 'style="background-color: #ffffcc;"';
+                    }
+                    
+                    html += `<li ${majorClass}>
+                        <strong>${major.majorName}</strong> (Ranking: ${major.majorRanking})
+                        <div class="requirements-list">
+                            <strong>Requirements:</strong>
+                            <ul>`;
+                    
+                    major.majorRequirements.forEach(req => {
+                        let reqStyle = '';
+                        if (requirementsFilter && req === requirementsFilter) {
+                            reqStyle = 'style="background-color: #ccffcc; font-weight: bold;"';
+                        }
+                        html += `<li ${reqStyle}>${req}</li>`;
+                    });
+                    
+                    html += '</ul></div></li>';
+                });
+                
+                html += '</ul></div>';
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+
+        // Event handlers
+        function updateResults() {
+            const majorsFilter = document.getElementById('majorFilter').value;
+            const requirementsFilter = document.getElementById('requirementsFilter').value;
+            
+            console.log('Applying filters:', { majorsFilter, requirementsFilter });
+            
+            const filteredUniversities = applyFilter(testUniversities, majorsFilter, requirementsFilter);
+            renderResults(filteredUniversities, majorsFilter, requirementsFilter);
+        }
+
+        // Initialize
+        document.getElementById('majorFilter').addEventListener('change', updateResults);
+        document.getElementById('requirementsFilter').addEventListener('change', updateResults);
+        
+        // Initial render
+        updateResults();
+    </script>
+</body>
+</html>
