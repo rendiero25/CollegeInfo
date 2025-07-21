@@ -1,0 +1,463 @@
+# CollegeInfoWebsite Documentation
+
+This document provides comprehensive documentation for all code files in the CollegeInfoWebsite project, including descriptions, variables, functions, and components.
+
+## Project Configuration Files
+
+### .gitignore
+**Purpose**: Specifies files and directories to be ignored by Git version control
+**Contents**: Node modules, environment files, macOS system files, build directories, and log files
+
+### package.json
+**Purpose**: Project manifest with dependencies and scripts
+**Key Properties**:
+- `name`: "collegeinfowebsite"
+- `type`: "module" (ES6 modules)
+- `scripts`: dev, build, lint, preview
+- `dependencies`: firebase, react, react-dom, react-router-dom
+- `devDependencies`: eslint, vite, react plugins
+
+### vite.config.js
+**Purpose**: Vite build configuration
+**Exports**: React plugin configuration for Vite bundler
+
+### eslint.config.js
+**Purpose**: ESLint configuration for code linting
+**Configuration**: React-specific rules, modern ES2020+ syntax support, recommended rule sets
+
+### index.html
+**Purpose**: Main HTML entry point
+**Key Elements**: Root div for React app, favicon, viewport meta tag, script tag for main.jsx
+
+## JavaScript Utility Files (Root)
+
+### add-requirements.js
+**Purpose**: Utility for adding requirements to the system
+**Key Functions**: Processes and adds new requirements data
+
+Basic Firebase Configuration, Requirement with Sub-requirements
+
+### add-sample-requirements.js
+**Purpose**: Adds sample requirements data for testing
+**Key Functions**: Populates database with mock requirement entries
+
+### check-database.js
+**Purpose**: Database connectivity and health check utility
+**Key Functions**: Verifies database connection and data integrity
+
+### check-requirements.js
+**Purpose**: Validates requirements against defined criteria
+**Key Functions**: Requirement validation logic, error reporting
+
+### debug-recommendations.js
+**Purpose**: Debugging tool for recommendation system
+**Key Functions**: Logs recommendation generation process, identifies issues
+
+### debug-requirements.js
+**Purpose**: Debugging tool for requirements processing
+**Key Functions**: Requirement parsing diagnostics, format validation
+
+### filter-fix-summary.js
+**Purpose**: Generates summary reports for filtered fixes
+**Key Functions**: Data aggregation, report formatting
+
+### simple-check.js
+**Purpose**: Lightweight validation checker
+**Key Functions**: Basic requirement checks, quick validation
+
+### simple-test.js
+**Purpose**: Simple testing utility
+**Key Functions**: Runs basic test cases, outputs results
+
+### test-activity-logger.js
+**Purpose**: Tests activity logging functionality
+**Key Functions**: Activity tracking validation, log verification
+
+### test-college-goals.js
+**Purpose**: Tests college goals functionality
+**Key Functions**: Goal setting validation, progress tracking
+
+### test-create-activity-logs.js
+**Purpose**: Tests activity log creation
+**Key Functions**: Log generation, data persistence testing
+
+### test-firestore.js
+**Purpose**: Firestore database testing
+**Key Functions**: CRUD operations testing, data retrieval validation
+
+### test-fix.js
+**Purpose**: Tests fix application system
+**Key Functions**: Fix validation, application verification
+
+## Public Directory Files
+
+### public/fix-requirements.js
+**Purpose**: Client-side requirement fixing utility
+**Key Functions**: Requirement correction, format standardization
+
+### public/requirements-format-fix.js
+**Purpose**: Fixes requirement format issues
+**Key Functions**: Format validation, automatic correction
+
+### public/requirements-helper.js
+**Purpose**: Helper functions for requirement processing
+**Key Functions**: Requirement parsing, validation utilities
+
+## Source Code Structure
+
+### src/main.jsx
+**Purpose**: React application entry point
+**Key Components**:
+- React.StrictMode wrapper
+- BrowserRouter for routing
+- AuthContextProvider for authentication
+- App component rendering
+
+### src/App.jsx
+**Purpose**: Main application component
+**Key Features**:
+- Route definitions using React Router
+- Protected routes for authenticated access
+- Layout structure with Header and Footer
+- Page routing for all major views
+
+### src/index.css
+**Purpose**: Global CSS styles
+**Key Styles**: Reset styles, typography, layout utilities, responsive design
+
+## Components Documentation
+
+### src/components/Header.jsx
+**Purpose**: Navigation header component
+**Key Variables**:
+- `user`: Current authenticated user
+- `signOut`: Logout function
+- `navigate`: Routing function
+
+**Key Features**:
+- Responsive navigation menu
+- User authentication status display
+- Navigation links for different user types
+
+### src/components/Footer.jsx
+**Purpose**: Site footer component
+**Key Features**: Copyright information, social links, site navigation
+
+### src/components/Banner.jsx
+**Purpose**: Hero banner component
+**Key Props**: title, subtitle, backgroundImage, buttonText, buttonLink
+**Features**: Responsive design, call-to-action button
+
+### src/components/BannerCTA.jsx
+**Purpose**: Call-to-action banner component
+**Key Features**: Promotional content, action buttons, responsive layout
+
+### src/components/SecondBanner.jsx
+**Purpose**: Secondary banner component
+**Key Features**: Additional promotional content, different styling from main banner
+
+### src/components/UniversityRecommendations.jsx
+**Purpose**: Displays university recommendations
+**Key Variables**:
+- `recommendations`: Array of university objects
+- `loading`: Loading state
+- `error`: Error state
+
+**Key Functions**:
+- Recommendation fetching
+- University card display
+- Filtering and sorting
+
+### src/components/ScholarshipRecommendations.jsx
+**Purpose**: Displays scholarship recommendations
+**Key Variables**:
+- `scholarships`: Array of scholarship objects
+- `filters`: Active filter criteria
+
+**Key Features**: Scholarship cards, eligibility indicators, application links
+
+### src/components/BehaviorBasedRecommendations.jsx
+**Purpose**: AI-driven recommendations based on user behavior
+**Key Variables**:
+- `userBehavior`: User activity data
+- `recommendations`: Generated recommendations
+
+### src/components/UniversityModal.jsx
+**Purpose**: Modal for university details
+**Key Props**: isOpen, onClose, university
+**Key Features**: Detailed university information, image gallery, contact actions
+
+### src/components/ScholarshipsModal.jsx
+**Purpose**: Modal for scholarship details
+**Key Props**: isOpen, onClose, scholarship
+**Key Features**: Requirements display, deadline tracking, application guidance
+
+### src/components/UserModal.jsx
+**Purpose**: User management modal
+**Key Features**: User profile editing, role management, status updates
+
+### src/components/ManageUniversities.jsx
+**Purpose**: Admin interface for university management
+**Key Variables**:
+- `universities`: University data array
+- `searchTerm`: Search filter
+- `editingUniversity`: Currently editing university
+
+**Key Functions**:
+- CRUD operations for universities
+- Search and filtering
+- Data validation
+
+### src/components/ManageScholarships.jsx
+**Purpose**: Admin interface for scholarship management
+**Key Features**: Scholarship CRUD operations, eligibility criteria management
+
+### src/components/ManageUsers.jsx
+**Purpose**: Admin interface for user management
+**Key Variables**:
+- `users`: User list
+- `selectedUser`: Currently selected user
+- `userRoles`: Available role options
+
+### src/components/ManageMetadata.jsx
+**Purpose**: Metadata management interface
+**Key Features**: Category management, tag system, data organization
+
+### src/components/ProfileCompletionPrompt.jsx
+**Purpose**: Prompts users to complete their profile
+**Key Variables**:
+- `completionPercentage`: Profile completion status
+- `missingFields`: Array of incomplete fields
+
+### src/components/ProtectedRoutes.jsx
+**Purpose**: Route protection component
+**Key Variables**:
+- `user`: Current user
+- `allowedRoles`: Array of permitted roles
+**Key Features**: Role-based access control, redirect handling
+
+## Context Files
+
+### src/context/AuthContext.jsx
+**Purpose**: Authentication state management
+**Key Variables**:
+- `user`: Current authenticated user
+- `loading`: Auth loading state
+- `userRole`: User's role (student, parent, admin)
+
+**Key Functions**:
+- `signIn`: User login
+- `signOut`: User logout
+- `signUp`: New user registration
+- `updateProfile`: Profile updates
+
+## Firebase Configuration
+
+### src/firebase/config.js
+**Purpose**: Firebase initialization and configuration
+**Key Exports**:
+- `app`: Firebase app instance
+- `auth`: Authentication service
+- `firestore`: Firestore database
+- `storage`: Firebase storage
+
+**Configuration**: API keys, project settings, service configurations
+
+## Custom Hooks
+
+### src/hooks/useActivityLogger.js
+**Purpose**: Activity tracking hook
+**Key Functions**:
+- `logActivity`: Records user actions
+- `getActivityLogs`: Retrieves activity history
+
+### src/hooks/useBookmark.js
+**Purpose**: Bookmark management hook
+**Key Variables**:
+- `bookmarks`: User's bookmarked items
+**Key Functions**:
+- `addBookmark`: Add new bookmark
+- `removeBookmark`: Remove bookmark
+- `isBookmarked`: Check bookmark status
+
+### src/hooks/useProfileCompletion.js
+**Purpose**: Profile completion tracking
+**Key Returns**:
+- `completionPercentage`: Profile completion rate
+- `missingFields`: Array of incomplete fields
+- `updateCompletion`: Function to update completion status
+
+### src/hooks/useSmartRecommendationRefresh.js
+**Purpose**: Smart recommendation updates
+**Key Functions**:
+- `refreshRecommendations`: Triggers recommendation refresh
+- `lastUpdated`: Timestamp of last update
+
+## Services
+
+### src/services/ActivityLogger.js
+**Purpose**: Activity logging service
+**Key Methods**:
+- `logActivity`: Log user activities
+- `getUserActivities`: Retrieve user activity logs
+- `getActivityStats`: Generate activity statistics
+
+### src/services/BookmarkService.js
+**Purpose**: Bookmark data management
+**Key Methods**:
+- `addBookmark`: Create new bookmark
+- `removeBookmark`: Delete bookmark
+- `getUserBookmarks`: Fetch user bookmarks
+- `toggleBookmark`: Toggle bookmark status
+
+### src/services/MetadataService.js
+**Purpose**: Metadata management service
+**Key Methods**:
+- `getCategories`: Fetch available categories
+- `getTags`: Retrieve tag system
+- `updateMetadata`: Modify metadata entries
+
+### src/services/SyncService.js
+**Purpose**: Data synchronization service
+**Key Methods**:
+- `syncUserData`: Synchronize user data
+- `syncUniversities`: Update university data
+- `syncScholarships`: Refresh scholarship information
+
+## Utility Functions
+
+### src/utils/requirementsDebug.js
+**Purpose**: Requirements debugging utilities
+**Key Functions**:
+- `debugRequirements`: Analyze requirement issues
+- `validateFormat`: Check requirement format
+- `suggestFixes`: Provide automatic fixes
+
+### src/utils/testSync.js
+**Purpose**: Synchronization testing utilities
+**Key Functions**:
+- `testSync`: Test data synchronization
+- `validateSync`: Verify sync integrity
+
+## Page Components
+
+### src/pages/index.jsx
+**Purpose**: Landing page component
+**Key Features**: Hero section, feature highlights, call-to-actions, testimonials
+
+### src/pages/SignIn.jsx
+**Purpose**: User login page
+**Key Variables**:
+- `email`: User email input
+- `password`: Password input
+- `error`: Error message state
+**Key Functions**: Authentication handling, form validation, redirect logic
+
+### src/pages/SignUp.jsx
+**Purpose**: User registration page
+**Key Variables**:
+- `formData`: Registration form data
+- `userType`: Selected user type (student/parent)
+**Key Features**: Multi-step registration, validation, role selection
+
+### src/pages/DashboardStudent.jsx
+**Purpose**: Student dashboard
+**Key Features**: Personalized recommendations, progress tracking, bookmarked items
+
+### src/pages/DashboardParent.jsx
+**Purpose**: Parent dashboard
+**Key Features**: Child account management, family recommendations, monitoring tools
+
+### src/pages/DashboardAdmin.jsx
+**Purpose**: Administrative dashboard
+**Key Features**: System overview, user management, content moderation, analytics
+
+### src/pages/ExploreColleges.jsx
+**Purpose**: College exploration interface
+**Key Variables**:
+- `colleges`: College data array
+- `filters`: Active filters
+- `searchQuery`: Search term
+**Key Features**: Advanced filtering, sorting, comparison tools
+
+### src/pages/ExploreScholarships.jsx
+**Purpose**: Scholarship search interface
+**Key Features**: Eligibility matching, deadline tracking, application status
+
+### src/pages/ExploreMajors.jsx
+**Purpose**: Major exploration page
+**Key Features**: Career pathways, salary data, related majors
+
+### src/pages/UniversityProfile.jsx
+**Purpose**: Detailed university page
+**Key Variables**:
+- `university`: University data object
+- `isBookmarked`: Bookmark status
+**Key Features**: Comprehensive university information, reviews, statistics
+
+### src/pages/ScholarshipProfile.jsx
+**Purpose**: Detailed scholarship page
+**Key Features**: Full requirements, application guide, deadline countdown
+
+### src/pages/About.jsx
+**Purpose**: About us page
+**Key Features**: Company information, team details, mission statement
+
+### src/pages/Contact.jsx
+**Purpose**: Contact page
+**Key Features**: Contact form, support information, office locations
+
+## Testing Files
+
+### test-filter.html
+**Purpose**: HTML test interface for filtering functionality
+**Key Features**: Interactive filter testing, real-time results
+
+### test-requirements-filter.html
+**Purpose**: Requirements filter testing interface
+**Key Features**: Requirement validation testing, filter logic verification
+
+### TESTING_GUIDE.md
+**Purpose**: Comprehensive testing documentation
+**Contents**: Test scenarios, expected outcomes, troubleshooting guide
+
+### SYNC_DOCUMENTATION.md
+**Purpose**: Data synchronization documentation
+**Contents**: Sync processes, data flow, conflict resolution
+
+## Asset Structure
+
+### Image Assets
+**Location**: src/assets/images/
+**Categories**:
+- **contents/**: Marketing and UI images
+- **universities/**: University-related images
+- **pear/**: Brand assets and logos
+
+### React Assets
+**Location**: src/assets/
+**Files**: React logo, brand assets, icons
+
+## Development Scripts
+
+### Available Scripts
+- `npm run dev`: Start development server
+- `npm run build`: Build for production
+- `npm run lint`: Run ESLint
+- `npm run preview`: Preview production build
+
+## Environment Variables
+**Required**: Firebase configuration keys
+**File**: .env (not tracked in git)
+**Variables**: VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, etc.
+
+## Project Structure Summary
+- **Root**: Configuration and utility scripts
+- **src/**: Main React application
+- **public/**: Static assets and client-side utilities
+- **components/**: Reusable React components
+- **pages/**: Route-based page components
+- **services/**: Business logic and API interactions
+- **hooks/**: Custom React hooks
+- **context/**: React context providers
+- **utils/**: Helper functions and utilities
