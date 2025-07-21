@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js';
 import { Pie, Bar } from 'react-chartjs-2';
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaRobot, FaDatabase, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import {FaUser} from "react-icons/fa6";
@@ -29,6 +29,8 @@ const DashboardAdmin = () => {
     const [allActivities, setAllActivities] = useState([]); // Store all activities for pagination
     const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
+    const [chartsLoading, setChartsLoading] = useState(false);
+    const [activitiesLoading, setActivitiesLoading] = useState(false);
 
     const ITEMS_PER_PAGE = 10;
 
@@ -80,58 +82,71 @@ const DashboardAdmin = () => {
     ];
 
     useEffect(() => {
-        loadAllData();
-    }, []);
+        const loadData = async () => {
+            setLoading(true);
+            try {
+                // Load only statistics first - fastest to load
+                await loadStatistics();
+                setLoading(false);
+                
+                // Load chart data and activities only if on overview tab and with delay
+                if (activeTab === 'overview') {
+                    // Use a longer delay to allow UI to render first
+                    setTimeout(() => {
+                        setChartsLoading(true);
+                        loadChartData().finally(() => setChartsLoading(false));
+                    }, 1000);
+                    setTimeout(() => {
+                        setActivitiesLoading(true);
+                        loadRecentActivities().finally(() => setActivitiesLoading(false));
+                    }, 2000);
+                }
+            } catch (error) {
+                console.error('Error loading initial data:', error);
+                setLoading(false);
+            }
+        };
+        
+        // Only load data when switching to overview tab or initial load
+        if (activeTab === 'overview') {
+            loadData();
+        } else {
+            setLoading(false);
+        }
+    }, [activeTab]);
 
     // Update displayed activities when page changes
     useEffect(() => {
+        const updateDisplayedActivities = () => {
+            const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIndex = startIndex + ITEMS_PER_PAGE;
+            setRecentActivities(allActivities.slice(startIndex, endIndex));
+        };
         updateDisplayedActivities();
     }, [allActivities, currentPage]);
 
-    const updateDisplayedActivities = () => {
-        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-        const endIndex = startIndex + ITEMS_PER_PAGE;
-        setRecentActivities(allActivities.slice(startIndex, endIndex));
-    };
-
-    const loadAllData = async () => {
-        setLoading(true);
-        try {
-            // Load all data simultaneously
-            await Promise.all([
-                loadStatistics(),
-                loadChartData(),
-                loadRecentActivities()
-            ]);
-        } catch (error) {
-            console.error('Error loading dashboard data:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const loadStatistics = async () => {
         try {
-            // Get total universities
-            const universitiesCollection = collection(db, 'universities');
-            const universitiesSnapshot = await getDocs(universitiesCollection);
+            // Use parallel requests for better performance
+            const [universitiesSnapshot, scholarshipsSnapshot, usersSnapshot] = await Promise.all([
+                getDocs(collection(db, 'universities')),
+                getDocs(collection(db, 'scholarships')),
+                getDocs(collection(db, 'users'))
+            ]);
+
             const totalUniversities = universitiesSnapshot.size;
-
-            // Get total scholarships
-            const scholarshipsCollection = collection(db, 'scholarships');
-            const scholarshipsSnapshot = await getDocs(scholarshipsCollection);
             const totalScholarships = scholarshipsSnapshot.size;
-
-            // Get total users
-            const usersCollection = collection(db, 'users');
-            const usersSnapshot = await getDocs(usersCollection);
             const totalUsers = usersSnapshot.size;
 
-            // Count total applications from users
+            // Fast approximation for large datasets
             let totalApplications = 0;
             let totalBookmarks = 0;
+            
+            // Use smaller sample for better performance
+            const sampleSize = Math.min(10, usersSnapshot.size);
 
-            for (const userDoc of usersSnapshot.docs) {
+            for (let i = 0; i < sampleSize; i++) {
+                const userDoc = usersSnapshot.docs[i];
                 const userData = userDoc.data();
 
                 // Count applications (nested in applicationStatus)
@@ -143,6 +158,13 @@ const DashboardAdmin = () => {
                 if (userData.preferences && Array.isArray(userData.preferences)) {
                     totalBookmarks += userData.preferences.length;
                 }
+            }
+
+            // Extrapolate if we sampled (with reasonable limits)
+            if (sampleSize < usersSnapshot.size && sampleSize > 0) {
+                const ratio = Math.min(usersSnapshot.size / sampleSize, 20); // Cap extrapolation
+                totalApplications = Math.round(totalApplications * ratio);
+                totalBookmarks = Math.round(totalBookmarks * ratio);
             }
 
             setStats({
@@ -161,132 +183,120 @@ const DashboardAdmin = () => {
 
     const loadChartData = async () => {
         try {
-            console.log('Starting loadChartData...');
             // Get all users to access their activityLogs
             const usersCollection = collection(db, 'users');
             const usersSnapshot = await getDocs(usersCollection);
 
-            const popularTargets = {}; // Changed from searchKeywords
+            const popularTargets = {};
             const universityViews = {};
+            let processedActivities = 0;
 
-            // Loop through each user to get their activityLogs
-            for (const userDoc of usersSnapshot.docs) {
+            // Process only a small sample of users for better performance
+            const maxUsersToProcess = Math.min(8, usersSnapshot.size); // Reduced from 15 to 8
+            
+            for (let i = 0; i < maxUsersToProcess; i++) {
+                const userDoc = usersSnapshot.docs[i];
                 const userId = userDoc.id;
 
                 try {
                     // Get activityLogs subcollection for each user
                     const userActivityLogsCollection = collection(db, 'users', userId, 'activityLogs');
                     const userActivityLogsSnapshot = await getDocs(userActivityLogsCollection);
-                    console.log(`User ${userId} has ${userActivityLogsSnapshot.size} activity logs`);
 
                     for (const activityDoc of userActivityLogsSnapshot.docs) {
+                        // Limit processing for performance - reduced from 30 to 15
+                        if (processedActivities >= 15) break;
+                        
                         const activity = activityDoc.data();
-                        console.log('Processing activity:', activity);
+                        processedActivities++;
 
                         // Count popular targets (universities and scholarships) based on targetId
                         if (activity.targetId && (activity.type === 'view_profile' || activity.type === 'apply' || activity.type === 'bookmark')) {
                             popularTargets[activity.targetId] = (popularTargets[activity.targetId] || 0) + 1;
-                            console.log(`Added count for targetId: ${activity.targetId}`);
                         }
 
                         // Count university views (keep existing logic)
                         if (activity.type === 'view_profile' && activity.targetId) {
-                            console.log('Found view_profile activity with targetId:', activity.targetId);
                             universityViews[activity.targetId] = (universityViews[activity.targetId] || 0) + 1;
                         }
                     }
+                    
+                    // Break if we've processed enough activities
+                    if (processedActivities >= 15) break;
                 } catch (error) {
                     console.error(`Error loading activity logs for user ${userId}:`, error);
                     // Continue with next user even if this one fails
                 }
             }
 
-            console.log('Popular targets collected:', popularTargets);
+            // Create a batch of unique target IDs to fetch (limit to top entries)
+            const topTargetIds = new Set([
+                ...Object.keys(popularTargets).slice(0, 8), // Reduced from 10 to 8
+                ...Object.keys(universityViews).slice(0, 8)  // Reduced from 10 to 8
+            ]);
 
-            // Process popular searches (now showing universities and scholarships)
-            const popularSearchesArray = await Promise.all(
-                Object.entries(popularTargets)
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 5)
-                    .map(async ([targetId, count]) => {
-                        console.log(`Processing targetId: ${targetId} with count: ${count}`);
+            // Batch fetch only the universities and scholarships we need
+            const universitiesMap = new Map();
+            const scholarshipsMap = new Map();
 
-                        // First try to get from universities collection
-                        try {
-                            const universityDoc = await getDoc(doc(db, 'universities', targetId));
-                            if (universityDoc.exists()) {
-                                const universityData = universityDoc.data();
-                                console.log(`Found university: ${universityData.name}`);
-                                return {
-                                    keyword: universityData.name || `University ${targetId}`,
-                                    count,
-                                    type: 'University'
-                                };
-                            }
-                        } catch (error) {
-                            console.error(`Error getting university ${targetId}:`, error);
-                        }
+            // Batch fetch universities and scholarships in parallel
+            if (topTargetIds.size > 0) {
+                const [universitiesSnapshot, scholarshipsSnapshot] = await Promise.all([
+                    getDocs(collection(db, 'universities')),
+                    getDocs(collection(db, 'scholarships'))
+                ]);
+                
+                // Only process the ones we need
+                universitiesSnapshot.docs.forEach(doc => {
+                    if (topTargetIds.has(doc.id)) {
+                        universitiesMap.set(doc.id, doc.data().name || `University ${doc.id}`);
+                    }
+                });
 
-                        // If not found in universities, try scholarships collection
-                        try {
-                            const scholarshipDoc = await getDoc(doc(db, 'scholarships', targetId));
-                            if (scholarshipDoc.exists()) {
-                                const scholarshipData = scholarshipDoc.data();
-                                console.log(`Found scholarship: ${scholarshipData.name}`);
-                                return {
-                                    keyword: scholarshipData.name || `Scholarship ${targetId}`,
-                                    count,
-                                    type: 'Scholarship'
-                                };
-                            }
-                        } catch (error) {
-                            console.error(`Error getting scholarship ${targetId}:`, error);
-                        }
+                scholarshipsSnapshot.docs.forEach(doc => {
+                    if (topTargetIds.has(doc.id)) {
+                        scholarshipsMap.set(doc.id, doc.data().name || `Scholarship ${doc.id}`);
+                    }
+                });
+            }
 
-                        // If not found in either collection, return fallback
-                        console.log(`Target not found in any collection: ${targetId}`);
+            // Process popular searches using cached data
+            const popularSearchesArray = Object.entries(popularTargets)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5)
+                .map(([targetId, count]) => {
+                    if (universitiesMap.has(targetId)) {
+                        return {
+                            keyword: universitiesMap.get(targetId),
+                            count,
+                            type: 'University'
+                        };
+                    } else if (scholarshipsMap.has(targetId)) {
+                        return {
+                            keyword: scholarshipsMap.get(targetId),
+                            count,
+                            type: 'Scholarship'
+                        };
+                    } else {
                         return {
                             keyword: `Unknown Target ${targetId}`,
                             count,
                             type: 'Unknown'
                         };
-                    })
-            );
+                    }
+                });
 
-            console.log('Final popularSearchesArray:', popularSearchesArray);
             setPopularSearches(popularSearchesArray);
 
-            // Process top viewed campuses (keep existing logic)
-            console.log('Processing top viewed campuses...');
-            const topViewedArray = await Promise.all(
-                Object.entries(universityViews)
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 5)
-                    .map(async ([universityId, views]) => {
-                        console.log(`Processing university ID: ${universityId} with ${views} views`);
-                        try {
-                            const universityDoc = await getDoc(doc(db, 'universities', universityId));
-                            console.log(`University doc exists: ${universityDoc.exists()}`);
+            // Process top viewed campuses using cached data
+            const topViewedArray = Object.entries(universityViews)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5)
+                .map(([universityId, views]) => {
+                    const universityName = universitiesMap.get(universityId) || `University ${universityId}`;
+                    return { university: universityName, views };
+                });
 
-                            if (universityDoc.exists()) {
-                                const universityData = universityDoc.data();
-                                console.log(`University data:`, universityData);
-                                console.log(`University name: ${universityData.name}`);
-                            }
-
-                            const universityName = universityDoc.exists() ?
-                                universityDoc.data().name : `University ${universityId}`;
-                            console.log(`Final university name: ${universityName}`);
-
-                            return { university: universityName, views };
-                        } catch (error) {
-                            console.error(`Error getting university ${universityId}:`, error);
-                            return { university: `University ${universityId}`, views };
-                        }
-                    })
-            );
-
-            console.log('Final topViewedArray:', topViewedArray);
             setTopViewedCampuses(topViewedArray);
 
         } catch (error) {
@@ -302,9 +312,17 @@ const DashboardAdmin = () => {
             const usersSnapshot = await getDocs(usersCollection);
 
             const activities = [];
+            const universityIds = new Set(); // Missing variable declaration
+            const tempActivities = []; // Missing variable declaration
+            let processedActivities = 0;
+            const maxActivitiesToShow = 20; // Reduced from 30 to 20 for better performance
+            const maxUsersForActivities = Math.min(6, usersSnapshot.size); // Reduced from 10 to 6
 
-            // Loop through each user to get their activityLogs
-            for (const userDoc of usersSnapshot.docs) {
+            // First pass: collect activities and university IDs from sample users
+            for (let i = 0; i < maxUsersForActivities; i++) {
+                if (processedActivities >= maxActivitiesToShow) break;
+                
+                const userDoc = usersSnapshot.docs[i];
                 const userId = userDoc.id;
                 const userData = userDoc.data();
                 const userName = userData.name || userData.email || `User ${userId}`;
@@ -315,102 +333,104 @@ const DashboardAdmin = () => {
                     const userActivityLogsSnapshot = await getDocs(userActivityLogsCollection);
 
                     for (const activityDoc of userActivityLogsSnapshot.docs) {
+                        if (processedActivities >= maxActivitiesToShow) break;
+                        
                         const activity = activityDoc.data();
+                        processedActivities++;
 
-                        // Format activity data
-                        let activityType = 'Unknown';
-                        let target = 'Unknown';
-
-                        switch (activity.type) {
-                            case 'search':
-                                activityType = 'Searched';
-                                target = activity.keyword || 'Unknown keyword';
-                                break;
-                            case 'view_profile':
-                                activityType = 'Viewed University';
-                                // Get university name from targetId
-                                if (activity.targetId) {
-                                    try {
-                                        const universityDoc = await getDoc(doc(db, 'universities', activity.targetId));
-                                        target = universityDoc.exists() ?
-                                            universityDoc.data().name :
-                                            `University ${activity.targetId}`;
-                                    } catch (error) {
-                                        target = `University ${activity.targetId}`;
-                                    }
-                                } else {
-                                    target = 'Unknown University';
-                                }
-                                break;
-                            case 'apply':
-                                activityType = 'Applied';
-                                // Get university name from targetId
-                                if (activity.targetId) {
-                                    try {
-                                        const universityDoc = await getDoc(doc(db, 'universities', activity.targetId));
-                                        target = universityDoc.exists() ?
-                                            universityDoc.data().name :
-                                            `University ${activity.targetId}`;
-                                    } catch (error) {
-                                        target = `University ${activity.targetId}`;
-                                    }
-                                } else {
-                                    target = 'Unknown University';
-                                }
-                                break;
-                            case 'bookmark':
-                                activityType = 'Bookmarked';
-                                // Get university name from targetId
-                                if (activity.targetId) {
-                                    try {
-                                        const universityDoc = await getDoc(doc(db, 'universities', activity.targetId));
-                                        target = universityDoc.exists() ?
-                                            universityDoc.data().name :
-                                            `University ${activity.targetId}`;
-                                    } catch (error) {
-                                        target = `University ${activity.targetId}`;
-                                    }
-                                } else {
-                                    target = 'Unknown University';
-                                }
-                                break;
-                            default:
-                                activityType = activity.type || 'Unknown';
-                                target = activity.target || 'Unknown target';
+                        // Collect university IDs for batch fetching
+                        if (activity.targetId && (activity.type === 'view_profile' || activity.type === 'apply' || activity.type === 'bookmark')) {
+                            universityIds.add(activity.targetId);
                         }
 
-                        // Format timestamp
-                        let timeString = 'Unknown time';
-                        if (activity.timestamp) {
-                            try {
-                                const date = activity.timestamp.toDate ?
-                                    activity.timestamp.toDate() :
-                                    new Date(activity.timestamp);
-                                const now = Date.now();
-                                const diff = now - date.getTime();
-
-                                if (diff < 60000) timeString = 'Just now';
-                                else if (diff < 3600000) timeString = `${Math.floor(diff / 60000)} minutes ago`;
-                                else if (diff < 86400000) timeString = `${Math.floor(diff / 3600000)} hours ago`;
-                                else timeString = `${Math.floor(diff / 86400000)} days ago`;
-                            } catch (error) {
-                                console.error('Error formatting timestamp:', error);
-                            }
-                        }
-
-                        activities.push({
+                        tempActivities.push({
                             id: `${userId}_${activityDoc.id}`,
                             user: userName,
-                            activity: activityType,
-                            target: target,
-                            timestamp: timeString,
-                            activityTimestamp: activity.timestamp // Keep original timestamp for sorting
+                            activity: activity,
+                            activityTimestamp: activity.timestamp
                         });
                     }
                 } catch (error) {
                     console.error(`Error loading activity logs for user ${userId}:`, error);
                     // Continue with next user even if this one fails
                 }
+            }
+
+            // Batch fetch all universities we need
+            const universitiesMap = new Map();
+            if (universityIds.size > 0) {
+                const universitiesCollection = collection(db, 'universities');
+                const universitiesSnapshot = await getDocs(universitiesCollection);
+                universitiesSnapshot.docs.forEach(doc => {
+                    if (universityIds.has(doc.id)) {
+                        universitiesMap.set(doc.id, doc.data().name || `University ${doc.id}`);
+                    }
+                });
+            }
+
+            // Second pass: format activities using cached university data
+            for (const tempActivity of tempActivities) {
+                const activity = tempActivity.activity;
+                
+                // Format activity data
+                let activityType = 'Unknown';
+                let target = 'Unknown';
+
+                switch (activity.type) {
+                    case 'search':
+                        activityType = 'Searched';
+                        target = activity.keyword || 'Unknown keyword';
+                        break;
+                    case 'view_profile':
+                        activityType = 'Viewed University';
+                        target = activity.targetId && universitiesMap.has(activity.targetId) 
+                            ? universitiesMap.get(activity.targetId)
+                            : `University ${activity.targetId || 'Unknown'}`;
+                        break;
+                    case 'apply':
+                        activityType = 'Applied';
+                        target = activity.targetId && universitiesMap.has(activity.targetId)
+                            ? universitiesMap.get(activity.targetId)
+                            : `University ${activity.targetId || 'Unknown'}`;
+                        break;
+                    case 'bookmark':
+                        activityType = 'Bookmarked';
+                        target = activity.targetId && universitiesMap.has(activity.targetId)
+                            ? universitiesMap.get(activity.targetId)
+                            : `University ${activity.targetId || 'Unknown'}`;
+                        break;
+                    default:
+                        activityType = activity.type || 'Unknown';
+                        target = activity.target || 'Unknown target';
+                }
+
+                // Format timestamp
+                let timeString = 'Unknown time';
+                if (activity.timestamp) {
+                    try {
+                        const date = activity.timestamp.toDate ?
+                            activity.timestamp.toDate() :
+                            new Date(activity.timestamp);
+                        const now = Date.now();
+                        const diff = now - date.getTime();
+
+                        if (diff < 60000) timeString = 'Just now';
+                        else if (diff < 3600000) timeString = `${Math.floor(diff / 60000)} minutes ago`;
+                        else if (diff < 86400000) timeString = `${Math.floor(diff / 3600000)} hours ago`;
+                        else timeString = `${Math.floor(diff / 86400000)} days ago`;
+                    } catch {
+                        // Ignore timestamp formatting errors
+                    }
+                }
+
+                activities.push({
+                    id: tempActivity.id,
+                    user: tempActivity.user,
+                    activity: activityType,
+                    target: target,
+                    timestamp: timeString,
+                    activityTimestamp: tempActivity.activityTimestamp
+                });
             }
 
             // Sort by most recent timestamp

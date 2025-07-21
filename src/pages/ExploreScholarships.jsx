@@ -8,7 +8,6 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-import { AnimatePresence } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexplorescholarships.png";
 import Banner from "../components/Banner.jsx";
 import { useActivityLogger } from '../hooks/useActivityLogger';
@@ -288,35 +287,27 @@ const ExploreScholarships = () => {
                     <FiChevronDown className={`transform transition-transform duration-200 ${dropdownOpen[type] ? 'rotate-180' : ''}`} />
                 </button>
 
-                <AnimatePresence>
-                    {dropdownOpen[type] && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                            transition={{ duration: 0.15, ease: "easeOut" }}
-                            className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden"
-                        >
-                            <div className="max-h-60 overflow-y-auto">
+                {dropdownOpen[type] && (
+                    <div className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden opacity-100 transform scale-100 transition-all duration-150 ease-out">
+                        <div className="max-h-60 overflow-y-auto">
+                            <button
+                                onClick={() => handleFilterChange(type, '')}
+                                className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
+                            >
+                                All {label}
+                            </button>
+                            {getAvailableOptions[type].map((option, index) => (
                                 <button
-                                    onClick={() => handleFilterChange(type, '')}
+                                    key={index}
+                                    onClick={() => handleFilterChange(type, option)}
                                     className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
                                 >
-                                    All {label}
+                                    {option}
                                 </button>
-                                {getAvailableOptions[type].map((option, index) => (
-                                    <button
-                                        key={index}
-                                        onClick={() => handleFilterChange(type, option)}
-                                        className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
-                                    >
-                                        {option}
-                                    </button>
-                                ))}
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

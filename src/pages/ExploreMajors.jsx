@@ -5,12 +5,14 @@ import { db } from '../firebase/config';
 import { 
     FaGraduationCap, 
     FaUniversity, 
-    FaSearch, 
     FaTimes,
     FaChevronRight,
     FaBookOpen,
     FaUsers
 } from 'react-icons/fa';
+import { FiSearch, FiStar } from 'react-icons/fi';
+import BannerBg from "../assets/images/contents/bannerexploremajors.png";
+import Banner from "../components/Banner.jsx";
 
 const ExploreMajors = () => {
     const navigate = useNavigate();
@@ -152,92 +154,116 @@ const ExploreMajors = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Header Section */}
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-                <div className="container mx-auto px-6 py-16">
-                    <div className="text-center">
-                        <FaGraduationCap className="text-6xl mx-auto mb-6" />
-                        <h1 className="text-4xl md:text-5xl font-bold mb-4">
-                            Explore Academic Majors
-                        </h1>
-                        <p className="text-xl opacity-90 max-w-2xl mx-auto">
-                            Discover academic programs offered by universities worldwide and find the perfect major for your future career.
-                        </p>
-                        <div className="mt-8 text-lg">
-                            <span className="bg-white/20 px-4 py-2 rounded-full">
-                                {majors.length} Unique Majors Available
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div className="w-full flex-col justify-between items-center">
+            <div className="flex flex-col gap-10 lg:gap-20">
+                <Banner
+                    bannerindex1image={BannerBg}
+                    bannerTitleClassName="px-6 sm:px-12 lg:px-0 text-white font-bold text-4xl lg:text-5xl text-center lg:text-left leading-tight"
+                    bannerTitle="Explore Academic Majors"
+                    bannerSubTitleClassName="text-white font-semibold text-lg"
+                    bannerSubTitle="Discover academic programs offered by universities worldwide and find the perfect major for your future career."
+                    buttonNavigation="/explore-majors#explore"
+                    buttonClassName="mt-6 px-6 py-2 bg-primary text-black font-bold rounded-full hover:bg-tertiary hover:text-black transition-colors duration-500"
+                    buttonName="Explore Majors">
+                </Banner>
 
-            {/* Search and Filter Section */}
-            <div className="container mx-auto px-6 py-8">
-                <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
-                    <div className="flex flex-col md:flex-row gap-4 items-center">
-                        <div className="relative flex-1">
-                            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                            <input
-                                type="text"
-                                placeholder="Search majors..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            />
-                        </div>
-                        <div className="text-gray-600 text-sm">
-                            Showing {filteredMajors.length} of {majors.length} majors
-                        </div>
-                    </div>
-                </div>
+                <div id="explore" className="container mx-auto">
+                    <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 gap-20">
+                        <div className="w-full flex flex-col justify-between items-center xl:items-start gap-10">
+                            <div className="w-full flex flex-col xl:flex-row justify-between items-end gap-16">
+                                <div className="w-1/2 flex flex-col justify-between items-start gap-2">
+                                    <h3 className="text-2xl sm:text-3xl text-black font-bold">Explore Academic Majors</h3>
 
-                {/* Majors Grid */}
-                {filteredMajors.length === 0 ? (
-                    <div className="text-center py-16">
-                        <FaBookOpen className="text-6xl text-gray-300 mx-auto mb-4" />
-                        <h3 className="text-xl font-medium text-gray-500 mb-2">
-                            {searchTerm ? 'No majors found' : 'No majors available'}
-                        </h3>
-                        <p className="text-gray-400">
-                            {searchTerm ? 'Try adjusting your search criteria' : 'Please check back later'}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {filteredMajors.map((major, index) => (
-                            <div
-                                key={index}
-                                onClick={() => handleMajorClick(major)}
-                                className="bg-white rounded-lg shadow-md hover:shadow-lg transition-all duration-300 p-6 cursor-pointer border hover:border-blue-300 group"
-                            >
-                                <div className="flex items-start justify-between mb-4">
-                                    <FaGraduationCap className="text-2xl text-blue-600 group-hover:text-blue-700" />
-                                    <FaChevronRight className="text-gray-400 group-hover:text-blue-600 transition-colors" />
+                                    <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
+                                        Find your ideal academic major from thousands of programs offered by top universities
+                                        across the globe, tailored to your interests and career goals.
+                                    </h4>
+
+                                    {/* Search Input */}
+                                    <div className="w-full relative mt-5">
+                                        <FiSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black w-5 h-5" />
+                                        <input
+                                            type="text"
+                                            placeholder="Search for majors, programs, or fields of study..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                            className="w-full pl-12 pr-4 py-2 border border-gray-300 rounded-full text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                                        />
+                                    </div>
                                 </div>
-                                
-                                <h3 className="font-semibold text-gray-900 mb-3 group-hover:text-blue-600 transition-colors line-clamp-2">
-                                    {major.name}
-                                </h3>
-                                
-                                <div className="flex items-center gap-2 text-gray-600 text-sm">
-                                    <FaUniversity className="text-xs" />
-                                    <span>
-                                        {major.totalUniversities} universit{major.totalUniversities !== 1 ? 'ies' : 'y'}
-                                    </span>
-                                </div>
-                                
-                                <div className="mt-4 pt-4 border-t border-gray-100">
-                                    <div className="flex items-center gap-2 text-xs text-gray-500">
-                                        <FaUsers className="text-xs" />
-                                        <span>Click to view universities</span>
+
+                                <div className="w-1/2">
+                                    <div className="flex flex-wrap justify-end items-center gap-2">
+                                        <div className="text-gray-600 text-sm">
+                                            Showing {filteredMajors.length} of {majors.length} majors
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        ))}
+
+                            {/* Majors Count */}
+                            <div className="flex flex-col justify-center items-start gap-1">
+                                <h4 className="text-lg text-black font-semibold">Academic Majors</h4>
+                                <p className="text-gray-600 text-lg">
+                                    Showing {filteredMajors.length} majors available
+                                </p>
+                            </div>
+
+                            {/* Majors Grid */}
+                            {filteredMajors.length === 0 ? (
+                                <div className="text-center py-20">
+                                    <div className="text-gray-300 mb-4">
+                                        <FaBookOpen className="w-16 h-16 mx-auto" />
+                                    </div>
+                                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                                        {searchTerm ? 'No majors found' : 'No majors available'}
+                                    </h3>
+                                    <p className="text-gray-600">
+                                        {searchTerm ? 'Try adjusting your search criteria' : 'Please check back later'}
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
+                                    {filteredMajors.map((major, index) => (
+                                        <div
+                                            key={index}
+                                            onClick={() => handleMajorClick(major)}
+                                            className="bg-white h-[10rem] flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02] cursor-pointer group"
+                                        >
+                                            <div className="flex flex-col justify-between items-start gap-2 w-full">
+                                                <div className="p-4 flex flex-col justify-between items-start gap-2">
+                                                    <div className="flex flex-col justify-between items-start gap-1">
+                                                        <h3 className="font-bold text-lg line-clamp-2 group-hover:text-blue-600 transition-colors">{major.name}</h3>
+                                                        <div className="flex items-center gap-2 text-gray-600 text-sm">
+                                                            <FaUniversity className="text-xs" />
+                                                            <span>
+                                                                {major.totalUniversities} universit{major.totalUniversities !== 1 ? 'ies' : 'y'}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex items-center gap-2 text-xs text-gray-500 mt-2">
+                                                            <FaUsers className="text-xs" />
+                                                            <span>Click to view universities</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <button 
+                                                className="w-full mx-4 bg-secondary cursor-pointer text-white py-3 px-4 hover:bg-primary transition-colors ease-out duration-300"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleMajorClick(major);
+                                                }}
+                                            >
+                                                View Universities
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
-                )}
+                </div>
             </div>
 
             {/* Universities Modal */}
