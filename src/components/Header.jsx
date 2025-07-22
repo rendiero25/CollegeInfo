@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../firebase/config.js";
 
 import LogoPear from "../assets/pear/PEAR_LOGO.png"
 import { CgMenuGridO } from "react-icons/cg";
@@ -13,11 +15,32 @@ import { FaUserShield } from "react-icons/fa";
 const Header = () => {
 
     const [isOpen, setIsOpen] = useState(false);
+    const [userData, setUserData] = useState(null);
     const toggleMenu = () => {setIsOpen(true)}
     const closeMenu = () => {setIsOpen(false)}
 
     const navigate = useNavigate();
     const { currentUser, userRole, logout, loading } = useAuth();
+
+    // Fetch user data when currentUser changes
+    useEffect(() => {
+        const fetchUserData = async () => {
+            if (currentUser) {
+                try {
+                    const userDoc = await getDoc(doc(db, "users", currentUser.uid));
+                    if (userDoc.exists()) {
+                        setUserData(userDoc.data());
+                    }
+                } catch (error) {
+                    console.error("Error fetching user data:", error);
+                }
+            } else {
+                setUserData(null);
+            }
+        };
+
+        fetchUserData();
+    }, [currentUser]);
 
     const handleSignOut = async () => {
         try {
@@ -65,9 +88,13 @@ const Header = () => {
         if (userRole === 'admin') {
             return "Admin";
         } else {
-            const email = currentUser.email;
-            if (email.length <= 20) return email;
-            return email.substring(0, 17) + "...";
+            // Check if user has a full name (name field) in their profile
+            if (userData && userData.name && userData.name.trim() !== '') {
+                return userData.name;
+            } else {
+                // If no name is set, show "Hello, User!"
+                return "Hello, User!";
+            }
         }
     };
 

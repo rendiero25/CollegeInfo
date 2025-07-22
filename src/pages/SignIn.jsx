@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
 import { useNavigate } from "react-router-dom";
@@ -58,6 +58,27 @@ const SignIn = () => {
     const handleAuthSuccess = async (user) => {
         try {
             console.log("Authentication successful for user:", user.uid);
+
+            // First, check if email is verified
+            await user.reload(); // Reload to get latest verification status
+            const currentUser = auth.currentUser;
+            
+            if (currentUser && !currentUser.emailVerified) {
+                console.log("Email not verified, signing out user");
+                await signOut(auth);
+                setError("Please verify your email before signing in. Check your inbox for the verification link.");
+                
+                // Optionally redirect to verify email page
+                setTimeout(() => {
+                    navigate("/verify-email", {
+                        state: {
+                            email: user.email,
+                            message: "Please verify your email address to continue."
+                        }
+                    });
+                }, 2000);
+                return;
+            }
 
             // Check user role
             const userRole = await checkUserRole(user.uid);
