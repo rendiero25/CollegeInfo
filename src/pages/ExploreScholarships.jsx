@@ -14,7 +14,7 @@ import { useActivityLogger } from '../hooks/useActivityLogger';
 
 const ExploreScholarships = () => {
     const navigate = useNavigate();
-    const { logSearch, logFilter } = useActivityLogger();
+    const { logSearch, logFilter, logPageView, logProfileView } = useActivityLogger();
     
     // Updated state management
     const [allScholarships, setAllScholarships] = useState([]);
@@ -190,7 +190,9 @@ const ExploreScholarships = () => {
     // Fetch all scholarships on mount
     useEffect(() => {
         fetchAllScholarships();
-    }, []);
+        // Log page view when component mounts
+        logPageView('explore-scholarships', 'scholarship');
+    }, [logPageView]);
 
     // Handle page change
     const handlePageChange = (newPage) => {
@@ -366,7 +368,11 @@ const ExploreScholarships = () => {
 
             <div className="p-6 pt-0">
                 <button
-                    onClick={() => navigate(`/scholarship/${scholarship.id}`)}
+                    onClick={() => {
+                        // Log scholarship profile view
+                        logProfileView(scholarship.id, 'scholarship');
+                        navigate(`/scholarship/${scholarship.id}`);
+                    }}
                     className="w-full bg-secondary cursor-pointer text-white py-3 px-4 rounded-lg font-medium hover:bg-primary transition-colors ease duration-300 flex items-center justify-center gap-2"
                 >
                     View Details

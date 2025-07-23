@@ -43,6 +43,10 @@ import {
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'motion/react';
 import BehaviorBasedRecommendations from '../components/BehaviorBasedRecommendations';
+// Debug components - hidden for production
+// import ActivityDebugPanel from '../components/ActivityDebugPanel';
+// import BehaviorAnalysisDebug from '../components/BehaviorAnalysisDebug';
+// import ScholarshipRecommendationDebug from '../components/ScholarshipRecommendationDebug';
 import { useBookmark } from '../hooks/useBookmark';
 
 const DashboardStudent = () => {
@@ -1044,6 +1048,12 @@ const DashboardStudent = () => {
             </div>
 
             {/* Behavior-Based Recommendations */}
+            
+            {/* Activity Debug Panel - Development Only */}
+            {/* Debug panels - Hidden for production use */}
+            {/* <ActivityDebugPanel /> */}
+            {/* <BehaviorAnalysisDebug /> */}
+            {/* <ScholarshipRecommendationDebug /> */}
             
             {/* Behavior-based Recommendations */}
             <BehaviorBasedRecommendations />

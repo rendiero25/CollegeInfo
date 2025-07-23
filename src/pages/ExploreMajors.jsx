@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { useActivityLogger } from '../hooks/useActivityLogger';
 import { 
     FaGraduationCap, 
     FaUniversity, 
@@ -16,6 +17,7 @@ import Banner from "../components/Banner.jsx";
 
 const ExploreMajors = () => {
     const navigate = useNavigate();
+    const { logSearch, log, logPageView } = useActivityLogger();
     const [majors, setMajors] = useState([]);
     const [filteredMajors, setFilteredMajors] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -94,7 +96,9 @@ const ExploreMajors = () => {
 
     useEffect(() => {
         loadMajors();
-    }, [loadMajors]);
+        // Log page view activity
+        logPageView('explore-majors', 'majors');
+    }, [loadMajors, logPageView]);
 
     const filterMajors = useCallback(() => {
         if (!searchTerm.trim()) {
@@ -104,8 +108,11 @@ const ExploreMajors = () => {
                 major.name.toLowerCase().includes(searchTerm.toLowerCase())
             );
             setFilteredMajors(filtered);
+            
+            // Log search activity for majors
+            logSearch(searchTerm, 'majors');
         }
-    }, [majors, searchTerm]);
+    }, [majors, searchTerm, logSearch]);
 
     useEffect(() => {
         filterMajors();
@@ -114,10 +121,37 @@ const ExploreMajors = () => {
     const handleMajorClick = (major) => {
         setSelectedMajor(major);
         setIsModalOpen(true);
+        
+        // Log major view activity with enhanced tracking
+        log({
+            type: 'view_major',
+            majorName: major.name,
+            targetType: 'major',
+            keyword: major.name.toLowerCase(), // Add keyword for better pattern matching
+            additionalData: {
+                totalUniversities: major.totalUniversities,
+                action: 'view_major_details',
+                universitiesAvailable: major.universities ? major.universities.length : 0
+            }
+        });
     };
 
     const handleUniversityClick = (universityId) => {
         setIsModalOpen(false);
+        
+        // Log university selection from major exploration
+        log({
+            type: 'view_profile',
+            targetId: universityId,
+            targetType: 'university',
+            keyword: selectedMajor ? selectedMajor.name.toLowerCase() : '',
+            additionalData: {
+                source: 'explore_majors',
+                majorName: selectedMajor ? selectedMajor.name : '',
+                action: 'navigate_to_university_from_major'
+            }
+        });
+        
         navigate(`/university/${universityId}`);
     };
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useActivityLogger } from '../hooks/useActivityLogger';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -6,7 +6,6 @@ import {
     FaGraduationCap, 
     FaMapMarkerAlt, 
     FaTag, 
-    FaStar,
     FaArrowRight,
     FaEye,
     FaHeart,
@@ -90,31 +89,43 @@ const BehaviorBasedRecommendations = () => {
     useEffect(() => {
         console.log('🚀 BehaviorBasedRecommendations mounted');
         
+        // Initial fetch
         fetchRecommendations();
         
-        // Smart refresh: Listen for user activity events
+        // Enhanced smart refresh: Listen for user activity events
         const handleActivityRefresh = (event) => {
             const { type, targetType } = event.detail || {};
             console.log('🎯 User activity detected:', type, targetType);
             
-            // Only refresh for relevant activities
-            if (['search', 'view_profile', 'filter'].includes(type)) {
-                console.log('🔄 Triggering smart refresh based on user activity');
-                setTimeout(() => fetchRecommendations(), 2000); // Delay 2 seconds
+            // Refresh for any meaningful activity (more aggressive)
+            if (['search', 'view_profile', 'filter', 'view_major', 'page_view'].includes(type)) {
+                console.log('🔄 Triggering immediate refresh based on user activity');
+                setTimeout(() => fetchRecommendations(), 1000); // Reduced delay to 1 second
             }
         };
         
         window.addEventListener('userActivityLogged', handleActivityRefresh);
         
-        // Fallback: Auto-refresh every 5 minutes for passive updates
+        // More frequent auto-refresh for better responsiveness
         const refreshInterval = setInterval(() => {
-            console.log('⏰ Fallback auto-refresh triggered (every 5 minutes)');
+            console.log('⏰ Auto-refresh triggered (every 2 minutes for active usage)');
             fetchRecommendations();
-        }, 5 * 60 * 1000); // 5 minutes
+        }, 2 * 60 * 1000); // 2 minutes instead of 5
+
+        // Additional refresh when component gains focus/visibility
+        const handleVisibilityChange = () => {
+            if (!document.hidden) {
+                console.log('👁️ Page became visible, refreshing recommendations');
+                setTimeout(() => fetchRecommendations(), 500);
+            }
+        };
+        
+        document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
             console.log('🔚 BehaviorBasedRecommendations unmounting, clearing listeners');
             window.removeEventListener('userActivityLogged', handleActivityRefresh);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
             clearInterval(refreshInterval);
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -238,12 +249,6 @@ const BehaviorBasedRecommendations = () => {
                                     <span className="text-sm font-medium text-blue-600">
                                         Universitas Terbaik untuk Anda
                                     </span>
-                                    <div className="ml-2 flex items-center">
-                                        <FaStar className="text-yellow-500 text-xs" />
-                                        <span className="text-xs text-gray-600 ml-1">
-                                            Score: {recommendations.university.recommendationScore || 0}
-                                        </span>
-                                    </div>
                                 </div>
                                 
                                 <p className="text-sm text-blue-800 mb-3 font-medium">
@@ -295,64 +300,32 @@ const BehaviorBasedRecommendations = () => {
                 ) : (
                     <div className="text-center py-8">
                         <FaLightbulb className="mx-auto text-gray-400 text-4xl mb-4" />
-                        <p className="text-gray-600 mb-2">Tidak ada rekomendasi universitas yang tersedia</p>
-                        <p className="text-gray-500 text-sm mb-3">
-                            Kemungkinan penyebab:
+                        <p className="text-gray-600 mb-2">Rekomendasi Universitas Personal Belum Tersedia</p>
+                        <p className="text-gray-500 text-sm mb-4">
+                            Sistem membutuhkan lebih banyak data aktivitas untuk memberikan rekomendasi yang akurat
                         </p>
-                        <ul className="text-left text-gray-500 text-sm mb-4 max-w-md mx-auto">
-                            <li>• Database universitas kosong</li>
-                            <li>• Belum ada aktivitas pencarian/filter</li>
-                            <li>• Belum login atau tidak terautentikasi</li>
-                        </ul>
-                        <p className="text-gray-500 text-sm mb-3">
-                            Silakan coba:
-                        </p>
-                        <ul className="text-left text-gray-500 text-sm mb-4 max-w-md mx-auto">
-                            <li>• Jelajahi universitas dan lakukan pencarian</li>
-                            <li>• Gunakan filter berdasarkan negara/jurusan</li>
-                            <li>• Lihat profil universitas yang menarik</li>
-                        </ul>
-                        
-                        {/* Debug info - enhanced for better diagnosis */}
-                        <div className="text-left bg-gray-50 p-3 rounded text-xs text-gray-600 mt-4">
-                            <p><strong>Debug Info:</strong></p>
-                            <p>Loading: {loading ? 'Yes' : 'No'}</p>
-                            <p>Error: {_error || 'None'}</p>
-                            <p>University data: {recommendations.university ? 'Found' : 'Not found'}</p>
-                            <p>University type: {typeof recommendations.university}</p>
-                            <p>University value: {JSON.stringify(recommendations.university)}</p>
-                            <p>Recommendations object: {JSON.stringify(recommendations)}</p>
+                        <div className="text-left text-gray-500 text-sm mb-6 max-w-md mx-auto bg-blue-50 p-4 rounded-lg">
+                            <p className="font-medium text-gray-700 mb-2">Untuk mendapatkan rekomendasi:</p>
+                            <ul className="space-y-1">
+                                <li>• 🔍 <strong>Lakukan pencarian</strong> di Explore Colleges (minimal 3x)</li>
+                                <li>• 👁️ <strong>Lihat profil universitas</strong> yang menarik (minimal 2x)</li>
+                                <li>• 🎓 <strong>Jelajahi major</strong> di Explore Majors (minimal 1x)</li>
+                                <li>• ⚙️ <strong>Gunakan filter</strong> berdasarkan negara/jurusan (minimal 1x)</li>
+                            </ul>
                         </div>
                         
-                        <div className="mt-4">
-                            <button
-                                onClick={() => {
-                                    console.log('🔄 Manual refresh triggered');
-                                    fetchRecommendations();
-                                }}
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm mr-2"
-                            >
-                                🔄 Coba Lagi
-                            </button>
+                        <div className="flex gap-3 justify-center">
                             <button
                                 onClick={() => navigate('/explore-colleges')}
-                                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm mr-2"
+                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium text-sm"
                             >
-                                🔍 Jelajahi Universitas
+                                🏫 Explore Colleges
                             </button>
                             <button
-                                onClick={() => {
-                                    console.log('🧪 Testing database connection...');
-                                    // Test database connection
-                                    import('../services/ActivityLogger').then(({ getBehaviorBasedRecommendations }) => {
-                                        getBehaviorBasedRecommendations('test-user', 'university').then(result => {
-                                            console.log('🧪 Test result:', result);
-                                        });
-                                    });
-                                }}
-                                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm"
+                                onClick={() => navigate('/explore-majors')}
+                                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors duration-200 font-medium text-sm"
                             >
-                                🧪 Test Database
+                                🎓 Explore Majors
                             </button>
                         </div>
                     </div>
@@ -371,10 +344,6 @@ const BehaviorBasedRecommendations = () => {
                             <p className="text-sm text-gray-600">Berdasarkan aktivitas pencarian Anda</p>
                         </div>
                     </div>
-                    {/* <div className="flex items-center text-sm text-green-600 bg-green-50 px-3 py-1 rounded-full">
-                        <FaLightbulb className="mr-1" />
-                        <span>Auto-refresh</span>
-                    </div> */}
                 </div>
 
                 {recommendations.scholarship ? (
@@ -385,12 +354,6 @@ const BehaviorBasedRecommendations = () => {
                                     <span className="text-sm font-medium text-green-600">
                                         Beasiswa Terbaik untuk Anda
                                     </span>
-                                    <div className="ml-2 flex items-center">
-                                        <FaStar className="text-yellow-500 text-xs" />
-                                        <span className="text-xs text-gray-600 ml-1">
-                                            Score: {recommendations.scholarship.recommendationScore || 0}
-                                        </span>
-                                    </div>
                                 </div>
                                 
                                 <p className="text-sm text-green-800 mb-3 font-medium">
@@ -438,18 +401,33 @@ const BehaviorBasedRecommendations = () => {
                 ) : (
                     <div className="text-center py-8">
                         <FaLightbulb className="mx-auto text-gray-400 text-4xl mb-4" />
-                        <p className="text-gray-600 mb-2">Sedang menganalisis aktivitas Anda...</p>
-                        <p className="text-gray-500 text-sm mb-3">
-                            Jelajahi lebih banyak beasiswa untuk mendapatkan rekomendasi personal!
+                        <p className="text-gray-600 mb-2">Rekomendasi Beasiswa Personal Belum Tersedia</p>
+                        <p className="text-gray-500 text-sm mb-4">
+                            Sistem membutuhkan aktivitas eksplorasi akademik untuk rekomendasi beasiswa yang akurat
                         </p>
+                        <div className="text-left text-gray-500 text-sm mb-6 max-w-md mx-auto bg-green-50 p-4 rounded-lg">
+                            <p className="font-medium text-gray-700 mb-2">Untuk mendapatkan rekomendasi beasiswa:</p>
+                            <ul className="space-y-1">
+                                <li>• 🎓 <strong>Jelajahi major</strong> di Explore Majors (sangat penting)</li>
+                                <li>• 💰 <strong>Lihat beasiswa</strong> di Explore Scholarships</li>
+                                <li>• 🔍 <strong>Lakukan pencarian</strong> beasiswa berdasarkan major</li>
+                                <li>• 🏫 <strong>Lihat profil universitas</strong> yang menarik</li>
+                            </ul>
+                        </div>
                         
-                        {/* Debug info - temporary for testing */}
-                        <div className="text-left bg-gray-50 p-3 rounded text-xs text-gray-600 mt-4">
-                            <p><strong>Debug Info:</strong></p>
-                            <p>Loading: {loading ? 'Yes' : 'No'}</p>
-                            <p>Scholarship data: {recommendations.scholarship ? 'Found' : 'Not found'}</p>
-                            <p>Scholarship type: {typeof recommendations.scholarship}</p>
-                            <p>Scholarship value: {JSON.stringify(recommendations.scholarship)}</p>
+                        <div className="flex gap-3 justify-center">
+                            <button
+                                onClick={() => navigate('/explore-majors')}
+                                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors duration-200 font-medium text-sm"
+                            >
+                                🎓 Explore Majors
+                            </button>
+                            <button
+                                onClick={() => navigate('/explore-scholarships')}
+                                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium text-sm"
+                            >
+                                💰 Explore Scholarships
+                            </button>
                         </div>
                     </div>
                 )}

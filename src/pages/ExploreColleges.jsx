@@ -11,7 +11,7 @@ import { useActivityLogger } from '../hooks/useActivityLogger';
 
 const ExploreColleges = () => {
     const navigate = useNavigate();
-    const { logSearch, logFilter } = useActivityLogger();
+    const { logSearch, logFilter, logPageView } = useActivityLogger();
     const [displayedUniversities, setDisplayedUniversities] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filters, setFilters] = useState({
@@ -158,6 +158,11 @@ const ExploreColleges = () => {
             console.error('Error in handleDropdownToggle:', error);
         }
     }, []);
+
+    // Log page view when component mounts
+    useEffect(() => {
+        logPageView('explore-colleges', 'university');
+    }, [logPageView]);
 
     // Close dropdown when clicking outside
     useEffect(() => {
