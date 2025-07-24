@@ -544,8 +544,66 @@ This document provides comprehensive documentation for all code files in the Col
 **Key Features**: Personalized recommendations, progress tracking, bookmarked items
 
 ### src/pages/DashboardParent.jsx
-**Purpose**: Parent dashboard
-**Key Features**: Child account management, family recommendations, monitoring tools
+**Purpose**: Comprehensive parent dashboard providing tools and insights to support and manage their child's educational journey, including profile management, application tracking, bookmarks, and activity logs.
+
+**Key Features**:
+- **User Profile Management**: View and edit parent profile information with validation and feedback
+- **Application Tracking**: Monitor and manage applications submitted for their child
+- **Bookmarks Management**: Save and organize bookmarked universities for easy access
+- **Activity Logs**: View recent activities related to the child's educational progress
+- **Tabbed Interface**: Easy navigation between profile, applications, bookmarks, and activity logs
+- **Dynamic Dropdown Filters**: Load and display filter options for majors, countries, and programs
+- **Responsive Design**: Mobile-friendly layout with accessible UI components
+- **Real-time Data Fetching**: Fetches user data and activity logs from Firestore with loading states
+- **Edit Mode with Save/Cancel**: Allows editing profile data with save and cancel functionality
+- **Success and Error Feedback**: Displays messages for successful updates and errors
+
+**Technical Details**:
+- Uses React hooks for state and effect management
+- Integrates Firebase Firestore for user data and activity logs
+- Uses React Icons for UI elements
+- Implements AnimatePresence and motion/react for animated UI transitions
+- Manages form state with controlled inputs and nested object updates
+- Calculates profile completion percentage dynamically
+- Formats dates and activity types for display
+
+**Component Structure**:
+- Header with user info and navigation tabs
+- Profile tab with editable user information and profile completion card
+- Applications tab listing tracked applications with status badges
+- Bookmarks tab displaying saved universities
+- Activity tab showing recent user activities with timestamps
+- Dynamic dropdown filters for majors, countries, and programs
+
+**Data Processing**:
+- Fetches and processes user profile, applications, bookmarks, and activity logs
+- Calculates statistics for applications, bookmarks, and activities
+- Formats and filters dropdown options from metadata and university data
+
+**User Experience Features**:
+- Loading spinners during data fetch
+- Editable forms with validation and feedback
+- Expandable/collapsible sections for profile details
+- Success and error messages with auto-dismiss
+- Responsive and accessible UI components
+
+**Integration Points**:
+- Firestore for user data, activity logs, and metadata
+- AuthContext for current user authentication state
+- Custom hooks for activity logging and bookmarking (if applicable)
+- React Router for navigation
+
+**Performance Optimizations**:
+- Batched Firestore queries for efficient data fetching
+- Controlled re-renders with useEffect and useState
+- Debounced input handling for search and filters
+
+**Dependencies**:
+- React and React hooks
+- Firebase Firestore SDK
+- React Icons for UI elements
+- motion/react for animations
+- AnimatePresence for UI transitions
 
 ### src/pages/DashboardAdmin.jsx
 **Purpose**: Comprehensive administrative dashboard providing system-wide analytics, management tools, and oversight capabilities for platform administrators to monitor and manage universities, scholarships, users, and system metadata.
