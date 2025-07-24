@@ -343,6 +343,51 @@ This document provides comprehensive documentation for all code files in the Col
 - Data validation
 
 ### src/components/ManageScholarships.jsx
+**Purpose**: Administrative React component for managing scholarships with full CRUD functionality, advanced filtering, sorting, pagination, and real-time Firestore integration.
+
+**Key Features**:
+- Full Create, Read, Update, Delete (CRUD) operations for scholarships.
+- Real-time synchronization with Firestore database.
+- Advanced filtering by search term, country, type, and university.
+- Sorting capabilities on multiple columns with ascending/descending toggle.
+- Pagination with dynamic page number display.
+- Modal dialog for adding and editing scholarships.
+- Direct Firestore updates for university-scholarship relationships.
+- Comprehensive error handling and user feedback.
+- Responsive and accessible UI with React Icons.
+
+**Technical Details**:
+- Uses React hooks for state management and side effects.
+- Implements debounced search and filter updates.
+- Handles both old and new scholarship data formats.
+- Efficient data loading and update with Firestore SDK.
+- Modular functions for sorting, filtering, pagination, and Firestore operations.
+- UI components include tables, buttons, icons, and modals.
+- Supports bulk updates to related university documents.
+
+**Usage**:
+- Integrated into the admin dashboard for scholarship management.
+- Requires Firestore database with `scholarships` and `universities` collections.
+- Supports real-time updates and user interaction for managing scholarship data.
+
+**Dependencies**:
+- React and React hooks.
+- Firebase Firestore SDK.
+- React Icons for UI elements.
+- ScholarshipModal component for add/edit forms.
+
+**Component Structure**:
+- State variables for scholarships, filters, sorting, pagination, modal visibility, and error messages.
+- Effect hooks for data loading, real-time updates, and filtering.
+- Callback functions for sorting, filtering, pagination, and Firestore CRUD operations.
+- Event handlers for user interactions like add, edit, delete, and save.
+
+**Best Practices**:
+- Uses useCallback and useEffect hooks to optimize performance.
+- Provides detailed console logging for debugging.
+- Ensures data consistency between scholarships and universities.
+- Implements user confirmation for delete actions.
+
 **Purpose**: Admin interface for scholarship management
 **Key Features**: Scholarship CRUD operations, eligibility criteria management
 
