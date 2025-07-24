@@ -23,7 +23,7 @@ const Footer = () => {
         <div className="container mx-auto">
             {isVisibleFooter && (
                 <div className="flex flex-col justify-between items-center gap-4 pb-6">
-                    <div className="w-full px-6 sm:px-12 lg:px-20 3xl:px-0 2xl:py-4 flex flex-col lg:flex-row justify-between items-center gap-10">
+                    <div className="w-full px-6 sm:px-12 lg:px-20 3xl:px-0 2xl:py-4 flex flex-col lg:flex-row justify-between items-center gap-15">
                         <div className="flex flex-col justify-between items-center lg:items-start gap-4 lg:max-w-xs">
                             <img src={LogoPear} alt="logopear" className="w-25"/>
 
@@ -45,8 +45,8 @@ const Footer = () => {
                             </div>
                         </div>
 
-                        <div className="w-full">
-                            <ul className="flex flex-col lg:flex-row w-full justify-center items-center gap-10 font-bold text-black text-xl">
+                        <div className="w-full xl:pl-15">
+                            <ul className="flex flex-col lg:flex-row w-full justify-center items-center gap-10 font-bold text-black text-xl cursor-pointer text-center">
                                 <li onClick={() => navigate("/")}>Home</li>
                                 <li onClick={() => navigate("/explore-colleges")}>Explore Colleges</li>
                                 <li onClick={() => navigate("/explore-majors")}>Explore Majors</li>
@@ -57,9 +57,9 @@ const Footer = () => {
                         </div>
 
                         <div className="flex flex-col justify-between items-center lg:items-end gap-2">
-                            <h3 className="text-black font-reguler text-xl text-center lg:text-end">hello@pear.co.id</h3>
-                            <h3 className="text-black font-reguler text-xl text-center lg:text-end">+62 812 1234 5678</h3>
-                            <p className="text-black font-reguler text-xl text-center lg:text-end">3891 Ranchview Dr. Richardson, Jakarta Indonesia 12334</p>
+                            <h3 className="text-black font-reguler text-xl text-center lg:text-end w-auto">hello@pear.co.id</h3>
+                            <h3 className="text-black font-reguler text-xl text-center lg:text-end w-auto">+62 812 1234 5678</h3>
+                            <p className="text-black font-reguler text-xl text-center lg:text-end w-auto" >3891 Ranchview Dr. Richardson, Jakarta Indonesia 12334</p>
                         </div>
                     </div>
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendEmailVerification, signOut } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
 import { FaEye, FaEyeSlash, FaUser, FaUsers } from "react-icons/fa";
@@ -39,7 +39,7 @@ const SignUp = () => {
                 },
                 applicationStatus: {},
                 preferences: [],
-                emailVerified: user.emailVerified,
+                emailVerified: user.emailVerified || false, // Set initial email verification status
                 displayName: user.displayName || '',
                 photoURL: user.photoURL || '',
                 providerId: user.providerData[0]?.providerId || 'password',
@@ -66,18 +66,25 @@ const SignUp = () => {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             console.log("User created:", userCredential.user);
 
-            // 2. Create user document using Firebase Auth UID
+            // 2. Send email verification
+            await sendEmailVerification(userCredential.user);
+            console.log("Email verification sent");
+
+            // 3. Create user document using Firebase Auth UID with emailVerified false
             const userId = await createUserDocument(userCredential.user);
             console.log(`User document ${userId} created`);
 
-            // Redirect based on role
-            if (role === 'student') {
-                navigate("/dashboard-student");
-            } else if (role === 'parent') {
-                navigate("/dashboard-parent");
-            } else {
-                navigate("/dashboard-student"); // fallback to student
-            }
+            // 4. Sign out user immediately so they can't access dashboard
+            await signOut(auth);
+            console.log("User signed out for email verification");
+
+            // 5. Redirect to verify email page
+            navigate("/verify-email", { 
+                state: { 
+                    email: email,
+                    message: "Registration successful! Please check your email for verification link." 
+                }
+            });
 
         } catch (error) {
             setError(error.message);
@@ -97,17 +104,37 @@ const SignUp = () => {
             const result = await signInWithPopup(auth, provider);
             console.log("Google sign up successful:", result.user);
 
+            // For Google users, email is usually already verified
+            // But we still follow the same flow for consistency
+            if (!result.user.emailVerified) {
+                await sendEmailVerification(result.user);
+                console.log("Email verification sent for Google user");
+            }
+
             // Create user document using Firebase Auth UID
             const userId = await createUserDocument(result.user);
             console.log(`User document ${userId} created`);
 
-            // Redirect based on role
-            if (role === 'student') {
-                navigate("/dashboard-student");
-            } else if (role === 'parent') {
-                navigate("/dashboard-parent");
+            // If email not verified, sign out and redirect to verify page
+            if (!result.user.emailVerified) {
+                await signOut(auth);
+                console.log("Google user signed out for email verification");
+                
+                navigate("/verify-email", { 
+                    state: { 
+                        email: result.user.email,
+                        message: "Registration successful! Please check your email for verification link." 
+                    }
+                });
             } else {
-                navigate("/dashboard-student"); // fallback to student
+                // If already verified (typical for Google), redirect to dashboard
+                if (role === 'student') {
+                    navigate("/dashboard-student");
+                } else if (role === 'parent') {
+                    navigate("/dashboard-parent");
+                } else {
+                    navigate("/dashboard-student");
+                }
             }
         } catch (error) {
             console.error("Detailed error:", error.code, error.message);
@@ -126,8 +153,9 @@ const SignUp = () => {
     };
 
     return(
-        <div className="container mx-auto flex justify-center items-center h-[calc(100vh-140px)]">
-            <div className="px-6 sm:px-12 flex flex-col justify-between items-center gap-6">
+        <div className="container mx-auto flex justify-center items-center 2xl:h-[calc(100vh-140px)]">
+            <div className="px-6 sm:px-12 py-5 3xl:py-0 flex flex-col justify-between items-center gap-6">
+                
                 <div className="flex flex-row justify-between items-center gap-2">
                     <img src={SignUpImg} alt="pearsignin" className="w-10"/>
                     <h2 className="text-secondary font-bold text-3xl sm:text-4xl">Create an Account</h2>

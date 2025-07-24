@@ -142,7 +142,7 @@ const Index = () => {
                     bannerSubTitle="Create your list and get your dream college!"
                     buttonNavigation="/explore-colleges"
                     buttonClassName="mt-6 px-6 py-2 bg-primary text-black font-bold rounded-full hover:bg-tertiary hover:text-black transition-colors duration-500"
-                    buttonName="Show all college">
+                    buttonName="Show all colleges">
                 </Banner>
 
                 <div className="container mx-auto">

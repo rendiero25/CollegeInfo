@@ -196,17 +196,25 @@ export const removeScholarshipBookmark = async (userId, scholarshipId) => {
 export const getUniversityBookmarks = async (userId) => {
     try {
         if (!userId) {
+            console.log('🔖 No userId provided for getUniversityBookmarks');
             return [];
         }
 
+        console.log('🔖 Fetching university bookmarks for user:', userId);
         const bookmarkRef = doc(db, 'users', userId, 'bookmark', 'bmUniv');
+        console.log('🔖 Bookmark reference path:', `users/${userId}/bookmark/bmUniv`);
+        
         const bookmarkDoc = await getDoc(bookmarkRef);
+        console.log('🔖 Bookmark document exists:', bookmarkDoc.exists());
         
         if (bookmarkDoc.exists()) {
             const data = bookmarkDoc.data();
+            console.log('🔖 Bookmark document data:', data);
+            console.log('🔖 Universities array:', data.universities);
             return data.universities || [];
         }
         
+        console.log('🔖 No bookmark document found, returning empty array');
         return [];
     } catch (error) {
         console.error('Error getting university bookmarks:', error);

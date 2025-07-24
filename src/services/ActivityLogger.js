@@ -193,16 +193,19 @@ export const getBehaviorBasedRecommendations = async (userId, type) => {
  * @param {Array} activityLogs - Array of activity logs
  * @returns {Object} Behavior analysis results
  */
-const analyzeBehaviorPatterns = (activityLogs) => {
+export const analyzeBehaviorPatterns = (activityLogs) => {
     const patterns = {
         keywords: {},
         countries: {},
         majors: {},
         viewedUniversities: {},
         viewedScholarships: {},
+        viewedMajors: {}, // Add major viewing patterns
         searchFrequency: 0,
         filterFrequency: 0,
-        viewProfileFrequency: 0
+        viewProfileFrequency: 0,
+        majorViewFrequency: 0, // Add major view frequency
+        explorePageViews: {} // Track page exploration patterns
     };
 
     activityLogs.forEach(log => {
@@ -210,6 +213,11 @@ const analyzeBehaviorPatterns = (activityLogs) => {
         if (log.type === 'search') patterns.searchFrequency++;
         if (log.type === 'filter') patterns.filterFrequency++;
         if (log.type === 'view_profile') patterns.viewProfileFrequency++;
+        if (log.type === 'view_major') patterns.majorViewFrequency++; // Count major views
+        if (log.type === 'page_view') {
+            const page = log.targetId || 'unknown';
+            patterns.explorePageViews[page] = (patterns.explorePageViews[page] || 0) + 1;
+        }
 
         // Analyze keywords
         if (log.keyword) {
@@ -223,6 +231,13 @@ const analyzeBehaviorPatterns = (activityLogs) => {
             if (isMajorKeyword(keyword)) {
                 patterns.majors[keyword] = (patterns.majors[keyword] || 0) + 1;
             }
+        }
+
+        // Track viewed majors from major exploration
+        if (log.type === 'view_major' && log.majorName) {
+            const majorName = log.majorName.toLowerCase();
+            patterns.viewedMajors[majorName] = (patterns.viewedMajors[majorName] || 0) + 1;
+            patterns.majors[majorName] = (patterns.majors[majorName] || 0) + 1; // Also count in majors
         }
 
         // Track viewed profiles
@@ -476,13 +491,52 @@ const calculateUniversityRecommendation = (universities, behaviorAnalysis) => {
         // Score based on major matches
         if (university.majors && Array.isArray(university.majors)) {
             university.majors.forEach(major => {
-                const majorLower = major.toLowerCase();
+                let majorName = '';
+                
+                // Handle both string and object format for majors
+                if (typeof major === 'string') {
+                    majorName = major.toLowerCase();
+                } else if (typeof major === 'object' && major.majorName) {
+                    majorName = major.majorName.toLowerCase();
+                }
+                
+                // Score based on searched majors (from keywords/search)
                 Object.entries(behaviorAnalysis.majors).forEach(([searchedMajor, count]) => {
-                    if (majorLower.includes(searchedMajor) || searchedMajor.includes(majorLower)) {
+                    if (majorName.includes(searchedMajor) || searchedMajor.includes(majorName)) {
                         score += count * 3;
-                        console.log(`   🎓 [DEBUG] Major match score: +${count * 3} (matched major: ${searchedMajor})`);
+                        console.log(`   🎓 [DEBUG] Major search match score: +${count * 3} (searched major: ${searchedMajor})`);
                     }
                 });
+                
+                // Score based on viewed majors (higher weight for direct major views)
+                if (behaviorAnalysis.viewedMajors) {
+                    Object.entries(behaviorAnalysis.viewedMajors).forEach(([viewedMajor, count]) => {
+                        if (majorName.includes(viewedMajor) || viewedMajor.includes(majorName)) {
+                            score += count * 8; // Increased weight for viewed majors
+                            console.log(`   👁️ [DEBUG] Major view match score: +${count * 8} (viewed major: ${viewedMajor})`);
+                        }
+                    });
+                }
+
+                // Additional scoring for partial major name matches (more flexible)
+                if (behaviorAnalysis.keywords) {
+                    Object.entries(behaviorAnalysis.keywords).forEach(([keyword, count]) => {
+                        // Split major name into words for better matching
+                        const majorWords = majorName.split(' ');
+                        const keywordWords = keyword.split(' ');
+                        
+                        // Check for word-level matches
+                        majorWords.forEach(majorWord => {
+                            keywordWords.forEach(keywordWord => {
+                                if (majorWord.length > 3 && keywordWord.length > 3 && 
+                                    (majorWord.includes(keywordWord) || keywordWord.includes(majorWord))) {
+                                    score += count * 1.5; // Partial match bonus
+                                    console.log(`   🔤 [DEBUG] Partial major word match: +${count * 1.5} (${majorWord} ~ ${keywordWord})`);
+                                }
+                            });
+                        });
+                    });
+                }
             });
         }
 
@@ -501,6 +555,34 @@ const calculateUniversityRecommendation = (universities, behaviorAnalysis) => {
             }
         });
 
+        // Score based on explore page activity (enhanced for major exploration)
+        if (behaviorAnalysis.explorePageViews) {
+            Object.entries(behaviorAnalysis.explorePageViews).forEach(([page, count]) => {
+                if (page === 'explore-majors') {
+                    score += count * 3; // Higher bonus for major exploration
+                    console.log(`   🔍 [DEBUG] Major exploration bonus: +${count * 3} (explored majors ${count} times)`);
+                } else if (page === 'explore-colleges') {
+                    score += count * 1; // Standard bonus for college exploration
+                    console.log(`   🔍 [DEBUG] College exploration bonus: +${count * 1} (explored colleges ${count} times)`);
+                }
+            });
+        }
+
+        // Bonus score for major view frequency (enhanced scoring)
+        if (behaviorAnalysis.majorViewFrequency > 0) {
+            const majorBonus = Math.min(behaviorAnalysis.majorViewFrequency * 3, 15); // Increased bonus and cap
+            score += majorBonus;
+            console.log(`   📚 [DEBUG] Major exploration bonus: +${majorBonus} (viewed ${behaviorAnalysis.majorViewFrequency} majors)`);
+        }
+
+        // Additional bonus for recent major exploration activity
+        if (behaviorAnalysis.viewedMajors && Object.keys(behaviorAnalysis.viewedMajors).length > 0) {
+            const uniqueMajorsViewed = Object.keys(behaviorAnalysis.viewedMajors).length;
+            const diversityBonus = Math.min(uniqueMajorsViewed * 2, 10);
+            score += diversityBonus;
+            console.log(`   🌟 [DEBUG] Major diversity bonus: +${diversityBonus} (viewed ${uniqueMajorsViewed} different majors)`);
+        }
+
         console.log(`   ✅ [DEBUG] Total score for ${university.name}: ${score}`);
         return {
             ...university,
@@ -516,69 +598,53 @@ const calculateUniversityRecommendation = (universities, behaviorAnalysis) => {
         score: u.recommendationScore
     })));
 
-    // Return top university with score > 0, or fallback to random popular university
-    let topUniversity = scoredUniversities.find(uni => uni.recommendationScore > 0);
+    // Return top university with meaningful score, or null if insufficient activity
+    let topUniversity = scoredUniversities.find(uni => uni.recommendationScore > 2); // Increased threshold
     
-    console.log('🔍 [DEBUG] Looking for university with score > 0...');
-    console.log('🔍 [DEBUG] Found university with score > 0?', !!topUniversity);
+    console.log('🔍 [DEBUG] Looking for university with score > 2...');
+    console.log('🔍 [DEBUG] Found university with score > 2?', !!topUniversity);
     if (topUniversity) {
         console.log('🔍 [DEBUG] Top university found:', topUniversity.name, 'Score:', topUniversity.recommendationScore);
     }
     
     if (!topUniversity) {
-        console.log('🎲 [DEBUG] No behavioral matches found, using guaranteed fallback...');
+        console.log('📊 [DEBUG] No meaningful behavioral matches found for universities (score < 2)');
+        console.log('📊 [DEBUG] This means user needs more exploration activity');
         
-        // Enhanced fallback: Try to get a university with good ranking first
-        let fallbackUniversity = universities.find(uni => uni.ranking && uni.ranking <= 50);
-        
-        if (!fallbackUniversity) {
-            // If no top-ranked universities, get any university
-            fallbackUniversity = universities[0];
-        }
-        
-        if (fallbackUniversity) {
-            console.log('🎲 [DEBUG] Fallback university selected:', fallbackUniversity.name);
-            topUniversity = {
-                ...fallbackUniversity,
-                recommendationScore: 1 // Minimal score to indicate it's a fallback
-            };
-            console.log('🎲 [DEBUG] Final fallback university object:', topUniversity);
+        // Only provide fallback if user has some basic activity
+        const hasMinimumActivity = 
+            behaviorAnalysis.searchFrequency > 0 || 
+            behaviorAnalysis.viewProfileFrequency > 0 || 
+            behaviorAnalysis.majorViewFrequency > 0 ||
+            (behaviorAnalysis.explorePageViews && Object.keys(behaviorAnalysis.explorePageViews).length > 0);
+
+        if (hasMinimumActivity && universities.length > 0) {
+            console.log('🎲 [DEBUG] User has some activity, providing fallback university');
+            // Enhanced fallback: Try to get a university with good ranking first
+            let fallbackUniversity = universities.find(uni => uni.ranking && uni.ranking <= 50);
+            
+            if (!fallbackUniversity) {
+                // If no top-ranked universities, get any university
+                fallbackUniversity = universities[0];
+            }
+            
+            if (fallbackUniversity) {
+                console.log('🎲 [DEBUG] Fallback university selected:', fallbackUniversity.name);
+                topUniversity = {
+                    ...fallbackUniversity,
+                    recommendationScore: 1 // Minimal score to indicate it's a fallback
+                };
+                console.log('🎲 [DEBUG] Final fallback university object:', topUniversity);
+            }
         } else {
-            console.log('❌ [DEBUG] No universities available for fallback - this should never happen now');
-            // Create absolute emergency fallback
-            topUniversity = {
-                id: 'emergency-fallback',
-                name: 'Emergency Fallback University',
-                country: 'Global',
-                majors: ['General Studies'],
-                programs: ['Bachelor'],
-                ranking: 999,
-                description: 'This is an emergency fallback university. Please check your database.',
-                recommendationScore: 1
-            };
-            console.log('🚨 [DEBUG] Created emergency fallback university:', topUniversity);
+            console.log('❌ [DEBUG] No minimum activity found - no university recommendation');
+            return null;
         }
     }
 
     console.log('🎯 [DEBUG] Selected university recommendation:', topUniversity?.name);
     console.log('🔍 [DEBUG] Full university recommendation object:', topUniversity);
     console.log('📈 [DEBUG] Final recommendation score:', topUniversity?.recommendationScore);
-    
-    // Final safety check - should never return null now
-    if (!topUniversity) {
-        console.log('🚨 [DEBUG] CRITICAL: topUniversity is still null, creating absolute emergency fallback');
-        topUniversity = {
-            id: 'critical-fallback',
-            name: 'Critical Fallback University',
-            country: 'Global',
-            majors: ['General Studies'],
-            programs: ['Bachelor'],
-            ranking: 999,
-            description: 'Critical fallback - please check your database and code.',
-            recommendationScore: 1
-        };
-        console.log('🚨 [DEBUG] Created critical fallback university:', topUniversity);
-    }
     
     const result = topUniversity;
     console.log('🎯 [DEBUG] Returning from calculateUniversityRecommendation:', result);
@@ -620,15 +686,59 @@ const calculateScholarshipRecommendation = (scholarships, behaviorAnalysis) => {
             });
         }
 
-        // Score based on coverage matches (similar to majors)
-        if (scholarship.coverage && Array.isArray(scholarship.coverage)) {
-            scholarship.coverage.forEach(coverage => {
-                const coverageLower = coverage.toLowerCase();
+        // Score based on major matches (enhanced for scholarship recommendations)
+        if (scholarship.major || scholarship.coverage) {
+            // Check both major field and coverage array
+            const scholarshipMajors = [];
+            
+            if (scholarship.major) {
+                scholarshipMajors.push(scholarship.major.toLowerCase());
+            }
+            
+            if (scholarship.coverage && Array.isArray(scholarship.coverage)) {
+                scholarship.coverage.forEach(coverage => {
+                    scholarshipMajors.push(coverage.toLowerCase());
+                });
+            }
+            
+            scholarshipMajors.forEach(scholarshipMajor => {
+                // Score based on searched majors (from keywords/search)
                 Object.entries(behaviorAnalysis.majors).forEach(([searchedMajor, count]) => {
-                    if (coverageLower.includes(searchedMajor) || searchedMajor.includes(coverageLower)) {
-                        score += count * 3;
+                    if (scholarshipMajor.includes(searchedMajor) || searchedMajor.includes(scholarshipMajor)) {
+                        score += count * 4; // Higher weight for scholarship-major match
+                        console.log(`   🎓 [DEBUG] Scholarship major search match: +${count * 4} (searched major: ${searchedMajor})`);
                     }
                 });
+                
+                // Score based on viewed majors (higher weight for direct major views)
+                if (behaviorAnalysis.viewedMajors) {
+                    Object.entries(behaviorAnalysis.viewedMajors).forEach(([viewedMajor, count]) => {
+                        if (scholarshipMajor.includes(viewedMajor) || viewedMajor.includes(scholarshipMajor)) {
+                            score += count * 8; // Very high weight for viewed majors in scholarships
+                            console.log(`   👁️ [DEBUG] Scholarship major view match: +${count * 8} (viewed major: ${viewedMajor})`);
+                        }
+                    });
+                }
+
+                // Additional scoring for partial major name matches (more flexible)
+                if (behaviorAnalysis.keywords) {
+                    Object.entries(behaviorAnalysis.keywords).forEach(([keyword, count]) => {
+                        // Split major name into words for better matching
+                        const majorWords = scholarshipMajor.split(' ');
+                        const keywordWords = keyword.split(' ');
+                        
+                        // Check for word-level matches
+                        majorWords.forEach(majorWord => {
+                            keywordWords.forEach(keywordWord => {
+                                if (majorWord.length > 3 && keywordWord.length > 3 && 
+                                    (majorWord.includes(keywordWord) || keywordWord.includes(majorWord))) {
+                                    score += count * 2; // Higher partial match bonus for scholarships
+                                    console.log(`   🔤 [DEBUG] Scholarship partial major word match: +${count * 2} (${majorWord} ~ ${keywordWord})`);
+                                }
+                            });
+                        });
+                    });
+                }
             });
         }
 
@@ -637,14 +747,49 @@ const calculateScholarshipRecommendation = (scholarships, behaviorAnalysis) => {
             const scholarshipText = (
                 scholarship.name + ' ' + 
                 scholarship.country + ' ' + 
+                (scholarship.major || '') + ' ' +
                 (scholarship.coverage ? scholarship.coverage.join(' ') : '') + ' ' +
                 (scholarship.description || '')
             ).toLowerCase();
 
             if (scholarshipText.includes(keyword)) {
                 score += count * 2;
+                console.log(`   🔑 [DEBUG] Scholarship keyword match: +${count * 2} (matched keyword: ${keyword})`);
             }
         });
+
+        // Score based on explore page activity (enhanced for major exploration)
+        if (behaviorAnalysis.explorePageViews) {
+            Object.entries(behaviorAnalysis.explorePageViews).forEach(([page, count]) => {
+                if (page === 'explore-majors') {
+                    score += count * 3; // Increased bonus for major exploration (highly relevant to scholarships)
+                    console.log(`   🔍 [DEBUG] Scholarship major exploration bonus: +${count * 3} (explored majors ${count} times)`);
+                } else if (page === 'explore-scholarships') {
+                    score += count * 4; // Higher bonus for scholarship exploration
+                    console.log(`   🔍 [DEBUG] Scholarship exploration bonus: +${count * 4} (explored scholarships ${count} times)`);
+                } else if (page === 'explore-colleges') {
+                    score += count * 1; // Small bonus for college exploration
+                    console.log(`   🔍 [DEBUG] College exploration bonus: +${count * 1} (explored colleges ${count} times)`);
+                }
+            });
+        }
+
+        // Enhanced bonus score for major view frequency (academic interest is crucial for scholarships)
+        if (behaviorAnalysis.majorViewFrequency > 0) {
+            const majorBonus = Math.min(behaviorAnalysis.majorViewFrequency * 3, 15); // Increased bonus for academic interest
+            score += majorBonus;
+            console.log(`   📚 [DEBUG] Scholarship major exploration bonus: +${majorBonus} (viewed ${behaviorAnalysis.majorViewFrequency} majors)`);
+        }
+
+        // Enhanced bonus for academic diversity (very relevant for scholarship applications)
+        if (behaviorAnalysis.viewedMajors && Object.keys(behaviorAnalysis.viewedMajors).length > 0) {
+            const uniqueMajorsViewed = Object.keys(behaviorAnalysis.viewedMajors).length;
+            const academicDiversityBonus = Math.min(uniqueMajorsViewed * 2, 10); // Increased bonus
+            score += academicDiversityBonus;
+            console.log(`   🌟 [DEBUG] Scholarship academic diversity bonus: +${academicDiversityBonus} (viewed ${uniqueMajorsViewed} different majors)`);
+        }
+
+        console.log(`   ✅ [DEBUG] Total score for ${scholarship.name}: ${score}`);
 
         return {
             ...scholarship,
@@ -660,24 +805,32 @@ const calculateScholarshipRecommendation = (scholarships, behaviorAnalysis) => {
         score: s.recommendationScore
     })));
 
-    // Return top scholarship with score > 0, or fallback to random scholarship
-    let topScholarship = scoredScholarships.find(scholarship => scholarship.recommendationScore > 0);
+    // Return top scholarship with meaningful score, or null if insufficient activity
+    let topScholarship = scoredScholarships.find(scholarship => scholarship.recommendationScore > 3); // Increased threshold
     
     if (!topScholarship) {
-        console.log('🎲 [DEBUG] No behavioral matches found for scholarships, providing guaranteed fallback...');
+        console.log('📊 [DEBUG] No meaningful behavioral matches found for scholarships (score < 3)');
+        console.log('📊 [DEBUG] This means user needs more scholarship/academic exploration activity');
         
-        // Enhanced fallback: Try to get any available scholarship
-        let fallbackScholarship = scholarships[0];
-        
-        if (fallbackScholarship) {
-            console.log('🎲 [DEBUG] Fallback scholarship selected:', fallbackScholarship.name);
+        // Only provide fallback if user has some basic activity
+        const hasMinimumActivity = 
+            behaviorAnalysis.searchFrequency > 0 || 
+            behaviorAnalysis.viewProfileFrequency > 0 || 
+            behaviorAnalysis.majorViewFrequency > 0 ||
+            (behaviorAnalysis.explorePageViews && Object.keys(behaviorAnalysis.explorePageViews).length > 0);
+
+        if (hasMinimumActivity && scholarships.length > 0) {
+            console.log('🎲 [DEBUG] User has some activity, providing fallback scholarship');
+            let fallbackScholarship = scholarships[0];
+            
             topScholarship = {
                 ...fallbackScholarship,
                 recommendationScore: 1 // Minimal score to indicate it's a fallback
             };
-            console.log('🎲 [DEBUG] Final fallback scholarship object:', topScholarship);
+            console.log('🎲 [DEBUG] Fallback scholarship provided:', topScholarship.name);
         } else {
-            console.log('❌ [DEBUG] No scholarships available for fallback');
+            console.log('❌ [DEBUG] No minimum activity found - no scholarship recommendation');
+            return null;
         }
     }
 

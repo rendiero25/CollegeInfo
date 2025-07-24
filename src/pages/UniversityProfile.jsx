@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { FiArrowLeft, FiStar, FiMapPin, FiDollarSign, FiBookOpen, FiUsers, FiGlobe, FiExternalLink, FiAward, FiClock, FiFileText } from 'react-icons/fi';
+import { useAuth } from '../context/AuthContext';
+import { FiArrowLeft, FiStar, FiMapPin, FiDollarSign, FiBookOpen, FiUsers, FiGlobe, FiExternalLink, FiAward, FiClock, FiFileText, FiCheck, FiX } from 'react-icons/fi';
 import { BiCrown, BiBook, BiAbacus, BiCertification } from 'react-icons/bi';
 import { FaGraduationCap, FaUniversity, FaBullhorn, FaBookmark, FaShare } from 'react-icons/fa';
 import IfErrorImg from "../assets/images/universities/iferror.png";
@@ -12,6 +13,7 @@ import { useBookmark } from '../hooks/useBookmark';
 const UniversityProfile = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
     const { logProfileView } = useActivityLogger();
     const { toggleUniversityBookmark, checkUniversityBookmark, loading: bookmarkLoading } = useBookmark();
     const [university, setUniversity] = useState(null);
@@ -19,6 +21,10 @@ const UniversityProfile = () => {
     const [error, setError] = useState(null);
     const [imageError, setImageError] = useState(false);
     const [isBookmarked, setIsBookmarked] = useState(false);
+    const [hasApplied, setHasApplied] = useState(false);
+    const [applyLoading, setApplyLoading] = useState(false);
+    const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+    const [showErrorMessage, setShowErrorMessage] = useState('');
 
     useEffect(() => {
         const fetchUniversity = async () => {
@@ -39,6 +45,12 @@ const UniversityProfile = () => {
                     // Check bookmark status
                     const bookmarkStatus = await checkUniversityBookmark(id);
                     setIsBookmarked(bookmarkStatus);
+                    
+                    // Check application status from subcollection
+                    if (currentUser) {
+                        const applicationDoc = await getDoc(doc(db, 'users', currentUser.uid, 'applicationStatus', id));
+                        setHasApplied(applicationDoc.exists());
+                    }
                 } else {
                     setError('University not found');
                 }
@@ -53,7 +65,7 @@ const UniversityProfile = () => {
         if (id) {
             fetchUniversity();
         }
-    }, [id, logProfileView, checkUniversityBookmark]);
+    }, [id, logProfileView, checkUniversityBookmark, currentUser]);
 
     // Handle bookmark toggle
     const handleBookmarkToggle = async () => {
@@ -71,6 +83,50 @@ const UniversityProfile = () => {
             }
         } catch (error) {
             console.error('Error toggling bookmark:', error);
+        }
+    };
+
+    // Handle already applied
+    const handleAlreadyApply = async () => {
+        if (!currentUser || !university) {
+            setShowErrorMessage('Please sign in to track your applications');
+            setTimeout(() => {
+                setShowErrorMessage('');
+            }, 3000);
+            return;
+        }
+
+        try {
+            setApplyLoading(true);
+            
+            // Save to subcollection users > userid > applicationStatus > universityid
+            const applicationRef = doc(db, 'users', currentUser.uid, 'applicationStatus', id);
+            const applicationData = {
+                universityId: id,
+                universityName: university.name,
+                universityCountry: university.country || '',
+                universityImage: university.image || '',
+                appliedAt: new Date(),
+                status: 'applied'
+            };
+            
+            await setDoc(applicationRef, applicationData);
+            
+            setHasApplied(true);
+            setShowSuccessMessage(true);
+            
+            // Hide success message after 3 seconds
+            setTimeout(() => {
+                setShowSuccessMessage(false);
+            }, 3000);
+        } catch (error) {
+            console.error('Error saving application status:', error);
+            setShowErrorMessage('Failed to save application status. Please try again.');
+            setTimeout(() => {
+                setShowErrorMessage('');
+            }, 3000);
+        } finally {
+            setApplyLoading(false);
         }
     };
 
@@ -154,6 +210,34 @@ const UniversityProfile = () => {
 
     return (
         <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+            {/* Success Toast Notification */}
+            {showSuccessMessage && (
+                <div className="fixed top-20 right-6 z-50 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-pulse">
+                    <FiCheck className="w-5 h-5" />
+                    <span className="font-medium">Application status saved successfully!</span>
+                    <button 
+                        onClick={() => setShowSuccessMessage(false)}
+                        className="ml-2 text-white hover:text-gray-200"
+                    >
+                        <FiX className="w-4 h-4" />
+                    </button>
+                </div>
+            )}
+            
+            {/* Error Toast Notification */}
+            {showErrorMessage && (
+                <div className="fixed top-20 right-6 z-50 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-pulse">
+                    <FiX className="w-5 h-5" />
+                    <span className="font-medium">{showErrorMessage}</span>
+                    <button 
+                        onClick={() => setShowErrorMessage('')}
+                        className="ml-2 text-white hover:text-gray-200"
+                    >
+                        <FiX className="w-4 h-4" />
+                    </button>
+                </div>
+            )}
+            
             {/* Header with back button */}
             <div className="bg-white shadow-sm">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-4">
@@ -248,6 +332,26 @@ const UniversityProfile = () => {
                                         <FaBullhorn className="w-5 h-5" />
                                         Apply Now
                                     </button>
+                                    {!hasApplied && (
+                                        <button 
+                                            onClick={handleAlreadyApply}
+                                            disabled={applyLoading}
+                                            className={`flex items-center gap-2 px-8 py-3 rounded-lg font-bold text-lg cursor-pointer transition-colors ease duration-500 ${
+                                                applyLoading
+                                                    ? 'bg-gray-400 text-white cursor-not-allowed'
+                                                    : 'bg-green-600 text-white hover:bg-green-700'
+                                            }`}
+                                        >
+                                            {/* <FiCheck className={`w-5 h-5 ${applyLoading ? 'animate-pulse' : ''}`} /> */}
+                                            {applyLoading ? 'Saving...' : 'Already Applied ?'}
+                                        </button>
+                                    )}
+                                    {hasApplied && (
+                                        <div className="flex items-center gap-2 px-8 py-3 rounded-lg font-bold text-lg bg-green-100 text-green-800 border-2 border-green-300">
+                                            <FiCheck className="w-5 h-5" />
+                                            Applied
+                                        </div>
+                                    )}
                                     <button className="border-2 border-secondary text-secondary px-6 py-3 rounded-lg font-bold cursor-pointer hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500">
                                         <FaShare className="w-5 h-5" />
                                     </button>

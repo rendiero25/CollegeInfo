@@ -35,7 +35,7 @@ import IfErrorImg from '../assets/images/universities/iferror.png';
 const ScholarshipProfile = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { logProfileView } = useActivityLogger();
+    const { logProfileView, log } = useActivityLogger();
     const { toggleScholarshipBookmark, checkScholarshipBookmark, loading: bookmarkLoading } = useBookmark();
     const [scholarship, setScholarship] = useState(null);
     const [relatedUniversities, setRelatedUniversities] = useState([]);
@@ -54,8 +54,33 @@ const ScholarshipProfile = () => {
                     const scholarshipData = { id: scholarshipDoc.id, ...scholarshipDoc.data() };
                     setScholarship(scholarshipData);
                     
-                    // Log profile view activity
-                    logProfileView(id, 'scholarship');
+                    // Enhanced log profile view activity with major information
+                    const logData = {
+                        type: 'view_profile',
+                        targetId: id,
+                        targetType: 'scholarship'
+                    };
+
+                    // Add major information to log if available
+                    if (scholarshipData.major) {
+                        logData.keyword = scholarshipData.major.toLowerCase();
+                        logData.additionalData = {
+                            scholarshipMajor: scholarshipData.major,
+                            action: 'view_scholarship_with_major'
+                        };
+                    }
+
+                    // Add coverage information if available
+                    if (scholarshipData.coverage && Array.isArray(scholarshipData.coverage)) {
+                        logData.additionalData = {
+                            ...logData.additionalData,
+                            coverage: scholarshipData.coverage,
+                            coverageCount: scholarshipData.coverage.length
+                        };
+                    }
+
+                    // Use the enhanced log function
+                    await log(logData);
                     
                     // Check bookmark status
                     const bookmarkStatus = await checkScholarshipBookmark(id);
@@ -94,7 +119,7 @@ const ScholarshipProfile = () => {
         if (id) {
             fetchScholarship();
         }
-    }, [id, logProfileView, checkScholarshipBookmark]);
+    }, [id, logProfileView, log, checkScholarshipBookmark]);
 
     // Handle bookmark toggle
     const handleBookmarkToggle = async () => {

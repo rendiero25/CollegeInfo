@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, query, orderBy, limit, where, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config'; // Sesuaikan dengan path firebase config Anda
-import { FiSearch, FiChevronDown, FiStar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiSearch, FiChevronDown, FiStar, FiChevronLeft, FiChevronRight, FiFilter } from 'react-icons/fi';
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexplorecolleges.png";
@@ -11,7 +11,7 @@ import { useActivityLogger } from '../hooks/useActivityLogger';
 
 const ExploreColleges = () => {
     const navigate = useNavigate();
-    const { logSearch, logFilter } = useActivityLogger();
+    const { logSearch, logFilter, logPageView } = useActivityLogger();
     const [displayedUniversities, setDisplayedUniversities] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filters, setFilters] = useState({
@@ -23,6 +23,7 @@ const ExploreColleges = () => {
         rankingMajors: '',
         requirements: ''
     });
+    const [sortOption, setSortOption] = useState('name-asc'); // New sorting state
     const [loading, setLoading] = useState(true);
     const [filterOptions, setFilterOptions] = useState({
         countries: [],
@@ -40,7 +41,8 @@ const ExploreColleges = () => {
         majors: false,
         tuitionFee: false,
         rankingMajors: false,
-        requirements: false
+        requirements: false,
+        sort: false // Add sort dropdown state
     });
 
     // Pagination state
@@ -60,13 +62,54 @@ const ExploreColleges = () => {
         majors: false,
         tuitionFee: false,
         rankingMajors: false,
-        requirements: false
+        requirements: false,
+        sort: false
     });
 
     // Remove the ref-based approach and use a more direct approach
 
     // Store all filtered data for pagination
     const [allFilteredData, setAllFilteredData] = useState([]);
+
+    // Sorting function
+    const applySorting = (universities, sortType) => {
+        const sortedUniversities = [...universities];
+        
+        switch (sortType) {
+            case 'name-asc':
+                return sortedUniversities.sort((a, b) => a.name.localeCompare(b.name));
+            case 'name-desc':
+                return sortedUniversities.sort((a, b) => b.name.localeCompare(a.name));
+            case 'ranking-asc':
+                return sortedUniversities.sort((a, b) => (a.ranking || 999) - (b.ranking || 999));
+            case 'ranking-desc':
+                return sortedUniversities.sort((a, b) => (b.ranking || 0) - (a.ranking || 0));
+            case 'country-asc':
+                return sortedUniversities.sort((a, b) => (a.country || '').localeCompare(b.country || ''));
+            case 'country-desc':
+                return sortedUniversities.sort((a, b) => (b.country || '').localeCompare(a.country || ''));
+            case 'tuition-asc':
+                return sortedUniversities.sort((a, b) => (a.tuitionFee || 0) - (b.tuitionFee || 0));
+            case 'tuition-desc':
+                return sortedUniversities.sort((a, b) => (b.tuitionFee || 0) - (a.tuitionFee || 0));
+            case 'newest':
+                // Sort by newest added (assuming createdAt field exists, fallback to ID)
+                return sortedUniversities.sort((a, b) => {
+                    const dateA = a.createdAt ? new Date(a.createdAt.seconds * 1000) : new Date(0);
+                    const dateB = b.createdAt ? new Date(b.createdAt.seconds * 1000) : new Date(0);
+                    return dateB - dateA;
+                });
+            case 'popular':
+                // Sort by popularity (assuming views or popularity field exists)
+                return sortedUniversities.sort((a, b) => {
+                    const popularityA = a.views || a.popularity || 0;
+                    const popularityB = b.views || b.popularity || 0;
+                    return popularityB - popularityA;
+                });
+            default:
+                return sortedUniversities;
+        }
+    };
 
     // Handle page change
     const handlePageChange = (newPage) => {
@@ -124,6 +167,22 @@ const ExploreColleges = () => {
         }
     }, [logFilter]);
 
+    // Sort handler
+    const handleSortChange = useCallback((sortType) => {
+        setSortOption(sortType);
+        
+        // Close sort dropdown
+        const newDropdownOpen = {
+            ...dropdownOpenRef.current,
+            sort: false
+        };
+        dropdownOpenRef.current = newDropdownOpen;
+        setDropdownOpen(newDropdownOpen);
+        
+        // Log sort activity
+        logFilter('sort', sortType, 'university');
+    }, [logFilter]);
+
     // Get available options for dropdown
     const getAvailableOptions = useMemo(() => {
         const options = {
@@ -158,6 +217,11 @@ const ExploreColleges = () => {
             console.error('Error in handleDropdownToggle:', error);
         }
     }, []);
+
+    // Log page view when component mounts
+    useEffect(() => {
+        logPageView('explore-colleges', 'university');
+    }, [logPageView]);
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -615,6 +679,9 @@ const ExploreColleges = () => {
                     });
                 }
                 
+                // Apply sorting
+                universitiesData = applySorting(universitiesData, sortOption);
+                
                 // Store all filtered data for pagination
                 setAllFilteredData(universitiesData);
                 
@@ -646,7 +713,7 @@ const ExploreColleges = () => {
             isActive = false;
             clearTimeout(timeoutId);
         };
-    }, [searchTerm, filters, loading, universitiesPerPage]);
+    }, [searchTerm, filters, loading, universitiesPerPage, sortOption]);
 
     // Get page numbers for pagination
     const getPageNumbers = () => {
@@ -738,6 +805,69 @@ const ExploreColleges = () => {
                         )}
                     </AnimatePresence>
                 </div>
+            </div>
+        );
+    };
+
+    // Sort dropdown component
+    const SortDropdown = () => {
+        const sortOptions = [
+            { value: 'name-asc', label: '🔤 Name A-Z' },
+            { value: 'name-desc', label: '🔤 Name Z-A' },
+            { value: 'ranking-asc', label: '🏆 Best Ranking First' },
+            { value: 'ranking-desc', label: '📉 Worst Ranking First' },
+            { value: 'country-asc', label: '🌍 Country A-Z' },
+            { value: 'country-desc', label: '🌍 Country Z-A' },
+            { value: 'tuition-asc', label: '💰 Tuition Low to High' },
+            { value: 'tuition-desc', label: '💰 Tuition High to Low' },
+            { value: 'newest', label: '🆕 Newest Added' },
+            { value: 'popular', label: '⭐ Most Popular' }
+        ];
+
+        const currentSortLabel = sortOptions.find(option => option.value === sortOption)?.label || 'Sort by';
+        const isOpen = dropdownOpen.sort || false;
+
+        return (
+            <div className="relative" ref={el => dropdownRefs.current.sort = el}>
+                <button
+                    onClick={() => handleDropdownToggle('sort')}
+                    className={`px-4 py-3 border rounded-full bg-white flex justify-between items-center gap-8 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary w-auto min-w-[200px] transition-all duration-200 ${
+                        sortOption !== 'name-asc' 
+                            ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                            : 'border-gray2nd'
+                    }`}
+                >
+                    <span className="text-sm font-medium">
+                        {currentSortLabel}
+                    </span>
+                    <FiChevronDown className={`transform transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                <AnimatePresence>
+                    {isOpen && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden"
+                        >
+                            <div className="max-h-60 overflow-y-auto">
+                                {sortOptions.map((option, index) => (
+                                    <button
+                                        key={`sort-${index}-${option.value}`}
+                                        onClick={() => handleSortChange(option.value)}
+                                        className={`w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150 ${
+                                            sortOption === option.value ? 'bg-blue-50 text-blue-600 font-medium' : ''
+                                        }`}
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
         );
     };
@@ -929,9 +1059,9 @@ const ExploreColleges = () => {
                                                 </div>
                                             </div>
 
-                                            <div className="w-1/2">
+                                            <div className="w-full">
                                                 {/* Filters */}
-                                                <div className="flex flex-wrap justify-end items-center gap-2">
+                                                <div className="flex flex-wrap justify-start items-center gap-2 w-fit">
                                                     <DropdownFilter
                                                         type="country"
                                                         label="Negara"
@@ -972,11 +1102,40 @@ const ExploreColleges = () => {
                                         </div>
 
                                         {/* Universities List Header */}
-                                        <div className="flex flex-col justify-center items-start gap-1">
-                                            <h4 className="text-lg text-black font-semibold">Universities</h4>
-                                            <p className="text-gray-600 text-lg">
-                                                Showing {displayedUniversities.length} universities (Page {currentPage} from {totalPages})
-                                            </p>
+                                        <div className="flex justify-between gap-4 w-full items-center">
+                                            <div className="flex flex-col justify-center items-start gap-1">
+                                                <h4 className="text-lg text-black font-semibold">Universities</h4>
+                                                <p className="text-gray-600 text-sm">
+                                                    Showing {displayedUniversities.length} universities (Page {currentPage} from {totalPages})
+                                                </p>
+                                                {sortOption !== 'name-asc' && (
+                                                    <p className="text-blue-600 text-xs">
+                                                        Sorted by: {(() => {
+                                                            const currentSort = [
+                                                                { value: 'name-asc', label: 'Name A-Z' },
+                                                                { value: 'name-desc', label: 'Name Z-A' },
+                                                                { value: 'ranking-asc', label: 'Best Ranking First' },
+                                                                { value: 'ranking-desc', label: 'Worst Ranking First' },
+                                                                { value: 'country-asc', label: 'Country A-Z' },
+                                                                { value: 'country-desc', label: 'Country Z-A' },
+                                                                { value: 'tuition-asc', label: 'Tuition Low to High' },
+                                                                { value: 'tuition-desc', label: 'Tuition High to Low' },
+                                                                { value: 'newest', label: 'Newest Added' },
+                                                                { value: 'popular', label: 'Most Popular' }
+                                                            ].find(option => option.value === sortOption);
+                                                            return currentSort ? currentSort.label : 'Unknown';
+                                                        })()}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex items-center gap-2 text-gray-600">
+                                                    <FiFilter className="w-4 h-4" />
+                                                    <span className="text-sm font-medium">Sort by:</span>
+                                                </div>
+                                                <SortDropdown />
+                                            </div>
                                         </div>
 
                                         {/* Universities Grid with pagination */}

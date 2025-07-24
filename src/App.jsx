@@ -7,6 +7,7 @@ import Footer from "./components/Footer.jsx"
 import Index from "./pages/index.jsx"
 import SignIn from "./pages/SignIn.jsx"
 import SignUp from "./pages/SignUp.jsx"
+import VerifyEmail from "./pages/VerifyEmail.jsx"
 import DashboardStudent from "./pages/DashboardStudent.jsx"
 import DashboardParent from "./pages/DashboardParent.jsx"
 import DashboardAdmin from "./pages/DashboardAdmin.jsx"
@@ -44,6 +45,7 @@ const App = () => {
                     <Route path="/" element={<Index />} />
                     <Route path="/signin" element={<SignIn />} />
                     <Route path="/signup" element={<SignUp />} />
+                    <Route path="/verify-email" element={<VerifyEmail />} />
 
                     <Route
                         path="/dashboard-student"

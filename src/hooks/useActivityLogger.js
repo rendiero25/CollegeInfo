@@ -99,11 +99,43 @@ export const useActivityLogger = () => {
         return await getBehaviorBasedRecommendations(currentUser.uid, type);
     }, [currentUser]);
 
+    /**
+     * Log page view activity
+     * @param {string} pageId - ID of the page viewed
+     * @param {string} [targetType] - Type of content on the page
+     */
+    const logPageView = useCallback(async (pageId, targetType = null) => {
+        await log({
+            type: 'page_view',
+            targetId: pageId,
+            targetType
+        });
+    }, [log]);
+
+    /**
+     * Log major exploration activity
+     * @param {string} majorName - Name of the major viewed
+     * @param {number} [universityCount] - Number of universities offering this major
+     */
+    const logMajorView = useCallback(async (majorName, universityCount = null) => {
+        await log({
+            type: 'view_major',
+            majorName,
+            targetType: 'major',
+            additionalData: {
+                universityCount,
+                action: 'explore_major'
+            }
+        });
+    }, [log]);
+
     return {
         log,
         logSearch,
         logProfileView,
         logFilter,
+        logPageView,
+        logMajorView,
         getActivityLogs,
         getBehaviorRecommendations
     };
