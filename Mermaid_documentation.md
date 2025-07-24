@@ -1,5 +1,5 @@
 ### Class Diagrams: Visual representation of the script's key classes or objects
-```
+```mermaid
 graph TD
     A[University] --> B[Major]
     B --> C[Requirement]
@@ -10,7 +10,7 @@ graph TD
 
 ### Use Case Diagrams: Illustration of actors (e.g., Developer, System) and their interactions with the script.
 
-```
+```mermaid
 graph TD
     A[Developer] -->|Runs Script| B[add-requirements.js]
     B -->|Updates Data| C[System]
@@ -18,7 +18,7 @@ graph TD
 ```
 
 ### Activity Diagrams
-```
+```mermaid
 graph TD
     A[Start] --> B[Establish Firebase Connection]
     B --> C[Retrieve First 3 Universities]
