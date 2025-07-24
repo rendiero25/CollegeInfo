@@ -623,11 +623,66 @@ This document provides comprehensive documentation for all code files in the Col
 - Banner component for page header
 
 ### src/pages/UniversityProfile.jsx
-**Purpose**: Detailed university page
-**Key Variables**:
-- `university`: University data object
-- `isBookmarked`: Bookmark status
-**Key Features**: Comprehensive university information, reviews, statistics
+**Purpose**: Comprehensive university profile page providing detailed information about individual universities, including academic programs, majors, scholarships, application status, and interactive features for bookmarking and navigation.
+
+**Key Features**:
+- **Complete University Information**: Displays university name, description, country, ranking, tuition fees, and image
+- **Academic Programs and Majors**: Lists available majors and programs with rankings and requirements
+- **Scholarships**: Shows scholarships offered by the university
+- **Bookmarking**: Real-time bookmark toggle with visual feedback
+- **Application Tracking**: Allows users to mark application status and view success/error messages
+- **Activity Logging**: Logs user profile views for analytics
+- **Responsive Design**: Mobile-friendly layout with optimized viewing across devices
+- **Error Handling**: Displays error messages and recovery options for data loading failures
+- **Navigation**: Easy back navigation to explore colleges page
+
+**Technical Details**:
+- Uses React Router's useParams for dynamic routing by university ID
+- Fetches university data from Firestore on component mount
+- Checks user authentication and application status
+- Manages state with React hooks for loading, error, bookmark, and application status
+- Integrates useActivityLogger and useBookmark custom hooks
+- Formats majors, programs, requirements, and currency for display
+- Handles image loading errors with fallback images
+
+**Component Structure**:
+- Header with back navigation button
+- Hero section with university image and basic info
+- Quick stats section showing ranking, majors, programs, and scholarships count
+- Main content with academic programs, majors, and scholarships
+- Sidebar with admission info, requirements, and application tips
+- Call to action section with apply and brochure download buttons
+- Toast notifications for application status feedback
+
+**Data Processing**:
+- Formats majors and programs from different data structures
+- Formats requirements for display
+- Formats tuition fees as currency
+
+**User Experience Features**:
+- Loading spinner during data fetch
+- Clear error messages with retry options
+- Success and error toast notifications
+- Responsive and accessible UI components
+
+**Integration Points**:
+- Firestore for university data and user application status
+- Authentication context for current user info
+- Activity logger for tracking profile views
+- Bookmark service for managing bookmarks
+
+**Performance Optimizations**:
+- Efficient Firestore document fetching
+- Controlled state updates to minimize re-renders
+- Graceful error handling and fallback UI
+
+**Dependencies**:
+- React and React hooks
+- Firebase Firestore SDK
+- React Router for navigation
+- React Icons for UI elements
+- Custom hooks for activity logging and bookmarking
+- Default images for fallback scenarios
 
 ### src/pages/ScholarshipProfile.jsx
 **Purpose**: Comprehensive scholarship detail page providing complete information about individual scholarships, including eligibility requirements, participating universities, application details, and interactive features for bookmarking and navigation.

@@ -382,6 +382,38 @@ graph TD
     G --> G3[Navigation Button]
 ```
 
+### UniversityProfile Component Structure
+
+```mermaid
+graph TD
+    A[UniversityProfile] --> B[Header]
+    A --> C[Hero Section]
+    A --> D[Quick Stats]
+    A --> E[Main Content]
+    A --> F[Sidebar]
+    A --> G[Call to Action]
+    A --> H[Toast Notifications]
+    
+    C --> C1[University Image]
+    C --> C2[University Info]
+    
+    D --> D1[Ranking]
+    D --> D2[Majors Count]
+    D --> D3[Programs Count]
+    D --> D4[Scholarships Count]
+    
+    E --> E1[Academic Programs & Majors]
+    E --> E2[Scholarships]
+    
+    F --> F1[Admission Info]
+    F --> F2[Requirements]
+    F --> F3[Application Tips]
+    
+    H --> H1[Success Message]
+    H --> H2[Error Message]
+```
+    G --> G3[Navigation Button]
+
 ## Testing Workflows
 
 ### Requirements Filter Testing
