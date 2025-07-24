@@ -32,14 +32,148 @@ This document provides comprehensive documentation for all code files in the Col
 ## JavaScript Utility Files (Root)
 
 ### add-requirements.js
-**Purpose**: Utility for adding requirements to the system
-**Key Functions**: Processes and adds new requirements data
+**Purpose**: Advanced utility script for systematically adding structured academic requirements to university majors in Firestore, featuring a hierarchical requirement format with types, sub-items, and specific values. This script serves as a data migration tool to upgrade from simple string requirements to a more sophisticated object-based structure.
 
-Basic Firebase Configuration, Requirement with Sub-requirements
+**Key Features**:
+- **Hierarchical Requirements Structure**: Implements a three-tier requirement system (type → sub-item → value)
+- **Selective Processing**: Processes only the first 3 universities for controlled testing
+- **Structured Data Format**: Transforms flat requirements into rich, filterable objects
+- **Comprehensive Requirement Coverage**: 24 distinct requirement types across major academic categories
+- **Randomized Assignment**: Intelligently assigns 3-5 requirements per major for realistic test data
+- **Detailed Logging**: Provides step-by-step progress tracking with visual indicators
+
+**Configuration Details**:
+- **Firebase Setup**: Uses dedicated Firebase configuration for requirements management
+- **Database Target**: Connects to 'universities' collection in Firestore
+- **Processing Scope**: Limited to first 3 universities for development/testing purposes
+- **Sample Requirements Pool**: 24 carefully structured requirements including:
+  - **English Proficiency**: IELTS (Reading, Writing, Speaking, Listening with specific score thresholds)
+  - **TOEFL**: Section-wise requirements (Reading, Writing, Speaking, Listening)
+  - **SAT**: Math and English section requirements with score ranges
+  - **ACT**: Composite, Math, and English requirements
+  - **GPA**: Overall and major-specific GPA requirements
+  - **GMAT**: Total, Verbal, and Quantitative section requirements
+  - **GRE**: Verbal, Quantitative, and Writing requirements
+  - **Degree Requirements**: Bachelor's degree requirement
+  - **Experience**: Work experience duration requirements
+  - **Application Materials**: Portfolio and interview requirements
+
+**Core Functions**:
+
+**`addRequirementsToUniversities()`** (Main Function):
+- **Purpose**: Orchestrates the requirements addition process with controlled scope
+- **Process Flow**:
+  1. Establishes Firebase connection
+  2. Retrieves universities from Firestore (limited to first 3)
+  3. Processes each university's majors array
+  4. Applies structured requirements to each major
+  5. Updates universities with enhanced requirement data
+  6. Provides comprehensive progress and completion reporting
+
+**Data Structure Transformation**:
+- **Before**: Simple string or basic object requirements
+- **After**: Rich object structure with nested requirement objects
+- **Format**: Each requirement contains type, subItem (nullable), and value fields
+- **Filtering Support**: Enables advanced filtering by requirement type, sub-item, and value ranges
+
+**Error Handling**:
+- **Firebase Connection**: Handles connection failures with detailed error messages
+- **Data Validation**: Validates university and major data structures before processing
+- **Update Failures**: Provides specific error context for failed Firestore updates
+- **Progress Tracking**: Maintains accurate update counts and error logs
+
+**Console Output Features**:
+- **Progress Indicators**: Real-time updates with emoji icons for visual clarity
+- **University Processing**: Lists each university being processed with name
+- **Major Updates**: Shows specific majors being enhanced with their assigned requirements
+- **Summary Statistics**: Final count of successfully updated universities
+- **Next Steps**: Indicates that requirements filter should now show formatted data
+
+**Usage Instructions**:
+1. Ensure Firebase configuration is properly configured
+2. Run script in Node.js environment: `node add-requirements.js`
+3. Monitor console output for processing progress
+4. Verify structured requirements in Firestore console
+5. Test requirements filter functionality in the application
+
+**Dependencies**:
+- Firebase SDK (firebase/firestore, firebase/app)
+- Node.js environment with ES6 module support
+- Active internet connection for Firebase access
+- Firestore database with universities collection containing majors
+
+**Development Considerations**:
+- **Testing Scope**: Limited to 3 universities for controlled testing
+- **Data Safety**: Non-destructive updates that enhance existing data
+- **Reusability**: Can be modified to process all universities by removing slice limitation
+- **Filter Compatibility**: Designed to work with enhanced requirements filtering system
 
 ### add-sample-requirements.js
-**Purpose**: Adds sample requirements data for testing
-**Key Functions**: Populates database with mock requirement entries
+**Purpose**: Comprehensive utility script for populating university majors with realistic sample requirements data for testing and development purposes. This script ensures consistent test data across the application by randomly assigning appropriate academic requirements to university majors.
+
+**Key Features**:
+- **Firebase Integration**: Full Firestore database connectivity with proper initialization
+- **Data Migration**: Handles both old string-format majors and new object-format majors with backward compatibility
+- **Randomized Requirements**: Intelligently assigns 2-4 random requirements from a curated list to each major
+- **Duplicate Prevention**: Checks existing requirements before adding new ones to avoid data duplication
+- **Comprehensive Logging**: Detailed console output for tracking progress and debugging
+- **Error Handling**: Robust try-catch implementation with informative error messages
+
+**Configuration Details**:
+- **Firebase Setup**: Uses production Firebase configuration with proper authentication
+- **Database Connection**: Establishes connection to 'universities' collection in Firestore
+- **Sample Requirements Pool**: 13 carefully selected academic requirements including:
+  - English proficiency tests (IELTS 6.5, TOEFL 90)
+  - Standardized tests (SAT 1200, GMAT 600, GRE 320)
+  - Academic credentials (GPA 3.0, Bachelor's Degree)
+  - Experience requirements (Work Experience, Research Experience)
+  - Application materials (Portfolio Required, Interview Required, Letter of Recommendation, Personal Statement)
+
+**Core Functions**:
+
+**`addSampleRequirements()`** (Main Function):
+- **Purpose**: Orchestrates the entire requirements addition process
+- **Process Flow**:
+  1. Initializes Firebase connection
+  2. Retrieves all universities from Firestore
+  3. Processes each university's majors array
+  4. Updates universities with new/updated requirements
+  5. Provides comprehensive progress reporting
+
+**Data Processing Logic**:
+- **Old Format Detection**: Identifies string-format majors and converts them to object format
+- **New Format Enhancement**: Adds missing requirements to existing object-format majors
+- **Random Selection**: Uses Fisher-Yates shuffle algorithm for unbiased requirement selection
+- **Ranking Assignment**: Automatically assigns random rankings (1-100) for new major objects
+
+**Error Handling**:
+- **Connection Errors**: Handles Firebase connection failures gracefully
+- **Data Validation**: Validates university and major data structures
+- **Update Failures**: Provides detailed error messages for failed updates
+- **Progress Tracking**: Maintains update count for verification
+
+**Console Output**:
+- **Progress Indicators**: Real-time updates with emoji indicators for visual clarity
+- **University Processing**: Lists each university being processed
+- **Major Updates**: Shows specific majors being updated with their assigned requirements
+- **Summary Statistics**: Final count of successfully updated universities
+- **Error Reporting**: Detailed error messages with context
+
+**Usage Instructions**:
+1. Ensure Firebase configuration is properly set
+2. Run script in Node.js environment: `node add-sample-requirements.js`
+3. Monitor console output for progress and any errors
+4. Verify updates in Firestore console
+
+**Dependencies**:
+- Firebase SDK (firebase/firestore, firebase/app)
+- Node.js environment with ES6 module support
+- Active internet connection for Firebase access
+
+**Data Structure Impact**:
+- **Before**: Majors could be simple strings or objects without requirements
+- **After**: All majors are standardized as objects with majorName, majorRanking, and majorRequirements array
+- **Backward Compatibility**: Maintains existing data while enhancing with new fields
 
 ### check-database.js
 **Purpose**: Database connectivity and health check utility
