@@ -560,8 +560,61 @@ This document provides comprehensive documentation for all code files in the Col
 **Key Features**: Advanced filtering, sorting, comparison tools
 
 ### src/pages/ExploreScholarships.jsx
-**Purpose**: Scholarship search interface
-**Key Features**: Eligibility matching, deadline tracking, application status
+**Purpose**: Comprehensive page for exploring scholarships worldwide, allowing users to search, filter, sort, and paginate through scholarship listings with detailed information and interactive features.
+
+**Key Features**:
+- Dynamic search across scholarships by name, country, type, and eligibility
+- Filtering options for country and scholarship type
+- Multiple sorting options including alphabetical, country, type, deadline, newest, and popularity
+- Pagination for efficient browsing of large scholarship datasets
+- Real-time data fetching from Firestore with loading and error states
+- Activity logging for user searches, filters, and profile views
+- Responsive and accessible UI with animated dropdowns and smooth interactions
+- Scholarship cards with key details and navigation to detailed profiles
+
+**Technical Details**:
+- Uses React hooks for state management, effects, memoization, and callbacks
+- Integrates Firebase Firestore for querying scholarships collection
+- Implements client-side filtering, sorting, and pagination
+- Manages dropdown states with refs and outside click handlers
+- Utilizes React Icons and motion/react for UI elements and animations
+- Logs user activity with custom hooks for analytics
+
+**Component Structure**:
+- Banner component for page header and introduction
+- Search input with icon and debounced input handling
+- Dropdown filters for country and type
+- Sort dropdown with multiple criteria
+- Scholarship cards grid with pagination controls
+- Skeleton loader for loading state
+
+**Data Processing**:
+- Aggregates filter options dynamically from scholarship data
+- Applies search, filter, and sort criteria to scholarship list
+- Calculates pagination and manages displayed scholarships
+
+**User Experience Features**:
+- Loading spinner and skeleton cards during data fetch
+- Clear error messages with retry options
+- Animated dropdown menus with smooth transitions
+- Accessible keyboard and mouse interactions
+
+**Integration Points**:
+- Firestore for scholarships data
+- ActivityLogger hook for tracking user interactions
+- React Router for navigation to scholarship profiles
+
+**Performance Optimizations**:
+- Efficient Firestore queries with ordering
+- Memoized sorting and filtering functions
+- Controlled re-renders with useCallback and useEffect
+
+**Dependencies**:
+- React and React hooks
+- Firebase Firestore SDK
+- React Icons and motion/react for UI
+- Custom hooks for activity logging
+- Banner component for page header
 
 ### src/pages/ExploreMajors.jsx
 **Purpose**: Comprehensive page for exploring academic majors offered by universities worldwide, enabling users to search, filter, sort, and view detailed information about majors and their availability.

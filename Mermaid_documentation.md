@@ -382,6 +382,31 @@ graph TD
     G --> G3[Navigation Button]
 ```
 
+### ExploreScholarships Component Structure
+
+```mermaid
+graph TD
+    A[ExploreScholarships] --> B[Banner]
+    A --> C[Search Section]
+    A --> D[Filter Controls]
+    A --> E[Scholarships Grid]
+    A --> F[Pagination]
+    
+    C --> C1[Search Input]
+    C --> C2[Search Icon]
+    
+    D --> D1[Country Filter]
+    D --> D2[Type Filter]
+    D --> D3[Sort Dropdown]
+    
+    E --> E1[Scholarship Cards]
+    E1 --> E2[Scholarship Name]
+    E1 --> E3[Country]
+    E1 --> E4[Type]
+    E1 --> E5[Deadline]
+    E1 --> E6[View Details Button]
+```
+
 ### UniversityProfile Component Structure
 
 ```mermaid
