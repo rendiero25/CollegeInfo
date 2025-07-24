@@ -7,7 +7,9 @@ import {
     orderBy
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiSearch, FiChevronDown, FiExternalLink, FiMapPin, FiCalendar, FiChevronLeft, FiChevronRight, FiFilter } from 'react-icons/fi';
+// eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexplorescholarships.png";
 import Banner from "../components/Banner.jsx";
 import { useActivityLogger } from '../hooks/useActivityLogger';
@@ -31,8 +33,12 @@ const ExploreScholarships = () => {
     });
     const [dropdownOpen, setDropdownOpen] = useState({
         country: false,
-        type: false
+        type: false,
+        sort: false
     });
+
+    // Sorting state
+    const [sortOption, setSortOption] = useState('name-asc');
 
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
@@ -44,7 +50,8 @@ const ExploreScholarships = () => {
     const dropdownRefs = useRef({});
     const dropdownOpenRef = useRef({
         country: false,
-        type: false
+        type: false,
+        sort: false
     });
 
     // Skeleton loader component
@@ -108,6 +115,52 @@ const ExploreScholarships = () => {
         }
     };
 
+    // Sorting function
+    const applySorting = (scholarships, sortType) => {
+        const sortedScholarships = [...scholarships];
+        
+        switch (sortType) {
+            case 'name-asc':
+                return sortedScholarships.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            case 'name-desc':
+                return sortedScholarships.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
+            case 'country-asc':
+                return sortedScholarships.sort((a, b) => (a.country || '').localeCompare(b.country || ''));
+            case 'country-desc':
+                return sortedScholarships.sort((a, b) => (b.country || '').localeCompare(a.country || ''));
+            case 'type-asc':
+                return sortedScholarships.sort((a, b) => (a.type || '').localeCompare(b.type || ''));
+            case 'type-desc':
+                return sortedScholarships.sort((a, b) => (b.type || '').localeCompare(a.type || ''));
+            case 'deadline-asc':
+                return sortedScholarships.sort((a, b) => {
+                    const dateA = a.deadline ? new Date(a.deadline) : new Date('9999-12-31');
+                    const dateB = b.deadline ? new Date(b.deadline) : new Date('9999-12-31');
+                    return dateA - dateB;
+                });
+            case 'deadline-desc':
+                return sortedScholarships.sort((a, b) => {
+                    const dateA = a.deadline ? new Date(a.deadline) : new Date('1900-01-01');
+                    const dateB = b.deadline ? new Date(b.deadline) : new Date('1900-01-01');
+                    return dateB - dateA;
+                });
+            case 'newest':
+                return sortedScholarships.sort((a, b) => {
+                    const dateA = a.createdAt ? new Date(a.createdAt.seconds * 1000) : new Date(0);
+                    const dateB = b.createdAt ? new Date(b.createdAt.seconds * 1000) : new Date(0);
+                    return dateB - dateA;
+                });
+            case 'popular':
+                return sortedScholarships.sort((a, b) => {
+                    const popularityA = a.views || a.popularity || 0;
+                    const popularityB = b.views || b.popularity || 0;
+                    return popularityB - popularityA;
+                });
+            default:
+                return sortedScholarships;
+        }
+    };
+
     // Fetch filter options (currently unused as it's handled in fetchAllScholarships)
     // const fetchFilterOptions = async () => {
     //     try {
@@ -160,6 +213,9 @@ const ExploreScholarships = () => {
             filtered = filtered.filter(scholarship => scholarship.type === filters.type);
         }
 
+        // Apply sorting
+        filtered = applySorting(filtered, sortOption);
+
         const totalCount = filtered.length;
         const calculatedTotalPages = Math.ceil(totalCount / scholarshipsPerPage);
         
@@ -180,12 +236,12 @@ const ExploreScholarships = () => {
         });
         
         setLoading(false);
-    }, [allScholarships, searchTerm, filters, scholarshipsPerPage, currentPage]);
+    }, [allScholarships, searchTerm, filters, scholarshipsPerPage, currentPage, sortOption]);
 
     // Reset page ke 1 jika filter/search berubah
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, filters]);
+    }, [searchTerm, filters, sortOption]);
 
     // Fetch all scholarships on mount
     useEffect(() => {
@@ -233,6 +289,22 @@ const ExploreScholarships = () => {
         setDropdownOpen(newDropdownOpen);
     }, [logFilter]);
 
+    // Sort handler
+    const handleSortChange = useCallback((sortType) => {
+        setSortOption(sortType);
+        
+        // Close sort dropdown
+        const newDropdownOpen = {
+            ...dropdownOpenRef.current,
+            sort: false
+        };
+        dropdownOpenRef.current = newDropdownOpen;
+        setDropdownOpen(newDropdownOpen);
+        
+        // Log sort activity
+        logFilter('sort', sortType, 'scholarship');
+    }, [logFilter]);
+
     // Dropdown toggle handler
     const handleDropdownToggle = useCallback((type) => {
         const newDropdownOpen = {
@@ -258,7 +330,8 @@ const ExploreScholarships = () => {
                 if (isOutside) {
                     const newDropdownOpen = {
                         country: false,
-                        type: false
+                        type: false,
+                        sort: false
                     };
                     dropdownOpenRef.current = newDropdownOpen;
                     setDropdownOpen(newDropdownOpen);
@@ -313,6 +386,69 @@ const ExploreScholarships = () => {
             </div>
         </div>
     );
+
+    // Sort dropdown component
+    const SortDropdown = () => {
+        const sortOptions = [
+            { value: 'name-asc', label: '🔤 Name A-Z' },
+            { value: 'name-desc', label: '🔤 Name Z-A' },
+            { value: 'country-asc', label: '🌍 Country A-Z' },
+            { value: 'country-desc', label: '🌍 Country Z-A' },
+            { value: 'type-asc', label: '📋 Type A-Z' },
+            { value: 'type-desc', label: '📋 Type Z-A' },
+            { value: 'deadline-asc', label: '📅 Deadline (Soon First)' },
+            { value: 'deadline-desc', label: '📅 Deadline (Late First)' },
+            { value: 'newest', label: '🆕 Newest Added' },
+            { value: 'popular', label: '⭐ Most Popular' }
+        ];
+
+        const currentSortLabel = sortOptions.find(option => option.value === sortOption)?.label || 'Sort by';
+        const isOpen = dropdownOpen.sort || false;
+
+        return (
+            <div className="relative" ref={el => dropdownRefs.current.sort = el}>
+                <button
+                    onClick={() => handleDropdownToggle('sort')}
+                    className={`px-4 py-3 border rounded-full bg-white flex justify-between items-center gap-8 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary w-auto min-w-[200px] transition-all duration-200 ${
+                        sortOption !== 'name-asc' 
+                            ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                            : 'border-gray2nd'
+                    }`}
+                >
+                    <span className="text-sm font-medium">
+                        {currentSortLabel}
+                    </span>
+                    <FiChevronDown className={`transform transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                <AnimatePresence>
+                    {isOpen && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden"
+                        >
+                            <div className="max-h-60 overflow-y-auto">
+                                {sortOptions.map((option, index) => (
+                                    <button
+                                        key={`sort-${index}-${option.value}`}
+                                        onClick={() => handleSortChange(option.value)}
+                                        className={`w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150 ${
+                                            sortOption === option.value ? 'bg-blue-50 text-blue-600 font-medium' : ''
+                                        }`}
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+        );
+    };
 
     // Scholarship Card Component
     const ScholarshipCard = ({ scholarship }) => (
@@ -444,7 +580,7 @@ const ExploreScholarships = () => {
         return (
             <>
                 {/* Scholarships Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8 xl:mb-20">
                     {displayedScholarships.map((scholarship) => (
                         <ScholarshipCard
                             key={scholarship.id}
@@ -526,7 +662,7 @@ const ExploreScholarships = () => {
 
                 <div id="explore" className="container mx-auto">
                     <div className="px-6 sm:px-12 lg:px-20 3xl:px-0">
-                        <div className="w-full flex flex-col justify-between items-center xl:items-start gap-10">
+                        <div className="w-full flex flex-col xl:flex-row justify-between items-center xl:items-end gap-10">
                             <div className="w-full xl:w-1/2 flex flex-col justify-between items-start gap-2">
                                 <h3 className="text-2xl sm:text-3xl text-black font-bold">
                                     Explore Available Scholarships
@@ -568,14 +704,41 @@ const ExploreScholarships = () => {
                             </div>
                         </div>
 
-                        {/* Scholarships Count */}
-                        <div className="flex flex-col justify-center items-start gap-1">
-                            <h4 className="text-lg text-black font-semibold">Scholarships</h4>
-                            <p className="text-gray-600 text-lg">
-                                Showing {displayedScholarships.length} scholarships (Page {currentPage} from {totalPages})
-                            </p>
-                            {/* Debug info - remove after testing */}
-                            
+                        {/* Scholarships Count and Sort */}
+                        <div className="flex justify-between items-start gap-4 my-10">
+                            <div className="flex flex-col justify-center items-start gap-1">
+                                <h4 className="text-lg text-black font-semibold">Scholarships</h4>
+                                <p className="text-gray-600 text-sm">
+                                    Showing {displayedScholarships.length} scholarships (Page {currentPage} from {totalPages})
+                                </p>
+                                {sortOption !== 'name-asc' && (
+                                    <p className="text-blue-600 text-xs">
+                                        Sorted by: {(() => {
+                                            const currentSort = [
+                                                { value: 'name-asc', label: 'Name A-Z' },
+                                                { value: 'name-desc', label: 'Name Z-A' },
+                                                { value: 'country-asc', label: 'Country A-Z' },
+                                                { value: 'country-desc', label: 'Country Z-A' },
+                                                { value: 'type-asc', label: 'Type A-Z' },
+                                                { value: 'type-desc', label: 'Type Z-A' },
+                                                { value: 'deadline-asc', label: 'Deadline (Soon First)' },
+                                                { value: 'deadline-desc', label: 'Deadline (Late First)' },
+                                                { value: 'newest', label: 'Newest Added' },
+                                                { value: 'popular', label: 'Most Popular' }
+                                            ].find(option => option.value === sortOption);
+                                            return currentSort ? currentSort.label : 'Unknown';
+                                        })()}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-2 text-gray-600">
+                                    <FiFilter className="w-4 h-4" />
+                                    <span className="text-sm font-medium">Sort by:</span>
+                                </div>
+                                <SortDropdown />
+                            </div>
                         </div>
 
                         {/* Scholarships Grid with pagination */}

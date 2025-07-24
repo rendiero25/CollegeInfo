@@ -6,6 +6,7 @@ import { db } from '../firebase/config';
 import { 
     FaUser, 
     FaEnvelope, 
+    FaAt,
     FaMapMarkerAlt, 
     FaFlag, 
     FaCity, 
@@ -67,7 +68,9 @@ const DashboardStudent = () => {
     });
     const [stats, setStats] = useState({
         totalApplications: 0,
-        totalBookmarks: 0
+        totalBookmarks: 0,
+        totalUniversityBookmarks: 0,
+        totalScholarshipBookmarks: 0
     });
     const [successMessage, setSuccessMessage] = useState('');
     const [dropdownOptions, setDropdownOptions] = useState({
@@ -301,7 +304,6 @@ const DashboardStudent = () => {
                 setApplications(userApplications);
                 
                 const applicationCount = userApplications.length;
-                const bookmarkCount = basicUserData.preferences ? basicUserData.preferences.length : 0;
                 
                 // Get activity logs count
                 const activityLogsRef = collection(db, 'users', currentUser.uid, 'activityLogs');
@@ -320,9 +322,16 @@ const DashboardStudent = () => {
                     ...doc.data()
                 }));
                 
+                // Get bookmark data first
+                const bookmarks = await getAllBookmarks();
+                const bookmarkedUniversitiesData = bookmarks.universities || [];
+                const bookmarkedScholarshipsData = bookmarks.scholarships || [];
+                
                 setStats({
                     totalApplications: applicationCount,
-                    totalBookmarks: bookmarkCount,
+                    totalBookmarks: bookmarkedUniversitiesData.length + bookmarkedScholarshipsData.length,
+                    totalUniversityBookmarks: bookmarkedUniversitiesData.length,
+                    totalScholarshipBookmarks: bookmarkedScholarshipsData.length,
                     totalActivities: activityCount
                 });
                 setRecentActivities(activities);
@@ -336,7 +345,7 @@ const DashboardStudent = () => {
         if (currentUser && !authLoading) {
             fetchUserData();
         }
-    }, [currentUser, authLoading]);
+    }, [currentUser, authLoading, getAllBookmarks]);
 
     // Load dropdown options
     useEffect(() => {
@@ -789,6 +798,16 @@ const DashboardStudent = () => {
         }
     }, [activeTab, currentUser, getAllBookmarks]);
 
+    // Update stats when bookmark data changes
+    useEffect(() => {
+        setStats(prevStats => ({
+            ...prevStats,
+            totalBookmarks: bookmarkedUniversities.length + bookmarkedScholarships.length,
+            totalUniversityBookmarks: bookmarkedUniversities.length,  
+            totalScholarshipBookmarks: bookmarkedScholarships.length
+        }));
+    }, [bookmarkedUniversities, bookmarkedScholarships]);
+
     // Helper function to check budget compatibility
     const checkBudgetCompatibility = (tuitionFee, budgetRange) => {
         if (!tuitionFee || !budgetRange) return false;
@@ -1029,11 +1048,11 @@ const DashboardStudent = () => {
     const renderProfileTab = () => (
         <div className="space-y-6">
             {/* Profile Completion Card */}
-            <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl shadow-lg p-6 text-white">
+            <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-6 text-white">
                 <div className="flex items-center justify-between">
                     <div>
                         <h3 className="text-xl font-bold mb-2">Profile Completion</h3>
-                        <p className="text-blue-100">Complete your profile to get better recommendations</p>
+                        <p className="text-white">Complete your profile to get better recommendations</p>
                     </div>
                     <div className="text-right">
                         <div className="text-3xl font-bold">{profileCompletion}%</div>
@@ -1069,30 +1088,39 @@ const DashboardStudent = () => {
             )}
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div className="bg-white rounded-xl p-6 border border-gray2nd">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-gray-600">Total Applications</p>
-                            <p className="text-3xl font-bold text-blue-600">{stats.totalApplications}</p>
+                            <p className="text-3xl font-bold text-secondary">{stats.totalApplications}</p>
                         </div>
-                        <FaFileAlt className="w-8 h-8 text-blue-500" />
+                        <FaFileAlt className="w-8 h-8 text-secondary" />
                     </div>
                 </div>
-                <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                <div className="bg-white rounded-xl p-6 border border-gray2nd">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-gray-600">Bookmarked Universities</p>
-                            <p className="text-3xl font-bold text-purple-600">{stats.totalBookmarks}</p>
+                            <p className="text-3xl font-bold text-seconday">{stats.totalUniversityBookmarks}</p>
                         </div>
-                        <FaBookmark className="w-8 h-8 text-purple-500" />
+                        <FaUniversity className="w-8 h-8 text-seconday" />
+                    </div>
+                </div>
+                <div className="bg-white rounded-xl p-6 border border-gray2nd">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <p className="text-sm font-medium text-gray-600">Bookmarked Scholarships</p>
+                            <p className="text-3xl font-bold text-secondary">{stats.totalScholarshipBookmarks}</p>
+                        </div>
+                        <FaGraduationCap className="w-8 h-8 text-secondary" />
                     </div>
                 </div>
             </div>
 
             {/* Basic Information Section */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                <div className="p-6 border-b border-gray-200">
+            <div className="bg-white rounded-xl -lg border border-gray2nd">
+                <div className="p-6 border-b border-gray2nd">
                     <div className="flex items-center justify-between">
                         <button
                             onClick={() => toggleSection('basicInfo')}
@@ -1106,14 +1134,14 @@ const DashboardStudent = () => {
                                 <>
                                     <button
                                         onClick={handleSave}
-                                        className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+                                        className="flex items-center cursor-pointer gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
                                     >
                                         <FaSave />
                                         Save
                                     </button>
                                     <button
                                         onClick={handleCancel}
-                                        className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
+                                        className="flex items-center cursor-pointer gap-2 px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
                                     >
                                         <FaTimes />
                                         Cancel
@@ -1122,7 +1150,7 @@ const DashboardStudent = () => {
                             ) : (
                                 <button
                                     onClick={handleEdit}
-                                    className="flex items-center gap-2 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium hover:bg-blue-200 transition-colors"
+                                    className="flex items-center cursor-pointer gap-2 px-4 py-2 bg-blue-100 text-secondary rounded-lg font-medium hover:bg-blue-200 transition-colors"
                                 >
                                     <FaEdit />
                                     Edit Profile
@@ -1141,10 +1169,10 @@ const DashboardStudent = () => {
                             transition={{ duration: 0.3 }}
                             className="overflow-hidden"
                         >
-                            <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="w-full p-6 grid grid-cols-1 md:grid-cols-5 gap-6">
                                 {/* Name */}
                                 <div className="flex items-center gap-3">
-                                    <FaUser className="text-blue-500 w-5 h-5" />
+                                    <FaUser className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Full Name</label>
                                         {editMode ? (
@@ -1152,7 +1180,7 @@ const DashboardStudent = () => {
                                                 type="text"
                                                 value={editData.name || ''}
                                                 onChange={(e) => handleInputChange('name', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
                                             <p className="font-medium text-gray-800">{userData?.name || 'Not specified'}</p>
@@ -1162,7 +1190,7 @@ const DashboardStudent = () => {
 
                                 {/* Email */}
                                 <div className="flex items-center gap-3">
-                                    <FaEnvelope className="text-blue-500 w-5 h-5" />
+                                    <FaEnvelope className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Email</label>
                                         <p className="font-medium text-gray-800">{currentUser?.email}</p>
@@ -1172,7 +1200,7 @@ const DashboardStudent = () => {
 
                                 {/* Phone */}
                                 <div className="flex items-center gap-3">
-                                    <FaPhone className="text-blue-500 w-5 h-5" />
+                                    <FaPhone className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Phone Number</label>
                                         {editMode ? (
@@ -1180,7 +1208,7 @@ const DashboardStudent = () => {
                                                 type="tel"
                                                 value={editData.phone || ''}
                                                 onChange={(e) => handleInputChange('phone', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
                                             <p className="font-medium text-gray-800">{userData?.phone || 'Not specified'}</p>
@@ -1190,7 +1218,7 @@ const DashboardStudent = () => {
 
                                 {/* Date of Birth */}
                                 <div className="flex items-center gap-3">
-                                    <FaBirthdayCake className="text-blue-500 w-5 h-5" />
+                                    <FaBirthdayCake className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Date of Birth</label>
                                         {editMode ? (
@@ -1198,7 +1226,7 @@ const DashboardStudent = () => {
                                                 type="date"
                                                 value={editData.dateOfBirth || ''}
                                                 onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
                                             <p className="font-medium text-gray-800">{userData?.dateOfBirth || 'Not specified'}</p>
@@ -1208,14 +1236,14 @@ const DashboardStudent = () => {
 
                                 {/* Country */}
                                 <div className="flex items-center gap-3">
-                                    <FaFlag className="text-blue-500 w-5 h-5" />
+                                    <FaFlag className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Country</label>
                                         {editMode ? (
                                             <select
                                                 value={editData.country || ''}
                                                 onChange={(e) => handleInputChange('country', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
                                                 <option value="">Select Country</option>
                                                 {dropdownOptions.countries.map(country => (
@@ -1230,7 +1258,7 @@ const DashboardStudent = () => {
 
                                 {/* Province */}
                                 <div className="flex items-center gap-3">
-                                    <FaMapMarkerAlt className="text-blue-500 w-5 h-5" />
+                                    <FaMapMarkerAlt className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Province/State</label>
                                         {editMode ? (
@@ -1238,7 +1266,7 @@ const DashboardStudent = () => {
                                                 type="text"
                                                 value={editData.province || ''}
                                                 onChange={(e) => handleInputChange('province', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
                                             <p className="font-medium text-gray-800">{userData?.province || 'Not specified'}</p>
@@ -1248,7 +1276,7 @@ const DashboardStudent = () => {
 
                                 {/* City */}
                                 <div className="flex items-center gap-3">
-                                    <FaCity className="text-blue-500 w-5 h-5" />
+                                    <FaCity className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">City</label>
                                         {editMode ? (
@@ -1256,7 +1284,7 @@ const DashboardStudent = () => {
                                                 type="text"
                                                 value={editData.city || ''}
                                                 onChange={(e) => handleInputChange('city', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
                                             <p className="font-medium text-gray-800">{userData?.city || 'Not specified'}</p>
@@ -1266,7 +1294,7 @@ const DashboardStudent = () => {
 
                                 {/* District */}
                                 <div className="flex items-center gap-3">
-                                    <FaMapMarkerAlt className="text-blue-500 w-5 h-5" />
+                                    <FaMapMarkerAlt className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">District</label>
                                         {editMode ? (
@@ -1274,7 +1302,7 @@ const DashboardStudent = () => {
                                                 type="text"
                                                 value={editData.district || ''}
                                                 onChange={(e) => handleInputChange('district', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
                                             <p className="font-medium text-gray-800">{userData?.district || 'Not specified'}</p>
@@ -1284,13 +1312,13 @@ const DashboardStudent = () => {
 
                                 {/* Role */}
                                 <div className="flex items-center gap-3">
-                                    <FaUserTag className="text-blue-500 w-5 h-5" />
+                                    <FaUserTag className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
-                                        <label className="text-sm text-gray-500">Role</label>
+                                        <label className="text-sm text-gray-500 pr-2">Role</label>
                                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                             userData?.role === 'student'
-                                                ? 'bg-blue-100 text-blue-800'
-                                                : 'bg-purple-100 text-purple-800'
+                                                ? 'bg-blue-100 text-secondary'
+                                                : 'bg-purple-100 text-secondary'
                                         }`}>
                                             {userData?.role === 'student' ? 'Student' : 'Parent'}
                                         </span>
@@ -1314,7 +1342,7 @@ const DashboardStudent = () => {
 
                                 {/* Member Since */}
                                 <div className="flex items-center gap-3 md:col-span-2">
-                                    <FaCalendar className="text-blue-500 w-5 h-5" />
+                                    <FaCalendar className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Member Since</label>
                                         <p className="font-medium text-gray-800">{formatDate(userData?.signupDate || userData?.createdAt)}</p>
@@ -1327,13 +1355,13 @@ const DashboardStudent = () => {
             </div>
 
             {/* College Goals Section */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                <div className="p-6 border-b border-gray-200">
+            <div className="bg-white rounded-xl border border-gray2nd">
+                <div className="p-6 border-b border-gray2nd">
                     <button
                         onClick={() => toggleSection('collegeGoals')}
                         className="flex items-center gap-3"
                     >
-                        <FaBullseye className="text-blue-500 w-6 h-6" />
+                        <FaBullseye className="text-secondary w-6 h-6" />
                         <h3 className="text-xl font-bold text-gray-800">College Goals</h3>
                         {expandedSections.collegeGoals ? <FaChevronUp /> : <FaChevronDown />}
                     </button>
@@ -1348,17 +1376,17 @@ const DashboardStudent = () => {
                             transition={{ duration: 0.3 }}
                             className="overflow-hidden"
                         >
-                            <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="w-full p-6 grid grid-cols-1 md:grid-cols-5 gap-6">
                                 {/* Target Country */}
                                 <div className="flex items-center gap-3">
-                                    <FaGlobe className="text-blue-500 w-5 h-5" />
+                                    <FaGlobe className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Target Country</label>
                                         {editMode ? (
                                             <select
                                                 value={editData.collegeGoals?.targetCountry || ''}
                                                 onChange={(e) => handleInputChange('collegeGoals.targetCountry', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
                                                 <option value="">Select Country</option>
                                                 {dropdownOptions.countries.map(country => (
@@ -1373,14 +1401,14 @@ const DashboardStudent = () => {
 
                                 {/* Desired Major */}
                                 <div className="flex items-center gap-3">
-                                    <FaGraduationCap className="text-blue-500 w-5 h-5" />
+                                    <FaGraduationCap className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Desired Major</label>
                                         {editMode ? (
                                             <select
                                                 value={editData.collegeGoals?.desiredMajor || ''}
                                                 onChange={(e) => handleInputChange('collegeGoals.desiredMajor', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
                                                 <option value="">Select Major</option>
                                                 {dropdownOptions.majors.map(major => (
@@ -1395,14 +1423,14 @@ const DashboardStudent = () => {
 
                                 {/* Desired Degree */}
                                 <div className="flex items-center gap-3">
-                                    <FaGraduationCap className="text-blue-500 w-5 h-5" />
+                                    <FaGraduationCap className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Desired Degree</label>
                                         {editMode ? (
                                             <select
                                                 value={editData.collegeGoals?.desiredDegree || ''}
                                                 onChange={(e) => handleInputChange('collegeGoals.desiredDegree', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
                                                 <option value="">Select Degree</option>
                                                 {dropdownOptions.programs.map(program => (
@@ -1417,14 +1445,14 @@ const DashboardStudent = () => {
 
                                 {/* Budget Range */}
                                 <div className="flex items-center gap-3 md:col-span-2">
-                                    <FaDollarSign className="text-blue-500 w-5 h-5" />
+                                    <FaDollarSign className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Budget Range</label>
                                         {editMode ? (
                                             <select
                                                 value={editData.collegeGoals?.budgetRange || ''}
                                                 onChange={(e) => handleInputChange('collegeGoals.budgetRange', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
                                                 <option value="">Select Budget Range</option>
                                                 <option value="under-10k">Under $10,000</option>
@@ -1449,13 +1477,13 @@ const DashboardStudent = () => {
             </div>
 
             {/* Scholarship Goals Section */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                <div className="p-6 border-b border-gray-200">
+            <div className="bg-white rounded-xl -lg border border-gray2nd">
+                <div className="p-6 border-b border-gray2nd">
                     <button
                         onClick={() => toggleSection('scholarshipGoals')}
                         className="flex items-center gap-3"
                     >
-                        <FaScholarship className="text-purple-500 w-6 h-6" />
+                        <FaScholarship className="text-secondary w-6 h-6" />
                         <h3 className="text-xl font-bold text-gray-800">Scholarship Goals</h3>
                         {expandedSections.scholarshipGoals ? <FaChevronUp /> : <FaChevronDown />}
                     </button>
@@ -1470,17 +1498,17 @@ const DashboardStudent = () => {
                             transition={{ duration: 0.3 }}
                             className="overflow-hidden"
                         >
-                            <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="w-full p-6 grid grid-cols-1 md:grid-cols-5 gap-6">
                                 {/* Country for Scholarship */}
                                 <div className="flex items-center gap-3">
-                                    <FaGlobe className="text-purple-500 w-5 h-5" />
+                                    <FaGlobe className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Country</label>
                                         {editMode ? (
                                             <select
                                                 value={editData.scholarshipGoals?.country || ''}
                                                 onChange={(e) => handleInputChange('scholarshipGoals.country', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                                             >
                                                 <option value="">Select Country</option>
                                                 {scholarshipOptions.countries.map(country => (
@@ -1495,14 +1523,14 @@ const DashboardStudent = () => {
 
                                 {/* Major for Scholarship */}
                                 <div className="flex items-center gap-3">
-                                    <FaGraduationCap className="text-purple-500 w-5 h-5" />
+                                    <FaGraduationCap className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Major</label>
                                         {editMode ? (
                                             <select
                                                 value={editData.scholarshipGoals?.major || ''}
                                                 onChange={(e) => handleInputChange('scholarshipGoals.major', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                                             >
                                                 <option value="">Select Major</option>
                                                 {scholarshipOptions.majors.map(major => (
@@ -1517,14 +1545,14 @@ const DashboardStudent = () => {
 
                                 {/* Type for Scholarship */}
                                 <div className="flex items-center gap-3">
-                                    <FaTag className="text-purple-500 w-5 h-5" />
+                                    <FaTag className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
                                         <label className="text-sm text-gray-500">Type</label>
                                         {editMode ? (
                                             <select
                                                 value={editData.scholarshipGoals?.type || ''}
                                                 onChange={(e) => handleInputChange('scholarshipGoals.type', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                                             >
                                                 <option value="">Select Type</option>
                                                 {scholarshipOptions.types.map(type => (
@@ -1549,10 +1577,10 @@ const DashboardStudent = () => {
         
         return (
             <div className="space-y-6">
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                    <div className="p-6 border-b border-gray-200">
+                <div className="bg-white rounded-xl border border-gray2nd">
+                    <div className="p-6 border-b border-gray2nd">
                         <div className="flex items-center gap-3">
-                            <FaFileAlt className="text-blue-500 w-6 h-6" />
+                            <FaFileAlt className="text-secondary w-6 h-6" />
                             <h3 className="text-xl font-bold text-gray-800">My Applications ({applications.length})</h3>
                         </div>
                         <p className="text-gray-600 mt-1">Track your university application status</p>
@@ -1561,8 +1589,8 @@ const DashboardStudent = () => {
                         {applications.length > 0 ? (
                             <div className="space-y-4">
                                 {applications.map((app, index) => (
-                                    <div key={index} className="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">
-                                        <div className="flex items-start justify-between">
+                                    <div key={index} className="border border-gray2nd rounded-lg p-6 hover:shadow-md transition-shadow">
+                                        <div className="flex items-center justify-between">
                                             <div className="flex items-start gap-4 flex-1">
                                                 <div className="relative">
                                                     {app.universityImage ? (
@@ -1570,19 +1598,19 @@ const DashboardStudent = () => {
                                                             <img 
                                                                 src={app.universityImage} 
                                                                 alt={app.universityName}
-                                                                className="w-16 h-16 rounded-lg object-cover border border-gray-200"
+                                                                className="w-16 h-16 rounded-lg object-cover border border-gray2nd"
                                                                 onError={(e) => {
                                                                     e.target.style.display = 'none';
                                                                     e.target.nextElementSibling.style.display = 'flex';
                                                                 }}
                                                             />
                                                             <div className="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center" style={{display: 'none'}}>
-                                                                <FaUniversity className="text-blue-600 w-6 h-6" />
+                                                                <FaUniversity className="text-secondary w-6 h-6" />
                                                             </div>
                                                         </>
                                                     ) : (
                                                         <div className="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center">
-                                                            <FaUniversity className="text-blue-600 w-6 h-6" />
+                                                            <FaUniversity className="text-secondary w-6 h-6" />
                                                         </div>
                                                     )}
                                                 </div>
@@ -1607,18 +1635,20 @@ const DashboardStudent = () => {
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="flex flex-col items-end gap-2">
+
+                                            <div className="flex flex-col justify-between items-center h-auto gap-2">
                                                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                                                     app.status === 'approved' ? 'bg-green-100 text-green-800' :
                                                     app.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                                                    app.status === 'applied' ? 'bg-blue-100 text-blue-800' :
+                                                    app.status === 'applied' ? 'bg-blue-100 text-secondary' :
                                                     'bg-yellow-100 text-yellow-800'
                                                 }`}>
                                                     {app.status === 'applied' ? 'Applied' : (app.status || 'Pending')}
                                                 </span>
+
                                                 <button
                                                     onClick={() => navigate(`/university/${app.universityId}`)}
-                                                    className="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1"
+                                                    className="text-secondary hover:text-secondary cursor-pointer text-sm font-medium flex items-center gap-1"
                                                 >
                                                     View Details
                                                     <FaExternalLinkAlt className="w-3 h-3" />
@@ -1653,10 +1683,10 @@ const DashboardStudent = () => {
         return (
             <div className="space-y-6">
                 {/* Bookmarked Universities */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                    <div className="p-6 border-b border-gray-200">
+                <div className="bg-white rounded-xl border border-gray2nd">
+                    <div className="p-6 border-b border-gray2nd">
                         <div className="flex items-center gap-3">
-                            <FaUniversity className="text-blue-500 w-6 h-6" />
+                            <FaUniversity className="text-secondary w-6 h-6" />
                             <h3 className="text-xl font-bold text-gray-800">Bookmarked Universities ({bookmarkedUniversities.length})</h3>
                         </div>
                     </div>
@@ -1664,9 +1694,9 @@ const DashboardStudent = () => {
                         {bookmarkedUniversities.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {bookmarkedUniversities.map((university, index) => (
-                                    <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                                    <div key={index} className="border border-gray2nd rounded-lg p-4 hover:shadow-md transition-shadow">
                                         <div className="flex items-center gap-3 mb-3">
-                                            <FaUniversity className="text-blue-500 w-5 h-5" />
+                                            <FaUniversity className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <h4 className="font-semibold text-gray-800">{university.name}</h4>
                                                 <p className="text-sm text-gray-600">{university.country}</p>
@@ -1674,7 +1704,7 @@ const DashboardStudent = () => {
                                         </div>
                                         <button
                                             onClick={() => navigate(`/university/${university.id}`)}
-                                            className="w-full px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium"
+                                            className="w-full px-4 py-2 bg-blue-100 text-secondary cursor-pointer rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium"
                                         >
                                             View Details
                                         </button>
@@ -1698,10 +1728,10 @@ const DashboardStudent = () => {
                 </div>
 
                 {/* Bookmarked Scholarships */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                    <div className="p-6 border-b border-gray-200">
+                <div className="bg-white rounded-xl border border-gray2nd">
+                    <div className="p-6 border-b border-gray2nd">
                         <div className="flex items-center gap-3">
-                            <FaScholarship className="text-purple-500 w-6 h-6" />
+                            <FaScholarship className="text-secondary w-6 h-6" />
                             <h3 className="text-xl font-bold text-gray-800">Bookmarked Scholarships ({bookmarkedScholarships.length})</h3>
                         </div>
                     </div>
@@ -1709,20 +1739,20 @@ const DashboardStudent = () => {
                         {bookmarkedScholarships.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {bookmarkedScholarships.map((scholarship, index) => (
-                                    <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                                    <div key={index} className="border border-gray2nd rounded-lg p-4 hover:shadow-md transition-shadow">
                                         <div className="flex items-center gap-3 mb-3">
-                                            <FaScholarship className="text-purple-500 w-5 h-5" />
+                                            <FaScholarship className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <h4 className="font-semibold text-gray-800">{scholarship.name}</h4>
                                                 <p className="text-sm text-gray-600">{scholarship.country}</p>
-                                                <span className="inline-block mt-1 px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">
+                                                <span className="inline-block mt-1 px-2 py-1 bg-purple-100 text-secondary text-xs rounded-full">
                                                     {scholarship.type}
                                                 </span>
                                             </div>
                                         </div>
                                         <button
                                             onClick={() => navigate(`/scholarship/${scholarship.id}`)}
-                                            className="w-full px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors text-sm font-medium"
+                                            className="w-full px-4 py-2 bg-purple-100 text-secondary cursor-pointer rounded-lg hover:bg-purple-200 transition-colors text-sm font-medium"
                                         >
                                             View Details
                                         </button>
@@ -1752,10 +1782,10 @@ const DashboardStudent = () => {
         return (
             <div className="space-y-6">
                 {/* Recommended Universities */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                    <div className="p-6 border-b border-gray-200">
+                <div className="bg-white rounded-xl border border-gray2nd">
+                    <div className="p-6 border-b border-gray2nd">
                         <div className="flex items-center gap-3">
-                            <FaUniversity className="text-blue-500 w-6 h-6" />
+                            <FaUniversity className="text-secondary w-6 h-6" />
                             <h3 className="text-xl font-bold text-gray-800">Recommended Universities for You</h3>
                         </div>
                         <p className="text-gray-600 mt-1">
@@ -1764,24 +1794,24 @@ const DashboardStudent = () => {
                         {userData?.collegeGoals && (
                             <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                                 <div className="flex flex-wrap gap-2 text-sm">
-                                    <span className="font-medium text-blue-800">Active Filters:</span>
+                                    <span className="font-medium text-secondary">Active Filters:</span>
                                     {userData.collegeGoals.targetCountry && (
-                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                        <span className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
                                             📍 {userData.collegeGoals.targetCountry}
                                         </span>
                                     )}
                                     {userData.collegeGoals.desiredMajor && (
-                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                        <span className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
                                             🎓 {userData.collegeGoals.desiredMajor}
                                         </span>
                                     )}
                                     {userData.collegeGoals.desiredDegree && (
-                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                        <span className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
                                             🎯 {userData.collegeGoals.desiredDegree}
                                         </span>
                                     )}
                                     {userData.collegeGoals.budgetRange && (
-                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                        <span className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
                                             💰 {userData.collegeGoals.budgetRange}
                                         </span>
                                     )}
@@ -1797,7 +1827,7 @@ const DashboardStudent = () => {
                         ) : recommendedUniversities.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {recommendedUniversities.map((university, index) => (
-                                    <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                                    <div key={index} className="border border-gray2nd rounded-lg p-4 hover:shadow-md transition-shadow">
                                         <div className="flex items-start justify-between mb-3">
                                             <div>
                                                 <h4 className="font-semibold text-gray-800">{university.name}</h4>
@@ -1824,7 +1854,7 @@ const DashboardStudent = () => {
                                             {university.matchedCriteria && university.matchedCriteria.length > 0 && (
                                                 <div className="flex flex-wrap gap-1 mt-2">
                                                     {university.matchedCriteria.map((criteria, idx) => (
-                                                        <span key={idx} className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                                                        <span key={idx} className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
                                                             ✓ {criteria}
                                                         </span>
                                                     ))}
@@ -1834,7 +1864,7 @@ const DashboardStudent = () => {
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={() => navigate(`/university/${university.id}`)}
-                                                className="flex-1 px-3 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors text-sm"
+                                                className="flex-1 px-3 py-2 bg-blue-100 text-secondary cursor-pointer rounded-lg hover:bg-blue-200 transition-colors text-sm"
                                             >
                                                 View Details
                                             </button>
@@ -1853,7 +1883,7 @@ const DashboardStudent = () => {
                                 
                                 {/* Debug info for College Goals */}
                                 {userData?.collegeGoals && (
-                                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 max-w-md mx-auto">
+                                    <div className="bg-gray-50 border border-gray2nd rounded-lg p-4 max-w-md mx-auto">
                                         <h4 className="font-semibold text-gray-700 mb-2">Your College Goals:</h4>
                                         <div className="text-sm text-gray-600 space-y-1">
                                             <p>Target Country: {userData.collegeGoals.targetCountry || 'Not specified'}</p>
@@ -1883,10 +1913,10 @@ const DashboardStudent = () => {
                 </div>
 
                 {/* Recommended Scholarships */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                    <div className="p-6 border-b border-gray-200">
+                <div className="bg-white rounded-xl border border-gray2nd">
+                    <div className="p-6 border-b border-gray2nd">
                         <div className="flex items-center gap-3">
-                            <FaScholarship className="text-purple-500 w-6 h-6" />
+                            <FaScholarship className="text-secondary w-6 h-6" />
                             <h3 className="text-xl font-bold text-gray-800">Recommended Scholarships for You</h3>
                         </div>
                         <p className="text-gray-600 mt-1">Based on your scholarship goals and academic profile</p>
@@ -1895,13 +1925,13 @@ const DashboardStudent = () => {
                         {recommendedScholarships.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {recommendedScholarships.map((scholarship, index) => (
-                                    <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                                    <div key={index} className="border border-gray2nd rounded-lg p-4 hover:shadow-md transition-shadow">
                                         <div className="flex items-start justify-between mb-3">
                                             <div>
                                                 <h4 className="font-semibold text-gray-800">{scholarship.name}</h4>
                                                 <p className="text-sm text-gray-600">{scholarship.country}</p>
                                             </div>
-                                            <div className="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs">
+                                            <div className="bg-purple-100 text-secondary px-2 py-1 rounded-full text-xs">
                                                 {scholarship.type}
                                             </div>
                                         </div>
@@ -1943,7 +1973,7 @@ const DashboardStudent = () => {
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={() => navigate(`/scholarship/${scholarship.id}`)}
-                                                className="flex-1 px-3 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors text-sm"
+                                                className="flex-1 px-3 py-2 bg-purple-100 text-secondary cursor-pointer rounded-lg hover:bg-purple-200 transition-colors text-sm"
                                             >
                                                 View Details
                                             </button>
@@ -1975,18 +2005,18 @@ const DashboardStudent = () => {
     const renderActivityTab = () => {
         return (
             <div className="space-y-6">
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-                    <div className="p-6 border-b border-gray-200">
+                <div className="bg-white rounded-xl border border-gray2nd">
+                    <div className="p-6 border-b border-gray2nd">
                         <h3 className="text-xl font-bold text-gray-800">Recent Activities ({recentActivities.length})</h3>
                     </div>
                     <div className="p-6">
                         {recentActivities.length > 0 ? (
                             <div className="space-y-4">
                                 {recentActivities.map((activity, index) => (
-                                    <div key={index} className="border border-gray-200 rounded-lg p-4">
+                                    <div key={index} className="border border-gray2nd rounded-lg p-4">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
-                                                <FaHistory className="text-blue-500 w-5 h-5" />
+                                                <FaHistory className="text-secondary w-5 h-5" />
                                                 <div>
                                                     <h4 className="font-semibold text-gray-800">{formatActivityType(activity.type)}</h4>
                                                     <p className="text-sm text-gray-600">
@@ -2033,15 +2063,15 @@ const DashboardStudent = () => {
     return (
         <div className="min-h-screen bg-gray-50">
             
-            <div className="bg-white shadow-sm border-b border-gray-200">
+            <div className="bg-white border-b border-gray2nd">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-6">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900">Student Dashboard</h1>
+                            <h1 className="text-3xl font-bold text-black">Student Dashboard</h1>
                             <p className="text-gray-600 mt-1">Manage your profile and track your educational journey</p>
                         </div>
                         <div className="flex items-center gap-3">
-                            <FaUser className="w-8 h-8 text-blue-500" />
+                            <FaUser className="w-8 h-8 text-secondary" />
                             <div>
                                 <p className="font-semibold text-gray-800">{userData?.name || 'Student'}</p>
                                 <p className="text-sm text-gray-600">{userData?.role || 'Student'}</p>
@@ -2053,7 +2083,7 @@ const DashboardStudent = () => {
 
             <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-8">
                 {/* Tab Navigation */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200 mb-8">
+                <div className="bg-white rounded-xl border border-gray2nd mb-8">
                     <div className="flex overflow-x-auto">
                         {tabs.map((tab) => {
                             const IconComponent = tab.icon;
@@ -2061,9 +2091,9 @@ const DashboardStudent = () => {
                                 <button
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`flex items-center gap-3 px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                                    className={`flex items-center gap-3 px-6 py-4 font-medium transition-colors whitespace-nowrap cursor-pointer ${
                                         activeTab === tab.id
-                                            ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
+                                            ? 'text-secondary border-b-2 border-blue-600 bg-blue-50'
                                             : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
                                     }`}
                                 >

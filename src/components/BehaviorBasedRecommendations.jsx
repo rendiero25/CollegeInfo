@@ -176,7 +176,7 @@ const BehaviorBasedRecommendations = () => {
         return (
             <div className="space-y-6">
                 {/* University Loading Section */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+                <div className="bg-white rounded-xl border border-gray2nd p-6">
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center">
                             <FaUniversity className="text-blue-500 mr-3" />
@@ -197,7 +197,7 @@ const BehaviorBasedRecommendations = () => {
                 </div>
 
                 {/* Scholarship Loading Section */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+                <div className="bg-white rounded-xl border border-gray2nd p-6">
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center">
                             <FaGraduationCap className="text-green-500 mr-3" />
@@ -224,7 +224,7 @@ const BehaviorBasedRecommendations = () => {
     return (
         <div className="space-y-6">
             {/* University Recommendations Section */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+            <div className="bg-white rounded-xl border border-gray2nd p-6">
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center">
                         <FaUniversity className="text-blue-500 mr-3" />
@@ -289,7 +289,7 @@ const BehaviorBasedRecommendations = () => {
                             
                             <button
                                 onClick={() => handleUniversityClick(recommendations.university.id)}
-                                className="ml-4 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 flex items-center text-sm"
+                                className="ml-4 bg-blue-600 text-white cursor-pointer px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 flex items-center text-sm"
                             >
                                 <FaEye className="mr-1" />
                                 Lihat Detail
@@ -333,7 +333,7 @@ const BehaviorBasedRecommendations = () => {
             </div>
 
             {/* Scholarship Recommendations Section */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+            <div className="bg-white rounded-xl border border-gray2nd p-6">
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center">
                         <FaGraduationCap className="text-green-500 mr-3" />
@@ -390,7 +390,7 @@ const BehaviorBasedRecommendations = () => {
                             
                             <button
                                 onClick={() => handleScholarshipClick(recommendations.scholarship.id)}
-                                className="ml-4 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200 flex items-center text-sm"
+                                className="ml-4 bg-green-600 text-white cursor-pointer px-4 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200 flex items-center text-sm"
                             >
                                 <FaEye className="mr-1" />
                                 Lihat Detail

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -11,7 +11,9 @@ import {
     FaBookOpen,
     FaUsers
 } from 'react-icons/fa';
-import { FiSearch, FiStar } from 'react-icons/fi';
+import { FiSearch, FiStar, FiChevronDown, FiChevronLeft, FiChevronRight, FiFilter } from 'react-icons/fi';
+// eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexploremajors.png";
 import Banner from "../components/Banner.jsx";
 
@@ -20,11 +22,180 @@ const ExploreMajors = () => {
     const { logSearch, log, logPageView } = useActivityLogger();
     const [majors, setMajors] = useState([]);
     const [filteredMajors, setFilteredMajors] = useState([]);
+    const [displayedMajors, setDisplayedMajors] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedMajor, setSelectedMajor] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    
+    // Pagination state
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalMajors, setTotalMajors] = useState(0);
+    const [majorsPerPage] = useState(20);
+    
+    // Sorting state
+    const [sortOption, setSortOption] = useState('name-asc');
+    const [dropdownOpen, setDropdownOpen] = useState({ sort: false });
+    
+    // Refs
+    const dropdownRefs = useRef({});
+    const dropdownOpenRef = useRef({ sort: false });
+
+    // Sorting function
+    const applySorting = useCallback((majorsArray, sortType) => {
+        const sortedMajors = [...majorsArray];
+        
+        switch (sortType) {
+            case 'name-asc':
+                return sortedMajors.sort((a, b) => a.name.localeCompare(b.name));
+            case 'name-desc':
+                return sortedMajors.sort((a, b) => b.name.localeCompare(a.name));
+            case 'universities-asc':
+                return sortedMajors.sort((a, b) => a.totalUniversities - b.totalUniversities);
+            case 'universities-desc':
+                return sortedMajors.sort((a, b) => b.totalUniversities - a.totalUniversities);
+            case 'popular':
+                // Sort by number of universities (more universities = more popular)
+                return sortedMajors.sort((a, b) => b.totalUniversities - a.totalUniversities);
+            default:
+                return sortedMajors;
+        }
+    }, []);
+
+    // Handle page change
+    const handlePageChange = (newPage) => {
+        if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
+            setCurrentPage(newPage);
+            
+            // Calculate displayed majors for new page
+            const startIndex = (newPage - 1) * majorsPerPage;
+            const endIndex = startIndex + majorsPerPage;
+            const majorsForPage = filteredMajors.slice(startIndex, endIndex);
+            setDisplayedMajors(majorsForPage);
+            
+            // Scroll to top of majors section
+            const exploreSection = document.getElementById('explore');
+            if (exploreSection) {
+                exploreSection.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+    };
+
+    // Sort handler
+    const handleSortChange = useCallback((sortType) => {
+        setSortOption(sortType);
+        
+        // Close sort dropdown
+        const newDropdownOpen = {
+            ...dropdownOpenRef.current,
+            sort: false
+        };
+        dropdownOpenRef.current = newDropdownOpen;
+        setDropdownOpen(newDropdownOpen);
+        
+        // Log sort activity
+        log({
+            type: 'filter',
+            filterType: 'sort',
+            filterValue: sortType,
+            targetType: 'major'
+        });
+    }, [log]);
+
+    // Dropdown toggle handler
+    const handleDropdownToggle = useCallback((type) => {
+        const newDropdownOpen = {
+            ...dropdownOpenRef.current,
+            [type]: !dropdownOpenRef.current[type]
+        };
+        dropdownOpenRef.current = newDropdownOpen;
+        setDropdownOpen(newDropdownOpen);
+    }, []);
+
+    // Get page numbers for pagination
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
+
+        if (totalPages <= maxVisiblePages) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            let start = Math.max(1, currentPage - 2);
+            let end = Math.min(totalPages, start + maxVisiblePages - 1);
+
+            if (end - start < maxVisiblePages - 1) {
+                start = Math.max(1, end - maxVisiblePages + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
+    };
+
+    // Sort dropdown component
+    const SortDropdown = () => {
+        const sortOptions = [
+            { value: 'name-asc', label: '🔤 Name A-Z' },
+            { value: 'name-desc', label: '🔤 Name Z-A' },
+            { value: 'universities-desc', label: '🏫 Most Universities' },
+            { value: 'universities-asc', label: '🏫 Least Universities' },
+            { value: 'popular', label: '⭐ Most Popular' }
+        ];
+
+        const currentSortLabel = sortOptions.find(option => option.value === sortOption)?.label || 'Sort by';
+        const isOpen = dropdownOpen.sort || false;
+
+        return (
+            <div className="relative" ref={el => dropdownRefs.current.sort = el}>
+                <button
+                    onClick={() => handleDropdownToggle('sort')}
+                    className={`px-4 py-3 border rounded-full bg-white flex justify-between items-center gap-8 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary w-auto min-w-[200px] transition-all duration-200 ${
+                        sortOption !== 'name-asc' 
+                            ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                            : 'border-gray2nd'
+                    }`}
+                >
+                    <span className="text-sm font-medium">
+                        {currentSortLabel}
+                    </span>
+                    <FiChevronDown className={`transform transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                <AnimatePresence>
+                    {isOpen && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden"
+                        >
+                            <div className="max-h-60 overflow-y-auto">
+                                {sortOptions.map((option, index) => (
+                                    <button
+                                        key={`sort-${index}-${option.value}`}
+                                        onClick={() => handleSortChange(option.value)}
+                                        className={`w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150 ${
+                                            sortOption === option.value ? 'bg-blue-50 text-blue-600 font-medium' : ''
+                                        }`}
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+        );
+    };
 
     const loadMajors = useCallback(async () => {
         setLoading(true);
@@ -100,19 +271,69 @@ const ExploreMajors = () => {
         logPageView('explore-majors', 'majors');
     }, [loadMajors, logPageView]);
 
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            const currentDropdownOpen = dropdownOpenRef.current;
+            const openDropdowns = Object.keys(currentDropdownOpen).filter(key => currentDropdownOpen[key]);
+
+            if (openDropdowns.length > 0) {
+                let shouldClose = true;
+                
+                openDropdowns.forEach(dropdownType => {
+                    const dropdownElement = dropdownRefs.current[dropdownType];
+                    if (dropdownElement && dropdownElement.contains(event.target)) {
+                        shouldClose = false;
+                    }
+                });
+
+                if (shouldClose) {
+                    const newDropdownOpen = {};
+                    Object.keys(currentDropdownOpen).forEach(key => {
+                        newDropdownOpen[key] = false;
+                    });
+                    dropdownOpenRef.current = newDropdownOpen;
+                    setDropdownOpen(newDropdownOpen);
+                }
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
+
     const filterMajors = useCallback(() => {
-        if (!searchTerm.trim()) {
-            setFilteredMajors(majors);
-        } else {
-            const filtered = majors.filter(major =>
+        let result = majors;
+        
+        // Apply search filter
+        if (searchTerm.trim()) {
+            result = majors.filter(major =>
                 major.name.toLowerCase().includes(searchTerm.toLowerCase())
             );
-            setFilteredMajors(filtered);
             
             // Log search activity for majors
             logSearch(searchTerm, 'majors');
         }
-    }, [majors, searchTerm, logSearch]);
+        
+        // Apply sorting
+        result = applySorting(result, sortOption);
+        
+        // Update filtered majors
+        setFilteredMajors(result);
+        setTotalMajors(result.length);
+        setTotalPages(Math.ceil(result.length / majorsPerPage));
+        
+        // Reset to first page when filtering
+        setCurrentPage(1);
+        
+        // Calculate displayed majors for current page
+        const startIndex = 0; // Always start from first page after filtering
+        const endIndex = startIndex + majorsPerPage;
+        const majorsForPage = result.slice(startIndex, endIndex);
+        setDisplayedMajors(majorsForPage);
+    }, [majors, searchTerm, sortOption, majorsPerPage, logSearch, applySorting]);
 
     useEffect(() => {
         filterMajors();
@@ -229,22 +450,46 @@ const ExploreMajors = () => {
                                 <div className="w-1/2">
                                     <div className="flex flex-wrap justify-end items-center gap-2">
                                         <div className="text-gray-600 text-sm">
-                                            Showing {filteredMajors.length} of {majors.length} majors
+                                            Showing {totalMajors} of {majors.length} majors
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Majors Count */}
-                            <div className="flex flex-col justify-center items-start gap-1">
-                                <h4 className="text-lg text-black font-semibold">Academic Majors</h4>
-                                <p className="text-gray-600 text-lg">
-                                    Showing {filteredMajors.length} majors available
-                                </p>
+                            {/* Majors Count and Sort */}
+                            <div className="flex justify-between items-start gap-4 w-full">
+                                <div className="flex flex-col justify-center items-start gap-1">
+                                    <h4 className="text-lg text-black font-semibold">Academic Majors</h4>
+                                    <p className="text-gray-600 text-sm">
+                                        Showing {displayedMajors.length} majors (Page {currentPage} from {totalPages})
+                                    </p>
+                                    {sortOption !== 'name-asc' && (
+                                        <p className="text-blue-600 text-xs">
+                                            Sorted by: {(() => {
+                                                const currentSort = [
+                                                    { value: 'name-asc', label: 'Name A-Z' },
+                                                    { value: 'name-desc', label: 'Name Z-A' },
+                                                    { value: 'universities-desc', label: 'Most Universities' },
+                                                    { value: 'universities-asc', label: 'Least Universities' },
+                                                    { value: 'popular', label: 'Most Popular' }
+                                                ].find(option => option.value === sortOption);
+                                                return currentSort ? currentSort.label : 'Unknown';
+                                            })()}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-2 text-gray-600">
+                                        <FiFilter className="w-4 h-4" />
+                                        <span className="text-sm font-medium">Sort by:</span>
+                                    </div>
+                                    <SortDropdown />
+                                </div>
                             </div>
 
                             {/* Majors Grid */}
-                            {filteredMajors.length === 0 ? (
+                            {displayedMajors.length === 0 ? (
                                 <div className="text-center py-20">
                                     <div className="text-gray-300 mb-4">
                                         <FaBookOpen className="w-16 h-16 mx-auto" />
@@ -257,43 +502,94 @@ const ExploreMajors = () => {
                                     </p>
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
-                                    {filteredMajors.map((major, index) => (
-                                        <div
-                                            key={index}
-                                            onClick={() => handleMajorClick(major)}
-                                            className="bg-white h-[10rem] flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02] cursor-pointer group"
-                                        >
-                                            <div className="flex flex-col justify-between items-start gap-2 w-full">
-                                                <div className="p-4 flex flex-col justify-between items-start gap-2">
-                                                    <div className="flex flex-col justify-between items-start gap-1">
-                                                        <h3 className="font-bold text-lg line-clamp-2 group-hover:text-blue-600 transition-colors">{major.name}</h3>
-                                                        <div className="flex items-center gap-2 text-gray-600 text-sm">
-                                                            <FaUniversity className="text-xs" />
-                                                            <span>
-                                                                {major.totalUniversities} universit{major.totalUniversities !== 1 ? 'ies' : 'y'}
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex items-center gap-2 text-xs text-gray-500 mt-2">
-                                                            <FaUsers className="text-xs" />
-                                                            <span>Click to view universities</span>
+                                <>
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8 w-full">
+                                        {displayedMajors.map((major, index) => (
+                                            <div
+                                                key={index}
+                                                onClick={() => handleMajorClick(major)}
+                                                className="bg-white h-[10rem] flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02] cursor-pointer group"
+                                            >
+                                                <div className="flex flex-col justify-between items-start gap-2 w-full">
+                                                    <div className="p-4 flex flex-col justify-between items-start gap-2">
+                                                        <div className="flex flex-col justify-between items-start gap-1">
+                                                            <h3 className="font-bold text-lg line-clamp-2 group-hover:text-blue-600 transition-colors">{major.name}</h3>
+                                                            <div className="flex items-center gap-2 text-gray-600 text-sm">
+                                                                <FaUniversity className="text-xs" />
+                                                                <span>
+                                                                    {major.totalUniversities} universit{major.totalUniversities !== 1 ? 'ies' : 'y'}
+                                                                </span>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 text-xs text-gray-500 mt-2">
+                                                                <FaUsers className="text-xs" />
+                                                                <span>Click to view universities</span>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
+
+                                                <button 
+                                                    className="w-full mx-4 bg-secondary cursor-pointer text-white py-3 px-4 hover:bg-primary transition-colors ease-out duration-300"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleMajorClick(major);
+                                                    }}
+                                                >
+                                                    View Universities
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Pagination */}
+                                    {totalPages > 1 && (
+                                        <div className="flex flex-col justify-center items-center gap-4 mb-10 xl:mb-20 w-full">
+                                            <div className="text-sm text-gray-600">
+                                                Showing {((currentPage - 1) * majorsPerPage) + 1} - {Math.min(currentPage * majorsPerPage, totalMajors)} from {totalMajors} majors
                                             </div>
 
-                                            <button 
-                                                className="w-full mx-4 bg-secondary cursor-pointer text-white py-3 px-4 hover:bg-primary transition-colors ease-out duration-300"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleMajorClick(major);
-                                                }}
-                                            >
-                                                View Universities
-                                            </button>
+                                            <div className="flex items-center space-x-2">
+                                                <button
+                                                    onClick={() => handlePageChange(currentPage - 1)}
+                                                    disabled={currentPage === 1}
+                                                    className={`px-4 py-2 cursor-pointer rounded-lg border transition-colors ${
+                                                        currentPage === 1
+                                                            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    <FiChevronLeft className="w-5 h-5" />
+                                                </button>
+
+                                                {getPageNumbers().map((pageNum) => (
+                                                    <button
+                                                        key={pageNum}
+                                                        onClick={() => handlePageChange(pageNum)}
+                                                        className={`px-4 py-2 cursor-pointer rounded-lg border transition-colors ${
+                                                            currentPage === pageNum
+                                                                ? 'border-blue-500 bg-blue-500 text-white'
+                                                                : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                        }`}
+                                                    >
+                                                        {pageNum}
+                                                    </button>
+                                                ))}
+
+                                                <button
+                                                    onClick={() => handlePageChange(currentPage + 1)}
+                                                    disabled={currentPage === totalPages}
+                                                    className={`px-4 py-2 cursor-pointer rounded-lg border transition-colors ${
+                                                        currentPage === totalPages
+                                                            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    <FiChevronRight className="w-5 h-5" />
+                                                </button>
+                                            </div>
                                         </div>
-                                    ))}
-                                </div>
+                                    )}
+                                </>
                             )}
                         </div>
                     </div>

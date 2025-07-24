@@ -153,8 +153,9 @@ const SignUp = () => {
     };
 
     return(
-        <div className="container mx-auto flex justify-center items-center h-[calc(100vh-140px)]">
-            <div className="px-6 sm:px-12 flex flex-col justify-between items-center gap-6">
+        <div className="container mx-auto flex justify-center items-center 2xl:h-[calc(100vh-140px)]">
+            <div className="px-6 sm:px-12 py-5 3xl:py-0 flex flex-col justify-between items-center gap-6">
+                
                 <div className="flex flex-row justify-between items-center gap-2">
                     <img src={SignUpImg} alt="pearsignin" className="w-10"/>
                     <h2 className="text-secondary font-bold text-3xl sm:text-4xl">Create an Account</h2>
