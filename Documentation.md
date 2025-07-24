@@ -564,8 +564,63 @@ This document provides comprehensive documentation for all code files in the Col
 **Key Features**: Eligibility matching, deadline tracking, application status
 
 ### src/pages/ExploreMajors.jsx
-**Purpose**: Major exploration page
-**Key Features**: Career pathways, salary data, related majors
+**Purpose**: Comprehensive page for exploring academic majors offered by universities worldwide, enabling users to search, filter, sort, and view detailed information about majors and their availability.
+
+**Key Features**:
+- Dynamic search and filtering of academic majors by name and popularity
+- Sorting options including alphabetical and university count
+- Pagination for efficient browsing of large major lists
+- Modal display of universities offering selected majors with detailed info
+- Real-time data fetching from Firestore for majors and universities
+- Activity logging for user interactions and search analytics
+- Responsive and accessible UI with intuitive navigation
+- Error handling with retry options for data loading failures
+
+**Technical Details**:
+- Uses React hooks for state management, effects, and callbacks
+- Integrates Firebase Firestore for data retrieval of universities and majors
+- Implements debounced search and sorting with useCallback
+- Manages dropdown state and outside click handling for UI controls
+- Utilizes React Icons for consistent iconography
+- Employs motion/react for animated dropdown transitions
+- Handles both old and new data formats for majors and universities
+
+**Component Structure**:
+- Search input with icon and debounced filtering
+- Sort dropdown with multiple sorting criteria
+- Grid display of majors with clickable cards
+- Pagination controls with dynamic page numbers
+- Modal for displaying universities offering selected major
+- Banner component for page header and introduction
+
+**Data Processing**:
+- Aggregates majors from universities with unique tracking
+- Sorts majors based on selected criteria
+- Filters majors based on search input
+- Calculates pagination and displayed majors per page
+
+**User Experience Features**:
+- Smooth scrolling to top on page change
+- Animated dropdown menus for sorting options
+- Clear loading and error states with user feedback
+- Accessible keyboard and mouse interactions
+
+**Integration Points**:
+- Firestore for universities and majors data
+- ActivityLogger hook for tracking user actions
+- React Router for navigation to university profiles
+
+**Performance Optimizations**:
+- Efficient data fetching with Firestore queries
+- Memoized sorting and filtering functions
+- Controlled re-renders with useCallback and useEffect
+
+**Dependencies**:
+- React and React hooks
+- Firebase Firestore SDK
+- React Icons and motion/react for UI
+- Custom hooks for activity logging
+- Banner component for page header
 
 ### src/pages/UniversityProfile.jsx
 **Purpose**: Detailed university page
@@ -575,8 +630,66 @@ This document provides comprehensive documentation for all code files in the Col
 **Key Features**: Comprehensive university information, reviews, statistics
 
 ### src/pages/ScholarshipProfile.jsx
-**Purpose**: Detailed scholarship page
-**Key Features**: Full requirements, application guide, deadline countdown
+**Purpose**: Comprehensive scholarship detail page providing complete information about individual scholarships, including eligibility requirements, participating universities, application details, and interactive features for bookmarking and navigation.
+
+**Key Features**:
+- **Complete Scholarship Information**: Displays full scholarship details including name, description, amount, type, country, and deadline
+- **Interactive Bookmarking**: Real-time bookmark functionality with visual feedback
+- **Related Universities**: Shows universities where the scholarship is available with direct navigation links
+- **Eligibility Requirements**: Clearly formatted list of all eligibility criteria
+- **Activity Tracking**: Logs user interactions for analytics and personalized recommendations
+- **Responsive Design**: Mobile-friendly layout with optimized viewing across all devices
+- **Error Handling**: Comprehensive error states for missing scholarships or loading failures
+- **Navigation**: Easy back navigation to scholarship listings
+
+**Technical Details**:
+- **Dynamic Routing**: Uses React Router's useParams to fetch scholarship by ID
+- **Real-time Data**: Fetches scholarship data from Firestore on component mount
+- **Related Data Loading**: Dynamically loads associated university information
+- **State Management**: Uses React hooks for loading states, errors, and bookmark status
+- **Activity Logging**: Integrates with useActivityLogger for user behavior tracking
+- **Bookmark Integration**: Uses useBookmark hook for bookmark functionality
+- **Image Handling**: Includes fallback image handling for missing scholarship images
+- **Date Formatting**: Formats deadlines and dates for user-friendly display
+
+**Component Structure**:
+- **Hero Section**: Scholarship image, name, type, amount, and primary actions
+- **Quick Stats**: Key metrics like university count, requirements count, and country
+- **Main Content**: Eligibility requirements and participating universities
+- **Sidebar**: Application information, quick actions, and application tips
+- **CTA Section**: Final call-to-action for application
+
+**Data Processing**:
+- **Eligibility Formatting**: Handles various eligibility formats (array, string, etc.)
+- **Deadline Formatting**: Converts Firestore timestamps to readable dates
+- **University Data**: Processes related university information with scholarship-specific majors
+- **Type Styling**: Dynamically assigns colors to scholarship types for visual consistency
+
+**User Experience Features**:
+- **Loading States**: Shows loading indicators during data fetching
+- **Error Messages**: Provides clear error messages and recovery options
+- **Bookmark Feedback**: Visual confirmation when bookmarking/unbookmarking
+- **Responsive Layout**: Adapts layout for mobile, tablet, and desktop viewing
+- **Accessibility**: Uses semantic HTML and proper ARIA attributes
+
+**Integration Points**:
+- **Firestore**: Direct integration with Firestore for scholarship and university data
+- **Activity Logger**: Tracks user interactions for analytics
+- **Bookmark Service**: Manages user bookmarks across the application
+- **Navigation**: Provides seamless navigation to related universities and scholarship listings
+
+**Performance Optimizations**:
+- **Efficient Data Fetching**: Uses getDoc for single document retrieval
+- **Error Boundaries**: Handles missing data gracefully
+- **Image Optimization**: Includes fallback image handling
+- **Memoization**: Uses React hooks for efficient re-rendering
+
+**Dependencies**:
+- React Router for navigation and routing
+- Firebase Firestore for data storage
+- React Icons for consistent iconography
+- Custom hooks for activity logging and bookmarking
+- Default images for fallback scenarios
 
 ### src/pages/About.jsx
 **Purpose**: About us page

@@ -5,7 +5,7 @@ This document provides comprehensive Mermaid diagrams for visualizing the Colleg
 ## System Architecture Overview
 
 ```mermaid
-graph TB
+graph TD
     subgraph Frontend
         A[React App] --> B[Components]
         B --> C[Pages]
@@ -38,20 +38,85 @@ flowchart TD
     C --> D[Apply Filters and Sorting]
     D --> E[Paginate Results]
     E --> F[Render Scholarships Table]
-    
     A --> G[Open ScholarshipModal]
     G --> H[Add or Edit Scholarship]
     H --> I[Save Scholarship to Firestore]
     I --> J[Update Universities Collection]
     J --> B
-    
     A --> K[Delete Scholarship]
     K --> L[Remove Scholarship from Universities]
     L --> M[Delete Scholarship Document]
     M --> B
+```
+
+### Scholarship Profile Page Flow
+```mermaid
+flowchart TD
+    A[ScholarshipProfile Component] --> B[Extract ID from URL]
+    B --> C[Fetch Scholarship Data]
+    C --> D{Data Found?}
+    D -->|Yes| E[Display Scholarship Details]
+    D -->|No| F[Show Not Found Error]
     
-    A --> N[Real-time Updates]
-    N --> B
+    E --> G[Fetch Related Universities]
+    G --> H[Display University Cards]
+    E --> I[Check Bookmark Status]
+    I --> J[Display Bookmark Button]
+    
+    E --> K[Log Activity]
+    K --> L[Track Profile View]
+    
+    E --> M[Display Hero Section]
+    M --> N[Show Scholarship Image]
+    M --> O[Show Basic Info]
+    M --> P[Show Action Buttons]
+    
+    E --> Q[Display Main Content]
+    Q --> R[Eligibility Requirements]
+    Q --> S[Participating Universities]
+    
+    E --> T[Display Sidebar]
+    T --> U[Application Info]
+    T --> V[Quick Actions]
+    T --> W[Application Tips]
+    
+    E --> X[Display CTA Section]
+    X --> Y[Apply Now Button]
+    X --> Z[Explore More Button]
+```
+
+### Scholarship Data Flow
+```mermaid
+sequenceDiagram
+    participant User
+    participant ScholarshipProfile
+    participant Firestore
+    participant ActivityLogger
+    participant BookmarkService
+    
+    User->>ScholarshipProfile: Navigate to scholarship/:id
+    ScholarshipProfile->>Firestore: getDoc(scholarships/:id)
+    Firestore-->>ScholarshipProfile: Return scholarship data
+    
+    alt Scholarship found
+        ScholarshipProfile->>Firestore: getDoc(universities/:id) for each related university
+        Firestore-->>ScholarshipProfile: Return university data
+        
+        ScholarshipProfile->>BookmarkService: checkScholarshipBookmark(id)
+        BookmarkService-->>ScholarshipProfile: Return bookmark status
+        
+        ScholarshipProfile->>ActivityLogger: logProfileView()
+        ActivityLogger-->>ScholarshipProfile: Confirm logged
+        
+        ScholarshipProfile->>User: Display complete scholarship profile
+    else Scholarship not found
+        ScholarshipProfile->>User: Display "Not Found" error
+    end
+    
+    User->>ScholarshipProfile: Click Bookmark button
+    ScholarshipProfile->>BookmarkService: toggleScholarshipBookmark()
+    BookmarkService-->>ScholarshipProfile: Update bookmark status
+    ScholarshipProfile->>User: Update UI with new bookmark state
 ```
 
 ### University-Major-Requirements Relationship
@@ -80,8 +145,11 @@ erDiagram
     SCHOLARSHIP {
         string id
         string name
-        string country
+        string description
+        string amount
         string type
+        string country
+        string deadline
         array eligibility
         array universities
     }
@@ -161,7 +229,7 @@ sequenceDiagram
     UI->>FB: getDocs(collection('scholarships'))
     FB->>FS: Query scholarships
     FS->>DB: Retrieve data
-    DB-->>FS: Return documents
+    DB-->>FS: Return snapshot
     FS-->>FB: Return snapshot
     FB-->>UI: Update state
     
@@ -189,24 +257,22 @@ flowchart TD
 ### Component Hierarchy
 ```mermaid
 graph TD
-    A[ManageScholarships] --> B[Header Section]
-    A --> C[Filter Controls]
-    A --> D[Data Table]
-    A --> E[Pagination]
-    A --> F[ScholarshipModal]
+    A[ScholarshipProfile] --> B[Hero Section]
+    A --> C[Quick Stats]
+    A --> D[Main Content]
+    A --> E[Sidebar]
+    A --> F[CTA Section]
     
-    C --> C1[Search Input]
-    C --> C2[Country Filter]
-    C --> C3[Type Filter]
-    C --> C4[University Filter]
+    B --> B1[Scholarship Image]
+    B --> B2[Basic Info]
+    B --> B3[Action Buttons]
     
-    D --> D1[Table Headers]
-    D --> D2[Scholarship Rows]
-    D2 --> D3[Action Buttons]
+    D --> D1[Eligibility Requirements]
+    D --> D2[Participating Universities]
     
-    F --> F1[Form Fields]
-    F --> F2[Validation]
-    F --> F3[Save/Cancel]
+    E --> E1[Application Info]
+    E --> E2[Quick Actions]
+    E --> E3[Application Tips]
 ```
 
 ## Testing Workflows
@@ -261,4 +327,4 @@ flowchart TD
     G --> H[Update on Changes]
 ```
 
-These diagrams provide a comprehensive visual representation of the CollegeInfoWebsite's architecture, data flows, component interactions, and system processes.
+These diagrams provide comprehensive visual documentation for the CollegeInfoWebsite project, covering system architecture, data flows, component interactions, and user workflows.
