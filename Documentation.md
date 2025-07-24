@@ -548,8 +548,78 @@ This document provides comprehensive documentation for all code files in the Col
 **Key Features**: Child account management, family recommendations, monitoring tools
 
 ### src/pages/DashboardAdmin.jsx
-**Purpose**: Administrative dashboard
-**Key Features**: System overview, user management, content moderation, analytics
+**Purpose**: Comprehensive administrative dashboard providing system-wide analytics, management tools, and oversight capabilities for platform administrators to monitor and manage universities, scholarships, users, and system metadata.
+
+**Key Features**:
+- **Real-time System Statistics**: Displays live counts of universities, scholarships, users, applications, and bookmarks
+- **Interactive Analytics Dashboard**: Visual charts showing popular searches and top viewed campuses using Chart.js
+- **Activity Monitoring**: Real-time tracking of user activities across the platform
+- **Multi-tab Management Interface**: Organized sections for managing different aspects of the platform
+- **Performance Optimized Loading**: Staged data loading with loading states and error handling
+- **Responsive Design**: Mobile-friendly admin interface with navigation buttons
+- **Data Visualization**: Pie charts for popular searches and bar charts for campus views
+- **Activity Logging**: Comprehensive tracking of user interactions and system events
+
+**Technical Details**:
+- Uses React hooks for state management and lifecycle management
+- Integrates Chart.js for data visualization with responsive charts
+- Implements Firebase Firestore for real-time data aggregation
+- Uses parallel data fetching for improved performance
+- Implements pagination for activity logs
+- Uses debounced loading for better user experience
+- Integrates with multiple management components
+
+**Component Structure**:
+- **Navigation System**: Tab-based navigation with 6 main sections
+- **Statistics Cards**: Gradient-styled cards showing key metrics
+- **Charts Section**: Interactive pie and bar charts with legends
+- **Activity Table**: Paginated table showing recent user activities
+- **Management Components**: Integrated ManageUniversities, ManageScholarships, ManageUsers, and ManageMetadata components
+
+**Data Processing**:
+- Aggregates statistics from multiple Firestore collections
+- Processes user activity logs from subcollections
+- Creates visual representations of popular content
+- Implements data sampling for performance optimization
+- Handles data formatting and timestamp processing
+
+**User Experience Features**:
+- Loading states with spinners during data fetch
+- Error handling with fallback data
+- Responsive navigation buttons
+- Clear visual hierarchy with gradients and icons
+- Interactive charts with hover effects
+- Pagination controls for activity logs
+
+**Integration Points**:
+- Firestore for universities, scholarships, users, and activity logs
+- Chart.js for data visualization
+- Custom management components for CRUD operations
+- React Router for navigation between tabs
+- React Icons for UI elements
+
+**Performance Optimizations**:
+- Parallel data fetching using Promise.all
+- Data sampling for large datasets
+- Staged loading with timeouts
+- Memoized chart configurations
+- Controlled re-renders with useEffect
+
+**Dependencies**:
+- React and React hooks
+- Chart.js and react-chartjs-2 for visualization
+- Firebase Firestore SDK
+- React Icons for UI elements
+- Custom management components
+- CSS gradients and animations
+
+**Navigation Structure**:
+- **Overview**: Main dashboard with statistics and charts
+- **Manage Universities**: University CRUD operations
+- **Manage Scholarships**: Scholarship management interface
+- **Manage Users**: User account management
+- **Recommendation Engine**: AI recommendation system management
+- **Metadata Management**: System metadata and configuration
 
 ### src/pages/ExploreColleges.jsx
 **Purpose**: Comprehensive page for exploring universities worldwide, enabling users to search, filter, sort, and paginate through university listings with detailed information and interactive features.

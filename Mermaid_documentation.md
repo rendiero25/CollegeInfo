@@ -469,6 +469,47 @@ graph TD
     H --> H1[Success Message]
     H --> H2[Error Message]
 ```
+
+### DashboardAdmin Component Structure
+
+```mermaid
+graph TD
+    A[DashboardAdmin] --> B[Navigation]
+    A --> C[Overview Dashboard]
+    A --> D[Manage Universities]
+    A --> E[Manage Scholarships]
+    A --> F[Manage Users]
+    A --> G[Recommendation Engine]
+    A --> H[Metadata Management]
+    
+    B --> B1[Navigation Buttons]
+    B1 --> B2[Overview]
+    B1 --> B3[Manage Universities]
+    B1 --> B4[Manage Scholarships]
+    B1 --> B5[Manage Users]
+    B1 --> B6[Recommendation Engine]
+    B1 --> B7[Metadata Management]
+    
+    C --> C1[Statistics Cards]
+    C --> C2[Charts Section]
+    C --> C3[Activity Table]
+    
+    C1 --> C4[Total Universities]
+    C1 --> C5[Total Scholarships]
+    C1 --> C6[Total Users]
+    C1 --> C7[Total Applications]
+    C1 --> C8[Total Bookmarks]
+    
+    C2 --> C9[Popular Searches Chart]
+    C2 --> C10[Top Viewed Campuses Chart]
+    
+    C3 --> C11[Recent Activities Table]
+    C3 --> C12[Pagination Controls]
+    
+    D --> D1[ManageUniversities Component]
+    E --> E1[ManageScholarships Component]
+    F --> F1[ManageUsers Component]
+    H --> H1[ManageMetadata Component]
     G --> G3[Navigation Button]
 
 ## Testing Workflows
