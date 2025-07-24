@@ -552,12 +552,61 @@ This document provides comprehensive documentation for all code files in the Col
 **Key Features**: System overview, user management, content moderation, analytics
 
 ### src/pages/ExploreColleges.jsx
-**Purpose**: College exploration interface
-**Key Variables**:
-- `colleges`: College data array
-- `filters`: Active filters
-- `searchQuery`: Search term
-**Key Features**: Advanced filtering, sorting, comparison tools
+**Purpose**: Comprehensive page for exploring universities worldwide, enabling users to search, filter, sort, and paginate through university listings with detailed information and interactive features.
+
+**Key Features**:
+- Dynamic search across universities by name, country, programs, majors, ranking, tuition fee, and requirements
+- Multiple filtering options including country, programs, majors, ranking, tuition fee, ranking majors, and requirements
+- Sorting options including alphabetical, ranking, country, tuition fee, newest, and popularity
+- Pagination for efficient browsing of large university datasets
+- Real-time data fetching from Firestore with loading and error states
+- Activity logging for user searches, filters, and page views
+- Responsive and accessible UI with animated dropdowns and smooth interactions
+- University cards with key details and navigation to detailed profiles
+
+**Technical Details**:
+- Uses React hooks for state management, effects, memoization, and callbacks
+- Integrates Firebase Firestore for querying universities collection and metadata
+- Implements client-side filtering, sorting, and pagination
+- Manages dropdown states with refs and outside click handlers
+- Utilizes React Icons and motion/react for UI elements and animations
+- Logs user activity with custom hooks for analytics
+
+**Component Structure**:
+- Banner component for page header and introduction
+- Search input with icon and debounced input handling
+- Dropdown filters for country, programs, majors, ranking, tuition fee, ranking majors, and requirements
+- Sort dropdown with multiple criteria
+- University cards grid with pagination controls
+- Skeleton loader for loading state
+
+**Data Processing**:
+- Aggregates filter options dynamically from university and metadata data
+- Applies search, filter, and sort criteria to university list
+- Calculates pagination and manages displayed universities
+
+**User Experience Features**:
+- Loading spinner during data fetch
+- Clear error messages with retry options
+- Animated dropdown menus with smooth transitions
+- Accessible keyboard and mouse interactions
+
+**Integration Points**:
+- Firestore for universities and metadata data
+- ActivityLogger hook for tracking user interactions
+- React Router for navigation to university profiles
+
+**Performance Optimizations**:
+- Efficient Firestore queries with ordering and filtering
+- Memoized sorting and filtering functions
+- Controlled re-renders with useCallback and useEffect
+
+**Dependencies**:
+- React and React hooks
+- Firebase Firestore SDK
+- React Icons and motion/react for UI
+- Custom hooks for activity logging
+- Banner component for page header
 
 ### src/pages/ExploreScholarships.jsx
 **Purpose**: Comprehensive page for exploring scholarships worldwide, allowing users to search, filter, sort, and paginate through scholarship listings with detailed information and interactive features.

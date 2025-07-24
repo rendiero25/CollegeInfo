@@ -407,6 +407,38 @@ graph TD
     E1 --> E6[View Details Button]
 ```
 
+### ExploreColleges Component Structure
+
+```mermaid
+graph TD
+    A[ExploreColleges] --> B[Banner]
+    A --> C[Search Section]
+    A --> D[Filter Controls]
+    A --> E[Universities Grid]
+    A --> F[Pagination]
+    
+    C --> C1[Search Input]
+    C --> C2[Search Icon]
+    
+    D --> D1[Country Filter]
+    D --> D2[Programs Filter]
+    D --> D3[Majors Filter]
+    D --> D4[Ranking Filter]
+    D --> D5[Tuition Fee Filter]
+    D --> D6[Ranking Majors Filter]
+    D --> D7[Requirements Filter]
+    D --> D8[Sort Dropdown]
+    
+    E --> E1[University Cards]
+    E1 --> E2[University Name]
+    E1 --> E3[Country]
+    E1 --> E4[Ranking]
+    E1 --> E5[Tuition Fee]
+    E1 --> E6[View Details Button]
+```
+    E1 --> E6[View Details Button]
+    E1 --> E6[View Details Button]
+
 ### UniversityProfile Component Structure
 
 ```mermaid
