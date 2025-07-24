@@ -85,38 +85,59 @@ flowchart TD
     X --> Z[Explore More Button]
 ```
 
-### Scholarship Data Flow
+### ExploreMajors Page Architecture
+
+```mermaid
+flowchart TD
+    A[ExploreMajors Component] --> B[Load Universities from Firestore]
+    B --> C[Aggregate Majors from Universities]
+    C --> D[Apply Search Filter]
+    D --> E[Apply Sorting]
+    E --> F[Calculate Pagination]
+    F --> G[Display Majors Grid]
+    
+    A --> H[Handle Search Input]
+    H --> I[Update Filtered Results]
+    
+    A --> J[Handle Sort Selection]
+    J --> K[Re-sort Majors]
+    
+    A --> L[Handle Pagination]
+    L --> M[Update Displayed Majors]
+    
+    A --> N[Open Major Modal]
+    N --> O[Display Universities for Major]
+    O --> P[Navigate to University Profile]
+    
+    A --> Q[Log Activity]
+    Q --> R[Track Searches and Views]
+```
+
+### Major Data Aggregation Flow
+
 ```mermaid
 sequenceDiagram
-    participant User
-    participant ScholarshipProfile
+    participant ExploreMajors
     participant Firestore
-    participant ActivityLogger
-    participant BookmarkService
+    participant DataProcessor
+    participant UI
     
-    User->>ScholarshipProfile: Navigate to scholarship/:id
-    ScholarshipProfile->>Firestore: getDoc(scholarships/:id)
-    Firestore-->>ScholarshipProfile: Return scholarship data
+    ExploreMajors->>Firestore: getDocs(universities)
+    Firestore-->>ExploreMajors: Return university data
     
-    alt Scholarship found
-        ScholarshipProfile->>Firestore: getDoc(universities/:id) for each related university
-        Firestore-->>ScholarshipProfile: Return university data
-        
-        ScholarshipProfile->>BookmarkService: checkScholarshipBookmark(id)
-        BookmarkService-->>ScholarshipProfile: Return bookmark status
-        
-        ScholarshipProfile->>ActivityLogger: logProfileView()
-        ActivityLogger-->>ScholarshipProfile: Confirm logged
-        
-        ScholarshipProfile->>User: Display complete scholarship profile
-    else Scholarship not found
-        ScholarshipProfile->>User: Display "Not Found" error
-    end
+    ExploreMajors->>DataProcessor: Process majors from universities
+    DataProcessor->>DataProcessor: Create unique majors map
+    DataProcessor->>DataProcessor: Count universities per major
+    DataProcessor-->>ExploreMajors: Return aggregated majors
     
-    User->>ScholarshipProfile: Click Bookmark button
-    ScholarshipProfile->>BookmarkService: toggleScholarshipBookmark()
-    BookmarkService-->>ScholarshipProfile: Update bookmark status
-    ScholarshipProfile->>User: Update UI with new bookmark state
+    ExploreMajors->>UI: Display majors grid
+    UI->>ExploreMajors: User interaction (search/sort/pagination)
+    ExploreMajors->>UI: Update displayed majors
+    
+    UI->>ExploreMajors: Click major card
+    ExploreMajors->>UI: Show universities modal
+    UI->>ExploreMajors: Click university
+    ExploreMajors->>UI: Navigate to university profile
 ```
 
 ### University-Major-Requirements Relationship
@@ -131,9 +152,9 @@ erDiagram
     }
     
     MAJOR {
-        string majorName
-        int majorRanking
-        array majorRequirements
+        string name
+        int totalUniversities
+        array universities
     }
     
     REQUIREMENT {
@@ -156,7 +177,8 @@ erDiagram
     
     UNIVERSITY ||--o{ MAJOR : contains
     UNIVERSITY ||--o{ SCHOLARSHIP : offers
-    MAJOR ||--o{ REQUIREMENT : requires
+    MAJOR ||--o{ UNIVERSITY : offered_by
+    UNIVERSITY ||--o{ MAJOR : offers
 ```
 
 ## Data Flow Diagrams
@@ -194,6 +216,64 @@ flowchart TD
     F --> L[Confirm Deletion]
     L --> M[Remove from Universities]
     M --> N[Delete Document]
+```
+
+### Search and Filter Flow
+
+```mermaid
+flowchart TD
+    A[User Types Search] --> B[Debounce Input]
+    B --> C[Filter Majors by Name]
+    C --> D[Apply Sorting]
+    D --> E[Calculate Pagination]
+    E --> F[Update Displayed Results]
+    
+    A --> G[Log Search Activity]
+    G --> H[Track Search Terms]
+```
+
+### Pagination Flow
+
+```mermaid
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Ready
+    Ready --> Filtering
+    Filtering --> Paginating
+    Paginating --> Displaying
+    
+    Displaying --> Filtering : Search/Filter Change
+    Displaying --> Paginating : Page Change
+    Displaying --> Filtering : Sort Change
+```
+
+### Modal Interaction Flow
+
+```mermaid
+flowchart TD
+    A[User Clicks Major] --> B[Open Modal]
+    B --> C[Display Universities]
+    C --> D{User Action}
+    
+    D -->|Click University| E[Navigate to Profile]
+    D -->|Close Modal| F[Return to List]
+    
+    E --> G[Log Navigation Activity]
+    F --> H[Log Modal Close]
+```
+
+### Data Processing Pipeline
+
+```mermaid
+flowchart LR
+    A[Raw University Data] --> B[Extract Majors]
+    B --> C[Normalize Major Format]
+    C --> D[Aggregate by Major]
+    D --> E[Count Universities]
+    E --> F[Sort Alphabetically]
+    F --> G[Apply Filters]
+    G --> H[Paginate Results]
+    H --> I[Render UI]
 ```
 
 ## State Management
@@ -275,6 +355,33 @@ graph TD
     E --> E3[Application Tips]
 ```
 
+### ExploreMajors Component Structure
+
+```mermaid
+graph TD
+    A[ExploreMajors] --> B[Banner]
+    A --> C[Search Section]
+    A --> D[Filter Controls]
+    A --> E[Majors Grid]
+    A --> F[Pagination]
+    A --> G[Major Modal]
+    
+    C --> C1[Search Input]
+    C --> C2[Search Icon]
+    
+    D --> D1[Sort Dropdown]
+    D --> D2[Sort Options]
+    
+    E --> E1[Major Cards]
+    E1 --> E2[Major Name]
+    E1 --> E3[University Count]
+    E1 --> E4[View Button]
+    
+    G --> G1[University List]
+    G --> G2[University Details]
+    G --> G3[Navigation Button]
+```
+
 ## Testing Workflows
 
 ### Requirements Filter Testing
@@ -327,4 +434,4 @@ flowchart TD
     G --> H[Update on Changes]
 ```
 
-These diagrams provide comprehensive visual documentation for the CollegeInfoWebsite project, covering system architecture, data flows, component interactions, and user workflows.
+These diagrams provide comprehensive visual documentation for the CollegeInfoWebsite project, covering system architecture, data flows, component interactions, and user workflows including the new ExploreMajors functionality.
