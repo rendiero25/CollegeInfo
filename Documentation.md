@@ -852,10 +852,87 @@ A comprehensive React modal component for adding, editing, and viewing detailed 
 />
 ```
 
-### src/components/ScholarshipsModal.jsx
-**Purpose**: Modal for scholarship details
-**Key Props**: isOpen, onClose, scholarship
-**Key Features**: Requirements display, deadline tracking, application guidance
+### src/components/ScholarshipsModal.jsx (Complete Detailed Documentation)
+
+**Purpose**:  
+A comprehensive React modal component for managing scholarship details, including adding, editing, and viewing scholarships with associated universities and majors. It provides a rich form interface with validation, dynamic metadata loading, and interactive management of eligibility requirements and university-major associations.
+
+**Key Props**:  
+- `isOpen`: Boolean flag to control modal visibility  
+- `onClose`: Callback function to close the modal  
+- `scholarship`: Scholarship object to edit (null for new scholarship)  
+- `onSave`: Callback function to save scholarship data  
+- `universities`: Array of university objects for selection and association  
+
+**State Variables**:  
+- `formData`: Object holding scholarship details including name, country, description, eligibility, link, type, and associated universities with majors  
+- `errors`: Object tracking validation errors for form fields  
+- `successMessage`: String for displaying success feedback  
+- `isLoading`: Boolean indicating save operation in progress  
+- `countries`, `scholarshipTypes`, `universities`: Arrays loaded from metadata and Firestore collections  
+- `loadingMetadata`: Boolean indicating metadata loading state  
+- `newEligibility`: String for new eligibility input  
+- `currentUniversity`, `currentMajor`: Strings for current selections  
+- `availableMajorsForCurrent`: Array of majors available for the selected university  
+
+**Core Functionality**:  
+- **Metadata Loading**: Fetches countries, scholarship types, and universities from Firestore metadata and collections on modal open  
+- **Form Initialization**: Loads scholarship data into form, converting old university-major formats to new structured format  
+- **Validation**: Validates required fields including scholarship name, country, description, eligibility, type, and associated universities with majors  
+- **Dynamic University and Major Management**: Add, edit, and remove universities and their associated majors  
+- **Eligibility Management**: Add and remove eligibility requirements with input validation  
+- **Form Submission**: Validates and submits form data via `onSave` callback, with timeout and error handling  
+- **Real-time University Refresh**: Periodically refreshes university data while modal is open for up-to-date selections  
+- **Interactive UI**: Responsive form with accessible inputs, dropdowns, tables, and buttons  
+
+**UI Structure**:  
+- Modal overlay with centered form container  
+- Header with title and close button  
+- Form sections for scholarship details, eligibility, and associated universities and majors  
+- Dynamic lists and tables for managing universities and majors with add/remove/edit controls  
+- Validation error messages and success feedback displayed inline  
+- Submit and cancel buttons with loading state  
+
+**Styling and UX**:  
+- Tailwind CSS for layout, spacing, colors, and responsive design  
+- Clear visual hierarchy with section headings and grouped inputs  
+- Hover and focus states for interactive elements  
+- Accessible labels, error messages, and tooltips  
+
+**Logging and Debugging**:  
+- Console logs for metadata loading, form initialization, university and major processing, and submission steps  
+- Detailed logging of university-major associations and eligibility management  
+
+**Performance Considerations**:  
+- Efficient metadata and university data loading with Firestore getDoc and getDocs calls  
+- Controlled state updates to minimize re-renders  
+- Timeout handling for save operations  
+
+**Security Considerations**:  
+- Validation of all user inputs before submission  
+- Error handling for Firestore permission issues  
+
+**Usage**:  
+- Used in admin or management interfaces for scholarship data entry and editing  
+- Supports both creating new scholarships and editing existing ones  
+- Integrates with Firestore backend via provided callbacks  
+
+**Dependencies**:  
+- React (hooks, components)  
+- Firebase Firestore SDK  
+- React Icons (FaTimes, FaPlus, FaTrash, FaUniversity, FaGraduationCap, FaSync)  
+- Tailwind CSS for styling  
+
+**Example**:  
+```jsx
+<ScholarshipModal
+  isOpen={isModalOpen}
+  onClose={handleClose}
+  scholarship={selectedScholarship}
+  onSave={handleSaveScholarship}
+  universities={universitiesList}
+/>
+```
 
 ### src/components/UserModal.jsx
 **Purpose**: User management modal

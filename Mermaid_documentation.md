@@ -61,6 +61,342 @@ flowchart TD
     M --> B
 ```
 
+### BehaviorBasedRecommendations Component Architecture
+
+```mermaid
+graph TD
+    A[BehaviorBasedRecommendations] --> B[State Management]
+    A --> C[Data Fetching]
+    A --> D[UI Rendering]
+    A --> E[Smart Refresh]
+    A --> F[Error Handling]
+    
+    B --> B1[recommendations: Object]
+    B --> B2[loading: Boolean]
+    B --> B3[_error: String]
+    
+    C --> C1[getBehaviorRecommendations]
+    C --> C2[getActivityLogs]
+    C --> C3[AI Analysis]
+    
+    D --> D1[University Section]
+    D --> D2[Scholarship Section]
+    D --> D3[Loading States]
+    D --> D4[Empty States]
+    
+    D1 --> D1a[University Card]
+    D1a --> D1a1[Personalized Message]
+    D1a --> D1a2[University Details]
+    D1a --> D1a3[Action Button]
+    
+    D2 --> D2a[Scholarship Card]
+    D2a --> D2a1[Personalized Message]
+    D2a --> D2a2[Scholarship Details]
+    D2a --> D2a3[Action Button]
+    
+    E --> E1[Activity Events]
+    E --> E2[Visibility Change]
+    E --> E3[Auto-refresh Timer]
+    E --> E4[Immediate Refresh]
+    
+    F --> F1[Console Logging]
+    F --> F2[Error Messages]
+    F --> F3[Fallback UI]
+```
+
+### BehaviorBasedRecommendations Data Flow
+
+```mermaid
+sequenceDiagram
+    participant Component as BehaviorBasedRecommendations
+    participant Hook as useActivityLogger
+    participant Firestore as Firestore
+    participant AI as AI Engine
+    participant User as User
+    
+    Component->>Hook: getActivityLogs(50)
+    Hook->>Firestore: Query user activities
+    Firestore-->>Hook: Return activity data
+    
+    Component->>Hook: getBehaviorRecommendations('university')
+    Hook->>AI: Analyze behavior patterns
+    AI-->>Hook: Return university recommendation
+    
+    Component->>Hook: getBehaviorRecommendations('scholarship')
+    Hook->>AI: Analyze behavior patterns
+    AI-->>Hook: Return scholarship recommendation
+    
+    Component->>Component: Set recommendations state
+    
+    User->>Component: Click "Lihat Detail"
+    Component->>Component: navigate to detail page
+    
+    Note over Component: Smart refresh triggers:
+    Note over Component: - User activity events
+    Note over Component: - Page visibility changes
+    Note over Component: - 2-minute auto-refresh
+```
+
+### BehaviorBasedRecommendations State Management
+
+```mermaid
+stateDiagram-v2
+    [*] --> Initializing
+    Initializing --> Loading
+    Loading --> FetchingData
+    
+    FetchingData --> Success: Both recommendations
+    FetchingData --> Partial: One recommendation
+    FetchingData --> Empty: No recommendations
+    FetchingData --> Error: Fetch failed
+    
+    Success --> Displaying
+    Partial --> Displaying
+    Empty --> DisplayingEmpty
+    Error --> DisplayingError
+    
+    Displaying --> Refreshing: Activity trigger
+    Displaying --> Refreshing: Timer trigger
+    Displaying --> Refreshing: Visibility trigger
+    
+    Refreshing --> FetchingData
+    
+    DisplayingEmpty --> [*]
+    DisplayingError --> [*]
+```
+
+### Smart Refresh System
+
+```mermaid
+flowchart TD
+    A[User Activity] --> B{Activity Type}
+    B -->|Search| C[Trigger Refresh]
+    B -->|View Profile| C
+    B -->|Filter| C
+    B -->|Page View| C
+    
+    C --> D[1-second Delay]
+    D --> E[Fetch New Data]
+    
+    F[Auto Timer] --> G[2-minute Interval]
+    G --> E
+    
+    H[Page Visibility] --> I[Page Becomes Visible]
+    I --> J[500ms Delay]
+    J --> E
+    
+    E --> K[Update Recommendations]
+    K --> L[Re-render UI]
+```
+
+### Personalized Message Generation
+
+```mermaid
+flowchart TD
+    A[Generate Messages] --> B{Content Type}
+    
+    B -->|University| C[University Templates]
+    B -->|Scholarship| D[Scholarship Templates]
+    
+    C --> C1["🎯 Berdasarkan aktivitas..."]
+    C --> C2["✨ Kami perhatikan Anda..."]
+    C --> C3["🔍 Dari riwayat pencarian..."]
+    C --> C4["💡 Rekomendasi khusus..."]
+    C --> C5["🎓 Universitas ini..."]
+    
+    D --> D1["🌟 Berdasarkan minat Anda..."]
+    D --> D2["💰 Kami lihat Anda..."]
+    D --> D3["🎯 Dari aktivitas Anda..."]
+    D --> D4["✨ Rekomendasi beasiswa..."]
+    D --> D5["🔥 Jangan lewatkan..."]
+    
+    C1 --> E[Display Message]
+    C2 --> E
+    C3 --> E
+    C4 --> E
+    C5 --> E
+    D1 --> E
+    D2 --> E
+    D3 --> E
+    D4 --> E
+    D5 --> E
+```
+
+### Empty State Guidance System
+
+```mermaid
+flowchart TD
+    A[No Recommendations] --> B{User Action Needed}
+    
+    B --> C[Explore Colleges]
+    C --> D[Search Universities]
+    D --> E[View Profiles]
+    
+    B --> F[Explore Majors]
+    F --> G[Browse Majors]
+    G --> H[View Details]
+    
+    B --> I[Explore Scholarships]
+    I --> J[Browse Scholarships]
+    J --> K[View Details]
+    
+    E --> L[Generate Recommendations]
+    H --> L
+    K --> L
+    
+    L --> M[Display Personalized Results]
+```
+
+### Error Handling Flow
+
+```mermaid
+flowchart TD
+    A[Error Occurs] --> B{Error Type}
+    
+    B -->|Network| C[Log Network Error]
+    B -->|Data| D[Log Data Error]
+    B -->|AI Engine| E[Log AI Error]
+    
+    C --> F[Display User Message]
+    D --> F
+    E --> F
+    
+    F --> G[Show Fallback UI]
+    G --> H[Provide Retry Options]
+    
+    H --> I[User Retries]
+    I --> J[Re-fetch Data]
+    J --> K{Success?}
+    K -->|Yes| L[Display Results]
+    K -->|No| A
+```
+
+### Component Integration
+
+```mermaid
+graph TD
+    A[BehaviorBasedRecommendations] --> B[useActivityLogger]
+    A --> C[useNavigate]
+    A --> D[React Router]
+    
+    B --> E[ActivityLogger Service]
+    E --> F[Firestore Database]
+    
+    C --> G[Navigation System]
+    G --> H[University Profile]
+    G --> I[Scholarship Profile]
+    
+    A --> J[Event System]
+    J --> K[User Activity Events]
+    J --> L[Visibility API]
+    J --> M[Timer System]
+```
+
+### UniversityModal Component Architecture
+
+```mermaid
+graph TD
+    A[UniversityModal] --> B[State Management]
+    A --> C[Metadata Loading]
+    A --> D[Form Handling]
+    A --> E[Major Management]
+    A --> F[Requirement Management]
+    A --> G[Form Validation]
+    A --> H[Form Submission]
+    A --> I[UI Rendering]
+    
+    B --> B1[formData: Object]
+    B --> B2[errors: Object]
+    B --> B3[isLoading: Boolean]
+    B --> B4[currentRequirement, requirementValue, currentRequirementSubItem]
+    B --> B5[currentMajor, majorRanking, majorRequirements]
+    B --> B6[editingMajorIndex, editMajorRanking, editMajorRequirements]
+    
+    C --> C1[Load countries from Firestore]
+    C --> C2[Load majors from Firestore]
+    C --> C3[Load programs from Firestore]
+    C --> C4[Load requirements from Firestore]
+    
+    D --> D1[Initialize form with university data]
+    D --> D2[Handle input changes]
+    D --> D3[Handle dropdown selections]
+    
+    E --> E1[Add major]
+    E --> E2[Edit major]
+    E --> E3[Remove major]
+    E --> E4[Add all majors]
+    
+    F --> F1[Add requirement to major]
+    F --> F2[Remove requirement from major]
+    F --> F3[Add requirement to edit major]
+    F --> F4[Remove requirement from edit major]
+    
+    G --> G1[Validate form fields]
+    G --> G2[Validate major ranking]
+    
+    H --> H1[Submit form data]
+    H --> H2[Handle save success and errors]
+    
+    I --> I1[Render modal overlay]
+    I --> I2[Render form sections]
+    I --> I3[Render majors and requirements lists]
+    I --> I4[Render validation messages]
+    I --> I5[Render buttons]
+```
+
+### ScholarshipsModal Component Architecture
+
+```mermaid
+graph TD
+    A[ScholarshipsModal] --> B[State Management]
+    A --> C[Metadata Loading]
+    A --> D[Form Handling]
+    A --> E[University & Major Management]
+    A --> F[Eligibility Management]
+    A --> G[Form Validation]
+    A --> H[Form Submission]
+    A --> I[UI Rendering]
+    
+    B --> B1[formData: Object]
+    B --> B2[errors: Object]
+    B --> B3[successMessage: String]
+    B --> B4[isLoading: Boolean]
+    B --> B5[newEligibility: String]
+    B --> B6[currentUniversity, currentMajor, availableMajorsForCurrent]
+    
+    C --> C1[Load countries from Firestore]
+    C --> C2[Load scholarship types from Firestore]
+    C --> C3[Load universities from Firestore]
+    
+    D --> D1[Initialize form with scholarship data]
+    D --> D2[Handle input changes]
+    
+    E --> E1[Add university & major]
+    E --> E2[Remove major from university]
+    E --> E3[Remove university]
+    E --> E4[Add major to specific university]
+    
+    F --> F1[Add eligibility]
+    F --> F2[Remove eligibility]
+    
+    G --> G1[Validate form fields]
+    
+    H --> H1[Submit form data]
+    H --> H2[Handle save success and errors]
+    
+    I --> I1[Render modal overlay]
+    I --> I2[Render form sections]
+    I --> I3[Render universities and majors table]
+    I --> I4[Render eligibility list]
+    I --> I5[Render validation messages]
+    I --> I6[Render buttons]
+```
+    K -->|No| A
+    L --> M[Display Personalized Results]
+    Note over Component: - 2-minute auto-refresh
+    F --> F3[Fallback UI]
+    M --> B
+
 ### Scholarship Profile Page Flow
 ```mermaid
 flowchart TD
