@@ -773,10 +773,84 @@ An advanced AI-powered React component that provides dual personalized recommend
 - **Error Boundaries**: Protected against malformed data structures
 - **User Privacy**: Respects user privacy in behavior tracking and data analysis
 
-### src/components/UniversityModal.jsx
-**Purpose**: Modal for university details
-**Key Props**: isOpen, onClose, university
-**Key Features**: Detailed university information, image gallery, contact actions
+### src/components/UniversityModal.jsx (Complete Detailed Documentation)
+
+**Purpose**:  
+A comprehensive React modal component for adding, editing, and viewing detailed university information. It provides a rich form interface with validation, dynamic metadata loading, and interactive management of majors, programs, and requirements.
+
+**Key Props**:  
+- `isOpen`: Boolean flag to control modal visibility  
+- `onClose`: Callback function to close the modal  
+- `university`: University object to edit (null for new university)  
+- `onSave`: Callback function to save university data  
+
+**State Variables**:  
+- `formData`: Object holding university details including name, country, majors, programs, ranking, tuition fee, description, image URL, and web address  
+- `errors`: Object tracking validation errors for form fields  
+- `isLoading`: Boolean indicating save operation in progress  
+- `countries`, `availableMajors`, `availablePrograms`, `availableRequirements`: Arrays loaded from metadata collections for dropdown selections  
+- `currentRequirement`, `requirementValue`, `currentRequirementSubItem`: States for managing requirement input  
+- `currentMajor`, `majorRanking`, `majorRequirements`: States for managing major input  
+- `editingMajorIndex`, `editMajorRanking`, `editMajorRequirements`: States for editing existing majors  
+
+**Core Functionality**:  
+- **Metadata Loading**: Fetches countries, majors, programs, and requirements from Firestore metadata collections on modal open  
+- **Form Initialization**: Loads university data into form, converting old major formats to new structured format  
+- **Validation**: Validates required fields including university name, country, majors, programs, ranking, tuition fee, and description  
+- **Dynamic Major Management**: Add, edit, and remove majors with associated rankings and requirements  
+- **Requirement Management**: Add and remove requirements for majors, supporting sub-items and value inputs  
+- **Form Submission**: Validates and submits form data via `onSave` callback, with timeout and error handling  
+- **Image Preview**: Displays university image preview with fallback handling  
+- **Interactive UI**: Responsive form with accessible inputs, dropdowns, and buttons  
+
+**UI Structure**:  
+- Modal overlay with centered form container  
+- Header with title and close button  
+- Form sections for university details, majors, programs, ranking, tuition fee, description, image, and website  
+- Dynamic lists for added majors and programs with edit and remove controls  
+- Requirement input sections with dropdowns and add/remove buttons  
+- Validation error messages displayed inline  
+- Submit and cancel buttons with loading state  
+
+**Styling and UX**:  
+- Tailwind CSS for layout, spacing, colors, and responsive design  
+- Clear visual hierarchy with section headings and grouped inputs  
+- Hover and focus states for interactive elements  
+- Accessible labels and error messages  
+
+**Logging and Debugging**:  
+- Console logs for metadata loading, form initialization, major processing, and submission steps  
+- Detailed logging of major requirements and validation states  
+
+**Performance Considerations**:  
+- Efficient metadata loading with Firestore getDoc calls  
+- Controlled state updates to minimize re-renders  
+- Timeout handling for save operations  
+
+**Security Considerations**:  
+- Validation of all user inputs before submission  
+- Error handling for Firestore permission issues  
+
+**Usage**:  
+- Used in admin or management interfaces for university data entry and editing  
+- Supports both creating new universities and editing existing ones  
+- Integrates with Firestore backend via provided callbacks  
+
+**Dependencies**:  
+- React (hooks, components)  
+- Firebase Firestore SDK  
+- React Icons (FaTimes, FaImage, FaEdit, FaCheck)  
+- Tailwind CSS for styling  
+
+**Example**:  
+```jsx
+<UniversityModal
+  isOpen={isModalOpen}
+  onClose={handleClose}
+  university={selectedUniversity}
+  onSave={handleSaveUniversity}
+/>
+```
 
 ### src/components/ScholarshipsModal.jsx
 **Purpose**: Modal for scholarship details
