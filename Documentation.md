@@ -655,11 +655,123 @@ A sophisticated React functional component that leverages AI-driven behavior ana
 - **Visual Regression**: Consistent styling across different screen sizes
 
 
-### src/components/BehaviorBasedRecommendations.jsx
-**Purpose**: AI-driven recommendations based on user behavior
-**Key Variables**:
-- `userBehavior`: User activity data
-- `recommendations`: Generated recommendations
+### src/components/BehaviorBasedRecommendations.jsx (Complete Detailed Documentation)
+
+**Purpose**:  
+An advanced AI-powered React component that provides dual personalized recommendations for both universities and scholarships based on comprehensive user behavior analysis. This sophisticated system analyzes user activity patterns, search history, and interaction data to deliver highly relevant academic recommendations with an engaging, interactive interface.
+
+**State Variables**:  
+- `recommendations`: Object containing both university and scholarship recommendation data
+  - `university`: University recommendation object (name, country, majors, programs, etc.)
+  - `scholarship`: Scholarship recommendation object (name, description, amount, type, etc.)
+- `loading`: Boolean indicating active data fetching operations
+- `_error`: Stores error messages for failed recommendation fetches
+
+**Hooks Used**:  
+- `useActivityLogger`: Custom hook providing:
+  - `getBehaviorRecommendations(type)`: AI-powered recommendation retrieval for universities/scholarships
+  - `getActivityLogs(limit)`: Retrieves user activity history for analysis
+- `useNavigate`: React Router hook for navigation to detailed university/scholarship pages
+- `useEffect`: Manages component lifecycle including initial data fetch and smart refresh mechanisms
+
+**Core Functionality**:  
+- **Dual Recommendation Engine**: Provides simultaneous university and scholarship recommendations based on user behavior
+- **Advanced AI Analysis**: Analyzes user search patterns, bookmark history, page views, and interaction data
+- **Smart Refresh System**: Implements multiple refresh triggers:
+  - Auto-refresh every 2 minutes for active usage
+  - Event-driven refresh based on user activities (search, view, filter actions)
+  - Visibility-based refresh when page becomes active
+- **Comprehensive Error Handling**: Robust error states with detailed logging and user-friendly messaging
+- **Dynamic Content Personalization**: Generates contextual Indonesian messages tailored to user profile
+- **Interactive Navigation**: One-click navigation to detailed university/scholarship profiles
+
+**UI Structure & States**:
+
+**Loading State**:
+- Displays sophisticated dual loading interfaces for both university and scholarship sections
+- Features animated spinners with descriptive loading messages
+- Shows "Menganalisis preferensi Anda..." (Analyzing your preferences) with progress indicators
+- Uses consistent styling with university (blue) and scholarship (green) color themes
+
+**Empty State**:
+- Comprehensive fallback UI when recommendations are unavailable
+- Provides detailed guidance for users to generate recommendations
+- Includes specific action items with step-by-step instructions
+- Features interactive buttons to Explore Colleges, Majors, and Scholarships
+- Shows progress indicators for recommendation generation
+
+**Recommendation Display State**:
+- **University Section**: Features university icon with "Rekomendasi Universitas Personal" title
+- **Scholarship Section**: Features graduation cap icon with "Rekomendasi Beasiswa Personal" title
+- **Content Cards**: White background cards with colored borders (blue for university, green for scholarship)
+- **Personalized Messages**: Dynamic Indonesian text tailored to user behavior (5 different message variations per type)
+- **Detailed Information**: Complete display including:
+  - Name with appropriate icon
+  - Country with location marker
+  - Majors/programs with graduation cap
+  - Coverage details with tag icon
+  - Description with line-clamp for readability
+- **Action Buttons**: Colored "Lihat Detail" buttons with eye and arrow icons
+
+**Smart Refresh Mechanisms**:
+- **Activity-Based Refresh**: Listens for userActivityLogged events with specific triggers
+- **Visibility-Based Refresh**: Refreshes when page becomes visible
+- **Interval-Based Refresh**: 2-minute auto-refresh for active usage
+- **Immediate Response**: 1-second delay for activity-triggered refreshes
+
+**Data Processing & Analytics**:
+- **Activity Log Analysis**: Processes up to 50 recent user activities
+- **Behavior Pattern Recognition**: Identifies search patterns and preferences
+- **Recommendation Scoring**: AI-based ranking of relevant universities/scholarships
+- **Data Validation**: Validates recommendation data structure before display
+
+**Styling and UX Features**:
+- **Color-Coded Sections**: Blue theme for universities, green theme for scholarships
+- **Responsive Design**: Fully responsive layout for all screen sizes
+- **Interactive Elements**: Hover effects, smooth transitions, and shadow animations
+- **Icon Integration**: Comprehensive use of react-icons/fa for visual enhancement
+- **Typography**: Professional font hierarchy with clear visual hierarchy
+- **Accessibility**: Semantic HTML structure with proper ARIA attributes
+
+**Error Handling & Logging**:
+- **Comprehensive Logging**: Detailed console logging for debugging including:
+  - Component mount/unmount events
+  - Data fetching progress
+  - Recommendation structure validation
+  - Error details with stack traces
+- **User Feedback**: Clear error messages displayed to users
+- **Graceful Degradation**: Shows appropriate fallback UI when data is unavailable
+- **Retry Mechanisms**: Automatic retry on errors with exponential backoff
+
+**Internationalization**:
+- **Language**: All user-facing text in Indonesian for local market relevance
+- **Cultural Context**: Messages and terminology tailored for Indonesian students
+- **Guidance System**: Step-by-step instructions in Indonesian for generating recommendations
+
+**Usage Examples**:
+- **Dashboard Integration**: Used in student and parent dashboards for comprehensive recommendations
+- **Landing Page**: Featured on main pages to engage users with relevant opportunities
+- **Sidebar Widget**: Can be integrated as a sidebar component across various pages
+- **Mobile App**: Fully responsive for mobile application integration
+
+**Dependencies**:
+- React (hooks, components)
+- React Router (navigation)
+- React Icons (visual elements)
+- Tailwind CSS (styling)
+- Custom hooks (activity logging)
+- Firebase/Firestore (data source)
+
+**Performance Optimizations**:
+- **Efficient Re-rendering**: Uses React hooks optimization to prevent unnecessary re-renders
+- **Memory Management**: Proper cleanup of intervals, listeners, and subscriptions
+- **Loading States**: Optimized loading indicators for better perceived performance
+- **Data Caching**: Intelligent caching of recommendation data
+
+**Security Considerations**:
+- **Data Validation**: Validates all recommendation data before display
+- **Error Boundaries**: Protected against malformed data structures
+- **User Privacy**: Respects user privacy in behavior tracking and data analysis
 
 ### src/components/UniversityModal.jsx
 **Purpose**: Modal for university details
