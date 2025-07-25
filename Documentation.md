@@ -266,8 +266,99 @@ Each created university includes:
 - **Action Items**: Specific recommendations for missing data
 
 ### check-requirements.js
-**Purpose**: Validates requirements against defined criteria
-**Key Functions**: Requirement validation logic, error reporting
+**Purpose**: Comprehensive validation and analysis utility for university major requirements data stored in Firestore. This script performs systematic data validation, generates detailed analytics, and provides insights into the structure and completeness of academic requirements across all universities in the database.
+
+**Key Features**:
+- **Complete Data Audit**: Performs exhaustive analysis of all university major requirements data
+- **Real-time Database Connection**: Establishes direct Firestore connection for live data retrieval
+- **Comprehensive Analytics**: Generates detailed statistics including university counts, requirement distributions, and unique requirement identification
+- **Structured Data Validation**: Validates the format and structure of major requirements across all universities
+- **Unique Requirements Analysis**: Identifies and catalogs all unique requirement types across the entire database
+- **Detailed Logging**: Provides step-by-step progress tracking with visual indicators and comprehensive reporting
+- **Error Detection**: Identifies missing, malformed, or inconsistent requirement data
+- **Data Quality Assessment**: Evaluates the completeness and quality of requirements data
+
+**Configuration Details**:
+- **Firebase Setup**: Uses production Firebase configuration with full authentication credentials
+- **Database Target**: Connects to 'universities' collection in Firestore
+- **Processing Scope**: Analyzes ALL universities in the database (no artificial limits)
+- **Data Structure Support**: Handles both legacy string-format majors and modern object-format majors
+- **Comprehensive Coverage**: Processes every university, every major, and every requirement
+
+**Core Functions**:
+
+**`checkMajorRequirements()`** (Main Function):
+- **Purpose**: Orchestrates comprehensive requirements validation and analysis
+- **Process Flow**:
+  1. Establishes secure Firebase connection
+  2. Retrieves complete universities collection from Firestore
+  3. Processes each university's majors array systematically
+  4. Analyzes major requirements structure and content
+  5. Generates comprehensive analytics and statistics
+  6. Provides detailed summary reports with actionable insights
+
+**Data Analysis Components**:
+- **University Processing**: Analyzes each university individually with detailed logging
+- **Major Structure Validation**: Validates major objects for required fields (majorName, majorRanking, majorRequirements)
+- **Requirements Analysis**: Examines requirement format, content, and consistency
+- **Statistics Generation**: Calculates comprehensive metrics across the dataset
+
+**Detailed Analytics Provided**:
+- **Total Universities**: Complete count of universities in database
+- **Universities with Requirements**: Count and percentage of universities that have structured requirements
+- **Total Requirement Entries**: Aggregate count of all individual requirement items
+- **Unique Requirements Catalog**: Complete list of all distinct requirement types across all universities
+- **Major Coverage Analysis**: Analysis of which majors have requirements vs. those that don't
+- **Data Quality Metrics**: Assessment of data completeness and format consistency
+
+**Console Output Features**:
+- **Progress Indicators**: Real-time updates with emoji icons for visual clarity
+- **Individual University Reports**: Detailed breakdown for each university processed
+- **Major-by-Major Analysis**: Shows each major and its associated requirements
+- **Comprehensive Summary**: Final statistics with actionable insights
+- **Unique Requirements List**: Sorted catalog of all requirement types found
+
+**Error Handling and Reporting**:
+- **Connection Errors**: Handles Firebase connection failures with detailed diagnostic messages
+- **Data Structure Errors**: Identifies and reports malformed university or major data
+- **Missing Data Detection**: Highlights universities or majors lacking requirements
+- **Format Validation**: Reports on inconsistent or invalid requirement formats
+- **Graceful Degradation**: Continues processing even when encountering data issues
+
+**Usage Instructions**:
+1. Ensure Firebase configuration is properly configured with valid credentials
+2. Run script in Node.js environment: `node check-requirements.js`
+3. Monitor console output for real-time progress updates
+4. Review final summary for data quality insights
+5. Use unique requirements list for application filtering development
+6. Address any data quality issues identified in the report
+
+**Dependencies**:
+- Firebase SDK (firebase/firestore, firebase/app)
+- Node.js environment with ES6 module support
+- Active internet connection for Firebase access
+- Firestore database with universities collection containing majors data
+
+**Development and Debugging Applications**:
+- **Data Quality Assurance**: Regular use to ensure requirements data integrity
+- **Application Development**: Provides requirements catalog for filtering features
+- **Database Migration**: Validates successful data structure upgrades
+- **Testing Support**: Generates test data insights for QA processes
+- **Analytics Dashboard**: Supplies data for administrative reporting
+
+**Output Interpretation Guide**:
+- **Universities with requirements**: Indicates data completeness percentage
+- **Total requirement entries**: Shows overall data volume
+- **Unique requirements**: Provides filtering vocabulary for applications
+- **Individual university reports**: Enables targeted data fixes
+- **Error messages**: Guides specific data corrections needed
+
+**Performance Considerations**:
+- **Full Database Scan**: Processes entire universities collection
+- **Memory Usage**: Loads complete dataset into memory for analysis
+- **Processing Time**: Scales with number of universities and majors
+- **Network Dependency**: Requires stable internet connection for Firebase access
+- **Resource Usage**: Suitable for development and administrative use, not for production runtime
 
 ### debug-recommendations.js
 **Purpose**: Debugging tool for recommendation system

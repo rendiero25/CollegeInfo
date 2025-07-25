@@ -195,17 +195,151 @@ erDiagram
 
 ## Data Flow Diagrams
 
-### Requirements Processing Pipeline
+### check-requirements.js Validation and Analysis Pipeline
 ```mermaid
-flowchart LR
-    A[Raw Requirements] --> B[Validation]
-    B --> C[Format Conversion]
-    C --> D[Database Storage]
-    D --> E[Real-time Sync]
-    E --> F[Frontend Display]
+flowchart TD
+    A[Script Start] --> B[Initialize Firebase App]
+    B --> C[Connect to Firestore Database]
+    C --> D[Fetch 'universities' Collection]
+    D --> E{Data Retrieved?}
+    E -->|Yes| F[Process Each University Document]
+    E -->|No| G[Log Connection Error and Exit]
     
-    B --> G[Error Handling]
-    G --> H[User Feedback]
+    F --> H[Extract 'majors' Array]
+    H --> I{Majors Exist?}
+    I -->|Yes| J[Process Each Major]
+    I -->|No| K[Log "No majors found" for University]
+    
+    J --> L[Validate Major Object Structure]
+    L --> M{Valid Major?}
+    M -->|Yes| N[Analyze 'majorRequirements' Array]
+    M -->|No| O[Log Legacy Format Warning]
+    
+    N --> P{Requirements Exist?}
+    P -->|Yes| Q[Count and Collect Unique Requirements]
+    P -->|No| R[Log "Requirements: None"]
+    
+    Q --> S[Update Counters and Sets]
+    S --> T[Continue to Next Major/University]
+    
+    T --> F
+    K --> T
+    O --> T
+    R --> T
+    
+    F --> U[Generate Summary Report]
+    U --> V[Display Universities with Requirements Count]
+    U --> W[Display Total Requirement Entries]
+    U --> X[Display Unique Requirements List]
+    X --> Y[End of Script]
+```
+
+### check-requirements.js Detailed Execution Flow
+```mermaid
+flowchart TD
+    A[Start Script] --> B[Firebase Configuration Setup]
+    B --> C[Initialize Firestore]
+    C --> D[Reference 'universities' Collection]
+    D --> E[Execute getDocs() Query]
+    E --> F[Process Query Snapshot]
+    
+    F --> G[Initialize Counters: universitiesWithRequirements, totalRequirements, allRequirements Set]
+    G --> H[Iterate Over Each University Document]
+    H --> I[Log University Name]
+    
+    I --> J{Check if 'majors' is Array}
+    J -->|Yes| K[Iterate Over Majors]
+    J -->|No| L[Log "No majors found"]
+    
+    K --> M[Check if Major is Object with 'majorName']
+    M -->|Yes| N[Log Major Name and Ranking]
+    M -->|No| O[Log Major as Legacy String Format]
+    
+    N --> P{Check if 'majorRequirements' is Array}
+    P -->|Yes| Q[Log and Process Requirements]
+    P -->|No| R[Log "Requirements: None"]
+    
+    Q --> S[Add Each Requirement to allRequirements Set]
+    S --> T[Increment totalRequirements]
+    T --> U[Mark University as Having Requirements]
+    
+    U --> V[Continue to Next Major]
+    V --> K
+    
+    L --> H
+    O --> K
+    R --> K
+    
+    H --> W[Generate and Log Summary Statistics]
+    W --> X[Universities with Requirements Count]
+    W --> Y[Total Requirement Entries]
+    W --> Z[Unique Requirements Count and List]
+    Z --> AA[End Script]
+```
+
+### Requirements Data Structure Overview
+```mermaid
+graph TD
+    A[University Document] --> B[majors Array]
+    B --> C[Major Object 1]
+    B --> D[Major Object 2]
+    B --> E[...Major Object N]
+    
+    C --> F[majorName: String]
+    C --> G[majorRanking: Number]
+    C --> H[majorRequirements: Array]
+    
+    H --> I[Requirement 1]
+    H --> J[Requirement 2]
+    H --> K[...Requirement N]
+    
+    I --> L[type: String]
+    I --> M[subItem: String or Null]
+    I --> N[value: String]
+    
+    O[Analysis Process] --> P[Validate Structure]
+    P --> Q[Count Requirements]
+    Q --> R[Identify Unique Requirement Types]
+    R --> S[Generate Report]
+```
+
+### Error Handling Flow in check-requirements.js
+```mermaid
+flowchart TD
+    A[Start Operation] --> B{Try Block}
+    B --> C[Connect to Firebase]
+    C --> D[Query Firestore]
+    D --> E[Process Data]
+    
+    B -->|Error| F[Catch Block]
+    F --> G[Identify Error Type]
+    
+    G --> H{Connection Error?}
+    H -->|Yes| I[Log "❌ Error checking requirements"]
+    H -->|No| J{Query Error?}
+    
+    J -->|Yes| K[Log Specific Query Error]
+    J -->|No| L{Data Processing Error?}
+    
+    L -->|Yes| M[Log Data Processing Error]
+    L -->|No| N[Log Unknown Error]
+    
+    I --> O[Exit Gracefully]
+    K --> O
+    M --> O
+    N --> O
+```
+
+### Summary and Reporting Workflow
+```mermaid
+flowchart TD
+    A[Start Summary Generation] --> B[Calculate Total Universities]
+    B --> C[Count Universities with Requirements]
+    C --> D[Sum Total Requirement Entries]
+    D --> E[Compile Unique Requirements List]
+    E --> F[Sort Requirements Alphabetically]
+    F --> G[Display Summary Statistics]
+    G --> H[End of Reporting]
 ```
 
 ### Scholarship Management Workflow
