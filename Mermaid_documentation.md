@@ -344,53 +344,45 @@ graph TD
     I --> I5[Render buttons]
 ```
 
-### ScholarshipsModal Component Architecture
+### UserModal Component Architecture
 
 ```mermaid
 graph TD
-    A[ScholarshipsModal] --> B[State Management]
-    A --> C[Metadata Loading]
-    A --> D[Form Handling]
-    A --> E[University & Major Management]
-    A --> F[Eligibility Management]
-    A --> G[Form Validation]
-    A --> H[Form Submission]
-    A --> I[UI Rendering]
+    A[UserModal] --> B[State Management]
+    A --> C[Tab Navigation]
+    A --> D[Profile Details]
+    A --> E[Application Status]
+    A --> F[Bookmarks & Preferences]
+    A --> G[Activity Logs]
+    A --> H[UI Rendering]
     
-    B --> B1[formData: Object]
-    B --> B2[errors: Object]
-    B --> B3[successMessage: String]
-    B --> B4[isLoading: Boolean]
-    B --> B5[newEligibility: String]
-    B --> B6[currentUniversity, currentMajor, availableMajorsForCurrent]
+    B --> B1[activeTab: String]
     
-    C --> C1[Load countries from Firestore]
-    C --> C2[Load scholarship types from Firestore]
-    C --> C3[Load universities from Firestore]
+    C --> C1[Details Tab]
+    C --> C2[Applications Tab]
+    C --> C3[Preferences Tab]
+    C --> C4[Activities Tab]
     
-    D --> D1[Initialize form with scholarship data]
-    D --> D2[Handle input changes]
+    D --> D1[User Basic Info]
+    D --> D2[Address Information]
+    D --> D3[Statistics]
     
-    E --> E1[Add university & major]
-    E --> E2[Remove major from university]
-    E --> E3[Remove university]
-    E --> E4[Add major to specific university]
+    E --> E1[Application List]
+    E --> E2[Status Badges]
+    E --> E3[Application Dates]
     
-    F --> F1[Add eligibility]
-    F --> F2[Remove eligibility]
+    F --> F1[Bookmarks List]
+    F --> F2[Preferences List]
     
-    G --> G1[Validate form fields]
+    G --> G1[Recent Activity List]
     
-    H --> H1[Submit form data]
-    H --> H2[Handle save success and errors]
-    
-    I --> I1[Render modal overlay]
-    I --> I2[Render form sections]
-    I --> I3[Render universities and majors table]
-    I --> I4[Render eligibility list]
-    I --> I5[Render validation messages]
-    I --> I6[Render buttons]
+    H --> H1[Render Modal Overlay]
+    H --> H2[Render Header]
+    H --> H3[Render Tabs]
+    H --> H4[Render Tab Content]
+    H --> H5[Render Footer]
 ```
+    H --> H5[Render Footer]
     K -->|No| A
     L --> M[Display Personalized Results]
     Note over Component: - 2-minute auto-refresh

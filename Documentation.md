@@ -934,9 +934,63 @@ A comprehensive React modal component for managing scholarship details, includin
 />
 ```
 
-### src/components/UserModal.jsx
-**Purpose**: User management modal
-**Key Features**: User profile editing, role management, status updates
+### src/components/UserModal.jsx (Complete Detailed Documentation)
+
+**Purpose**:  
+A React modal component for viewing detailed user information, including profile details, application statuses, bookmarks, preferences, and recent activity logs. It provides a tabbed interface for easy navigation between different user data sections.
+
+**Key Props**:  
+- `isOpen`: Boolean flag to control modal visibility  
+- `onClose`: Callback function to close the modal  
+- `user`: User object containing profile, application, bookmark, preference, and activity data  
+
+**State Variables**:  
+- `activeTab`: String indicating the currently active tab ('details', 'applications', 'preferences', 'activities')  
+
+**Core Functionality**:  
+- **Tabbed Interface**: Allows switching between user details, application statuses, bookmarks/preferences, and activity logs  
+- **Profile Details**: Displays user name, email, role, status, signup date, and full address with icons  
+- **Application Statuses**: Lists user applications with university info, status badges, and timestamps  
+- **Bookmarks & Preferences**: Shows bookmarked universities and user preferences with details  
+- **Activity Logs**: Displays recent user activities with descriptions and timestamps  
+- **Date Formatting**: Formats dates for display with error handling for invalid dates  
+- **Conditional Rendering**: Shows appropriate messages when data is missing or empty  
+
+**UI Structure**:  
+- Modal overlay with centered container  
+- Header with user avatar, name, email, address, and close button  
+- Navigation tabs with icons and labels  
+- Scrollable content area displaying tab-specific data  
+- Footer with close button  
+
+**Styling and UX**:  
+- Tailwind CSS for layout, spacing, colors, and responsive design  
+- Clear visual hierarchy with section headings and grouped data  
+- Status badges with color coding for active, banned, accepted, rejected, pending  
+- Accessible labels and keyboard navigation support  
+
+**Logging and Debugging**:  
+- Utility functions for formatting dates and extracting user data  
+- Defensive coding for missing or malformed data  
+
+**Usage**:  
+- Used in admin or user management interfaces for detailed user inspection  
+- Supports viewing comprehensive user-related data in a single modal  
+
+**Dependencies**:  
+- React (hooks, components)  
+- React Icons (FaTimes, FaUser, FaEnvelope, FaUserTag, FaToggleOn, FaToggleOff, FaFileAlt, FaBookmark, FaHistory, FaCog, FaCalendar, FaMapMarkerAlt, FaCity, FaFlag)  
+- Tailwind CSS for styling  
+
+**Example**:  
+```jsx
+<UserModal
+  isOpen={isModalOpen}
+  onClose={handleClose}
+  user={selectedUser}
+/>
+```
+/>
 
 ### src/components/ManageUniversities.jsx
 **Purpose**: Admin interface for university management
