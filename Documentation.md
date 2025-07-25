@@ -992,17 +992,75 @@ A React modal component for viewing detailed user information, including profile
 ```
 />
 
-### src/components/ManageUniversities.jsx
-**Purpose**: Admin interface for university management
-**Key Variables**:
-- `universities`: University data array
-- `searchTerm`: Search filter
-- `editingUniversity`: Currently editing university
+### src/components/ManageUniversities.jsx (Complete Detailed Documentation)
 
-**Key Functions**:
-- CRUD operations for universities
-- Search and filtering
-- Data validation
+**Purpose**:  
+A React component providing a comprehensive administrative interface for managing universities. It supports listing, searching, filtering, sorting, pagination, and CRUD operations on university data, including detailed management of majors, programs, scholarships, and other university attributes.
+
+**State Variables**:  
+- `universities`: Full list of university objects fetched from Firestore  
+- `filteredUniversities`: Universities filtered by search, country, and scholarship filters  
+- `displayedUniversities`: Current page slice of filtered universities for pagination  
+- `currentPage`: Current pagination page number  
+- `loading`: Boolean indicating data loading state  
+- `error`: String for error messages  
+- `isModalOpen`: Boolean controlling visibility of UniversityModal  
+- `selectedUniversity`: University object currently being edited or viewed  
+- `searchTerm`: String for search input  
+- `countryFilter`: String for country filter  
+- `scholarshipFilter`: String for scholarship availability filter  
+- `deleteConfirm`: University ID pending delete confirmation  
+- `sortConfig`: Object with `key` and `direction` for sorting  
+
+**Core Functionality**:  
+- **Data Loading**: Fetches universities from Firestore with default values and image handling  
+- **Filtering and Searching**: Filters universities by name, country, and scholarship presence  
+- **Sorting**: Sorts universities by name, country, ranking, tuition fee, scholarships count, and programs count with ascending/descending toggle  
+- **Pagination**: Paginates filtered universities with configurable items per page and page navigation controls  
+- **CRUD Operations**:  
+  - Add new university via modal  
+  - Edit existing university details and majors  
+  - Delete university with confirmation and error handling  
+- **University Modal Integration**: Opens modal for add/edit with save callback  
+- **Utility Functions**:  
+  - Format currency for tuition fees  
+  - Get unique countries for filter dropdown  
+  - Get sort icons for UI feedback  
+
+**UI Structure**:  
+- Header with title, description, and add university button  
+- Filters section with search input, country dropdown, and scholarship filter dropdown  
+- Sorting info display with clear sorting reset option  
+- Pagination info and controls  
+- Universities table with columns for name, country, ranking, tuition fee, scholarships, programs, and actions  
+- Action buttons for edit and delete with confirmation  
+- Loading spinner and error message display  
+- UniversityModal component for add/edit  
+
+**Styling and UX**:  
+- Tailwind CSS for layout, spacing, colors, typography, and responsive design  
+- Hover and focus states for interactive elements  
+- Clear visual hierarchy with table headers and pagination controls  
+- Accessible labels and keyboard navigation support  
+
+**Logging and Debugging**:  
+- Console logs for data loading, save operations, delete confirmations, and detailed major requirements  
+- Verification of saved data with Firestore reads  
+
+**Usage**:  
+- Used in admin dashboard for managing university data  
+- Supports real-time updates and user interaction for university management  
+
+**Dependencies**:  
+- React (hooks, components)  
+- Firebase Firestore SDK  
+- React Icons (FaPlus, FaEdit, FaTrash, FaSearch, FaUniversity, FaGlobe, FaDollarSign, FaTrophy, FaGraduationCap, FaChevronLeft, FaChevronRight, FaSort, FaSortUp, FaSortDown)  
+- Tailwind CSS for styling  
+
+**Example**:  
+```jsx
+<ManageUniversities />
+```
 
 ### src/components/ManageScholarships.jsx
 **Purpose**: Administrative React component for managing scholarships with full CRUD functionality, advanced filtering, sorting, pagination, and real-time Firestore integration.

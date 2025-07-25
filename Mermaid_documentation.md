@@ -344,44 +344,51 @@ graph TD
     I --> I5[Render buttons]
 ```
 
-### UserModal Component Architecture
+### ManageUniversities Component Architecture
 
 ```mermaid
 graph TD
-    A[UserModal] --> B[State Management]
-    A --> C[Tab Navigation]
-    A --> D[Profile Details]
-    A --> E[Application Status]
-    A --> F[Bookmarks & Preferences]
-    A --> G[Activity Logs]
-    A --> H[UI Rendering]
+    A[ManageUniversities] --> B[State Management]
+    A --> C[Data Loading]
+    A --> D[Filtering & Sorting]
+    A --> E[Pagination]
+    A --> F[CRUD Operations]
+    A --> G[UI Rendering]
     
-    B --> B1[activeTab: String]
+    B --> B1[universities: Array]
+    B --> B2[filteredUniversities: Array]
+    B --> B3[displayedUniversities: Array]
+    B --> B4[currentPage: Number]
+    B --> B5[loading: Boolean]
+    B --> B6[error: String]
+    B --> B7[isModalOpen: Boolean]
+    B --> B8[selectedUniversity: Object]
+    B --> B9[searchTerm: String]
+    B --> B10[countryFilter: String]
+    B --> B11[scholarshipFilter: String]
+    B --> B12[deleteConfirm: String]
+    B --> B13[sortConfig: Object]
     
-    C --> C1[Details Tab]
-    C --> C2[Applications Tab]
-    C --> C3[Preferences Tab]
-    C --> C4[Activities Tab]
+    C --> C1[loadUniversities()]
     
-    D --> D1[User Basic Info]
-    D --> D2[Address Information]
-    D --> D3[Statistics]
+    D --> D1[filterAndSortUniversities()]
+    D --> D2[handleSort()]
     
-    E --> E1[Application List]
-    E --> E2[Status Badges]
-    E --> E3[Application Dates]
+    E --> E1[updateDisplayedUniversities()]
+    E --> E2[handlePageChange()]
+    E --> E3[getPageNumbers()]
     
-    F --> F1[Bookmarks List]
-    F --> F2[Preferences List]
+    F --> F1[handleSaveUniversity()]
+    F --> F2[handleEditUniversity()]
+    F --> F3[handleDeleteUniversity()]
     
-    G --> G1[Recent Activity List]
-    
-    H --> H1[Render Modal Overlay]
-    H --> H2[Render Header]
-    H --> H3[Render Tabs]
-    H --> H4[Render Tab Content]
-    H --> H5[Render Footer]
+    G --> G1[Render Header]
+    G --> G2[Render Filters]
+    G --> G3[Render Table]
+    G --> G4[Render Pagination]
+    G --> G5[Render UniversityModal]
 ```
+    G --> G5[Render UniversityModal]
     H --> H5[Render Footer]
     K -->|No| A
     L --> M[Display Personalized Results]
