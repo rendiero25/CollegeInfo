@@ -176,8 +176,94 @@ This document provides comprehensive documentation for all code files in the Col
 - **Backward Compatibility**: Maintains existing data while enhancing with new fields
 
 ### check-database.js
-**Purpose**: Database connectivity and health check utility
-**Key Functions**: Verifies database connection and data integrity
+**Purpose**: Comprehensive database connectivity and health check utility that verifies Firestore database connection, assesses data integrity, and provides automated data seeding for development environments. This script serves as a diagnostic tool to ensure the recommendation system has the necessary data to function properly.
+
+**Key Features**:
+- **Database Connectivity Verification**: Tests Firestore connection and authentication
+- **Data Integrity Assessment**: Checks for missing or corrupted data in critical collections
+- **Automated Data Seeding**: Creates sample universities when database is empty
+- **Collection Health Monitoring**: Monitors universities, scholarships, and users collections
+- **Real-time Status Reporting**: Provides detailed console output with visual indicators
+- **Development Environment Support**: Automatically populates missing data for testing
+- **Error Diagnostics**: Identifies and reports specific database issues
+
+**Configuration Details**:
+- **Firebase Setup**: Uses production Firebase configuration with full authentication
+- **Database Collections**: Monitors three primary collections:
+  - `universities`: Academic institutions with programs and majors
+  - `scholarships`: Financial aid opportunities
+  - `users`: Registered user accounts
+- **Sample Data**: Creates 5 prestigious universities with realistic data:
+  - Harvard University (USA)
+  - MIT (USA)
+  - Stanford University (USA)
+  - University of Oxford (UK)
+  - University of Cambridge (UK)
+
+**Core Functions**:
+
+**`checkDatabaseStatus()`** (Main Function):
+- **Purpose**: Orchestrates comprehensive database health check and data population
+- **Process Flow**:
+  1. Initializes Firebase connection with error handling
+  2. Checks universities collection for existing data
+  3. If empty, creates sample universities with realistic attributes
+  4. Checks scholarships collection for available data
+  5. Checks users collection for registered accounts
+  6. Generates comprehensive status summary
+  7. Provides actionable recommendations for missing data
+
+**Data Structure Validation**:
+- **University Schema**: Validates required fields (name, country, majors, programs, ranking, tuitionFee, description, scholarships)
+- **Scholarship Schema**: Checks for proper scholarship data structure
+- **User Schema**: Verifies user account data integrity
+
+**Sample University Data**:
+Each created university includes:
+- **Basic Info**: Name, country, ranking, tuition fees
+- **Academic Programs**: Bachelor, Master, PhD offerings
+- **Majors**: Relevant academic disciplines (3-5 per university)
+- **Scholarships**: Empty array for future scholarship associations
+- **Descriptions**: Authentic university descriptions
+
+**Console Output Features**:
+- **Visual Indicators**: Uses emoji icons for clear status communication
+- **Progress Tracking**: Real-time updates during data checking
+- **Detailed Reporting**: Shows exact counts for each collection
+- **Error Context**: Provides specific error messages and solutions
+- **Success Confirmation**: Clear indicators when data is successfully created
+
+**Error Handling**:
+- **Connection Errors**: Handles Firebase connection failures with detailed messages
+- **Permission Errors**: Identifies Firestore security rule issues
+- **Data Validation**: Validates data structure before processing
+- **Creation Failures**: Provides specific error context for failed document creation
+
+**Usage Instructions**:
+1. Run script in Node.js environment: `node check-database.js`
+2. Monitor console output for database status
+3. Check Firestore console to verify created data
+4. Use for development environment setup
+5. Run periodically to verify data integrity
+
+**Dependencies**:
+- Firebase SDK (firebase/firestore, firebase/app)
+- Node.js environment with ES6 module support
+- Active internet connection for Firebase access
+- Firestore database with proper security rules
+
+**Development Workflow**:
+- **Initial Setup**: Run after database creation to populate sample data
+- **Testing**: Use to verify recommendation system has necessary data
+- **Debugging**: Run when seeing "University data: Not Found" errors
+- **Maintenance**: Periodic checks for data integrity
+
+**Output Summary**:
+- **Universities Found**: Count of universities in database
+- **Scholarships Found**: Count of available scholarships
+- **Users Found**: Count of registered user accounts
+- **Status Messages**: Clear indicators of database health
+- **Action Items**: Specific recommendations for missing data
 
 ### check-requirements.js
 **Purpose**: Validates requirements against defined criteria

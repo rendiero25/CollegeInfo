@@ -26,6 +26,18 @@ graph TD
         M --> N[Real-time Updates]
         N --> K
     end
+    
+    subgraph Database Health Check
+        O[check-database.js] --> P[Firestore Connection]
+        O --> Q[Data Validation]
+        O --> R[Sample Data Creation]
+        P --> S[Universities Collection]
+        P --> T[Scholarships Collection]
+        P --> U[Users Collection]
+        Q --> V[Data Integrity Check]
+        R --> W[Sample Universities]
+        R --> X[Sample Scholarships]
+    end
 ```
 
 ## Component Architecture
