@@ -487,6 +487,174 @@ Each created university includes:
 
 **Key Features**: Scholarship cards, eligibility indicators, application links
 
+### src/components/ScholarshipRecommendations.jsx (Detailed)
+
+**Purpose**:  
+A React functional component that fetches and displays personalized scholarship recommendations based on user activity. It provides a dynamic, user-friendly interface showing relevant scholarships with key details and navigation to detailed views.
+
+**State Variables**:  
+- `recommendation`: Holds the current scholarship recommendation object.  
+- `loading`: Boolean indicating if the recommendation is being fetched.  
+- `_error`: Holds error messages if fetching fails.
+
+**Hooks Used**:  
+- `useActivityLogger`: Custom hook to fetch behavior-based recommendations.  
+- `useNavigate`: React Router hook for navigation to scholarship detail pages.  
+- `useEffect`: To fetch recommendations on mount and auto-refresh every 5 minutes.
+
+**Core Functionality**:  
+- Fetches scholarship recommendations asynchronously using `getBehaviorRecommendations('scholarship')`.  
+- Handles loading, success, and error states with appropriate UI feedback.  
+- Auto-refreshes recommendations every 5 minutes to keep data current.  
+- Provides a personalized message based on the recommended scholarship.  
+- Navigates to detailed scholarship page on user interaction.
+
+**UI Structure**:  
+- Loading state: Shows a spinner with a header and subtitle.  
+- No recommendation state: Displays a friendly message encouraging exploration.  
+- Recommendation display:  
+  - Header with icon and title.  
+  - Scholarship details including name, country, type, coverage, amount, and description.  
+  - Icons from react-icons for visual cues (graduation cap, location, star, tag, heart, brain).  
+  - Button to view detailed scholarship page.
+
+**Styling and UX**:  
+- Uses Tailwind CSS classes for gradients, shadows, rounded corners, and responsive layout.  
+- Hover and transition effects for interactive elements.  
+- Text truncation for descriptions with line clamp.  
+- Randomized personalized messages for user engagement.
+
+**Logging and Debugging**:  
+- Console logs for fetch start, success, and errors to aid debugging.
+
+**Navigation**:  
+- Clicking the "Lihat Detail" button navigates to `/scholarship/{id}` route.
+
+
+---
+
+### src/components/ScholarshipRecommendations.jsx (Complete Detailed Documentation)
+
+**Purpose**:  
+A sophisticated React functional component that leverages AI-driven behavior analysis to provide personalized scholarship recommendations. This component creates an intelligent, user-centric experience by analyzing user activity patterns and delivering highly relevant scholarship suggestions with an engaging, interactive interface.
+
+**State Variables**:  
+- `recommendation`: Stores the current scholarship recommendation object containing complete scholarship details (name, description, amount, type, country, coverage, etc.)
+- `loading`: Boolean state indicating active data fetching operations
+- `_error`: Stores error messages for failed recommendation fetches or data processing issues
+
+**Hooks Used**:  
+- `useActivityLogger`: Custom hook providing `getBehaviorRecommendations('scholarship')` for AI-powered recommendation retrieval based on user behavior patterns
+- `useNavigate`: React Router hook enabling programmatic navigation to scholarship detail pages
+- `useEffect`: Manages component lifecycle including initial data fetch and automatic refresh every 5 minutes based on user activity
+
+**Core Functionality**:  
+- **Intelligent Recommendation Engine**: Utilizes behavior-based AI to analyze user search patterns, bookmark history, and interaction data to generate personalized scholarship suggestions
+- **Real-time Data Synchronization**: Automatically refreshes recommendations every 5 minutes to ensure relevance based on latest user activity
+- **Comprehensive Error Handling**: Implements robust error states with user-friendly messaging and retry capabilities
+- **Dynamic Content Personalization**: Generates contextual, personalized messages in Indonesian language based on the recommended scholarship and user profile
+- **Seamless Navigation Integration**: Provides one-click navigation to detailed scholarship profiles with smooth transitions
+
+**UI Structure & States**:
+
+**Loading State**:
+- Displays a sophisticated loading interface with animated spinner
+- Features gradient background (purple-50 to pink-100) with professional styling
+- Includes header with brain icon and descriptive text about AI-powered recommendations
+- Shows "Rekomendasi Beasiswa untuk Anda" (Scholarship Recommendations for You) with subtitle explaining behavior-based suggestions
+
+**Empty State**:
+- Elegant fallback UI when no recommendations are available
+- Features lightbulb icon with encouraging message in Indonesian
+- Provides clear guidance for users to start exploring scholarships to receive personalized recommendations
+- Maintains consistent styling with gradient backgrounds and professional typography
+
+**Recommendation Display State**:
+- **Header Section**: Features brain icon with "Rekomendasi Beasiswa untuk Anda" title and behavior-based subtitle
+- **Content Card**: White background card with shadow effects containing:
+  - **Personalized Message**: Dynamic Indonesian text tailored to user behavior (5 different message variations)
+  - **Scholarship Details**: Complete information including:
+    - Name with graduation cap icon
+    - Country with location marker icon
+    - Type with star icon
+    - Coverage details with tag icon
+    - Amount formatted as USD currency with heart icon
+    - Truncated description with line-clamp for readability
+  - **Action Button**: Purple "Lihat Detail" (View Details) button with eye and arrow icons
+
+**Styling and UX Features**:
+- **Gradient Design**: Beautiful purple-to-pink gradient backgrounds creating visual appeal
+- **Responsive Layout**: Fully responsive design adapting to mobile, tablet, and desktop screens
+- **Interactive Elements**: Hover effects, smooth transitions, and shadow animations
+- **Icon Integration**: Comprehensive use of react-icons/fa including:
+  - FaGraduationCap (academic achievement)
+  - FaMapMarkerAlt (location)
+  - FaTag (category/coverage)
+  - FaStar (quality/type)
+  - FaArrowRight (navigation)
+  - FaEye (view action)
+  - FaHeart (value/amount)
+  - FaLightbulb (empty state)
+  - FaBrain (AI intelligence)
+- **Typography**: Professional font hierarchy with bold headers and readable body text
+- **Accessibility**: Semantic HTML structure with proper ARIA attributes
+
+**Data Processing & Formatting**:
+- **Currency Formatting**: Uses Intl.NumberFormat to display amounts in USD with Indonesian locale formatting
+- **Text Truncation**: Implements line-clamp for descriptions to maintain clean UI
+- **Dynamic Messaging**: Generates 5 different personalized Indonesian messages based on scholarship context
+- **Data Validation**: Validates scholarship data structure before display
+
+**Error Handling & Logging**:
+- **Console Logging**: Comprehensive logging for debugging including:
+  - "🔍 ScholarshipRecommendations: Fetching scholarship recommendation..." (fetch start)
+  - "💰 Scholarship recommendation:" (data received)
+  - "✅ Scholarship recommendation set successfully" (success confirmation)
+  - "❌ Error fetching scholarship recommendation:" (error details)
+- **User Feedback**: Clear error messages displayed to users when recommendations fail to load
+- **Graceful Degradation**: Shows appropriate fallback UI when data is unavailable
+
+**Performance Optimizations**:
+- **Efficient Re-rendering**: Uses React hooks optimization to prevent unnecessary re-renders
+- **Memory Management**: Proper cleanup of intervals and subscriptions in useEffect
+- **Loading States**: Optimized loading indicators for better perceived performance
+
+**Integration Points**:
+- **Activity Logger**: Integrates with useActivityLogger for behavior tracking and analytics
+- **Navigation System**: Seamlessly integrates with React Router for scholarship detail navigation
+- **State Management**: Works within React's state management ecosystem
+- **Styling Framework**: Built on Tailwind CSS for consistent design system
+
+**Internationalization**:
+- **Language**: All user-facing text in Indonesian for local market relevance
+- **Currency**: USD formatting with Indonesian locale conventions
+- **Cultural Context**: Messages and terminology tailored for Indonesian students
+
+**Usage Examples**:
+- **Dashboard Integration**: Used in student and parent dashboards for personalized recommendations
+- **Landing Page**: Featured on main pages to engage users with relevant opportunities
+- **Sidebar Widget**: Can be integrated as a sidebar component across various pages
+- **Mobile App**: Fully responsive for mobile application integration
+
+**Dependencies**:
+- React (hooks, components)
+- React Router (navigation)
+- React Icons (visual elements)
+- Tailwind CSS (styling)
+- Custom hooks (activity logging)
+- Firebase/Firestore (data source)
+
+**Security Considerations**:
+- **Data Validation**: Validates all scholarship data before display
+- **Error Boundaries**: Protected against malformed data structures
+- **User Privacy**: Respects user privacy in behavior tracking
+
+**Testing Considerations**:
+- **Unit Tests**: Testable component structure with clear state management
+- **Integration Tests**: Works with mock data sources and navigation
+- **Visual Regression**: Consistent styling across different screen sizes
+
+
 ### src/components/BehaviorBasedRecommendations.jsx
 **Purpose**: AI-driven recommendations based on user behavior
 **Key Variables**:
