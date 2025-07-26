@@ -1282,11 +1282,62 @@ A React component providing a comprehensive administrative interface for managin
 **Key Features**: Scholarship CRUD operations, eligibility criteria management
 
 ### src/components/ManageUsers.jsx
-**Purpose**: Admin interface for user management
-**Key Variables**:
-- `users`: User list
-- `selectedUser`: Currently selected user
-- `userRoles`: Available role options
+
+**Purpose**:  
+Admin interface for managing user accounts with features including loading users from Firestore, filtering, sorting, pagination, role and status toggling, viewing detailed user information in a modal, and deleting users with confirmation.
+
+**State Variables**:  
+- `users`: Full list of user objects fetched from Firestore  
+- `filteredUsers`: Users filtered by search term and various filters  
+- `displayedUsers`: Current page slice of filtered users for pagination  
+- `currentPage`: Current pagination page number  
+- `loading`: Boolean indicating data loading state  
+- `error`: String for error messages  
+- `isModalOpen`: Boolean controlling visibility of UserModal  
+- `selectedUser`: User object currently selected for detailed view  
+- `searchTerm`: String for search input  
+- `roleFilter`: String for filtering by user role (student, parent)  
+- `statusFilter`: String for filtering by user status (active, banned)  
+- `countryFilter`: String for filtering by country  
+- `provinceFilter`: String for filtering by province  
+- `cityFilter`: String for filtering by city  
+- `deleteConfirm`: User ID pending delete confirmation  
+- `sortConfig`: Object with `key` and `direction` for sorting  
+
+**Core Functionality**:  
+- Loads users from Firestore on component mount  
+- Filters users by search term (name, email, location) and role, status, country, province, city filters  
+- Sorts users by various fields including name, role, status, location, application count, signup date  
+- Paginates filtered and sorted users with configurable items per page  
+- Allows toggling user role between student and parent  
+- Allows toggling user status between active and banned  
+- Displays detailed user information in a modal  
+- Handles user deletion with confirmation prompt and error handling  
+
+**UI Structure**:  
+- Header with title, description, and total user count  
+- Filters section with search input and dropdowns for role, status, country, province, city  
+- Sorting info display with current sort key and direction, and clear sorting option  
+- Pagination info showing current page and total users  
+- Users table with columns for user info, role, status, location, application count, signup date, and action buttons (view, delete)  
+- Loading spinner displayed while data is loading  
+- Error message display for loading or update errors  
+- User detail modal for viewing selected user information  
+
+**Dependencies**:  
+- React (hooks, components)  
+- Firebase Firestore SDK for data fetching and updates  
+- react-icons for UI icons  
+- UserModal component for detailed user view  
+
+**Error Handling**:  
+- Displays error messages on data load or update failures  
+- Provides user feedback for failed operations  
+
+**Pagination and Sorting Logic**:  
+- Implements client-side pagination with page navigation controls  
+- Sorts data based on selected column and direction with visual indicators  
+
 
 ### src/components/ManageMetadata.jsx
 **Purpose**: Metadata management interface
@@ -1334,11 +1385,143 @@ A React component providing a comprehensive administrative interface for managin
 
 ## Custom Hooks
 
-### src/hooks/useActivityLogger.js
-**Purpose**: Activity tracking hook
+### src/hooks/useActivityLogger.js (Complete Detailed Documentation)
+
+**Purpose**:  
+A sophisticated React custom hook that provides comprehensive activity logging and behavior-based recommendation capabilities for the CollegeInfoWebsite. This hook serves as the central intelligence system for tracking user interactions, analyzing behavior patterns, and generating personalized recommendations for universities and scholarships based on user activity data.
+
+**Core Architecture**:  
+The hook implements a modular design pattern with specialized functions for different types of user activities, integrating seamlessly with Firebase Firestore for data persistence and real-time analytics.
+
+**State Dependencies**:  
+- **Authentication**: Requires `currentUser` from `useAuth` context for user identification
+- **Real-time Updates**: Integrates with Firestore listeners for live data synchronization
+- **Event System**: Utilizes browser's CustomEvent API for cross-component communication
+
 **Key Functions**:
-- `logActivity`: Records user actions
-- `getActivityLogs`: Retrieves activity history
+
+### 1. `log()` - Core Activity Logging Function
+**Purpose**: Central logging function that records any user activity with comprehensive metadata
+**Parameters**: 
+- `activity` (Object): Complete activity data including type, target, and contextual information
+**Process**:
+1. Validates user authentication status
+2. Logs warning for unauthenticated users
+3. Records activity to Firestore with timestamp
+4. Dispatches custom event for real-time recommendation updates
+5. Triggers recommendation system refresh
+
+### 2. `logSearch()` - Search Activity Logging
+**Purpose**: Specialized function for recording search queries and patterns
+**Parameters**:
+- `keyword` (String): The search term entered by user
+- `targetType` (String, optional): Type of content being searched (university, scholarship, major)
+**Usage**: Captures search intent and context for behavior analysis
+
+### 3. `logProfileView()` - Profile View Tracking
+**Purpose**: Records detailed profile viewing activities
+**Parameters**:
+- `targetId` (String): Unique identifier of viewed profile
+- `targetType` (String): Type of profile viewed ("university" | "scholarship")
+**Usage**: Tracks user interest in specific institutions or opportunities
+
+### 4. `logFilter()` - Filter Activity Logging
+**Purpose**: Comprehensive filter interaction tracking
+**Parameters**:
+- `filterType` (String): Category of filter applied (country, major, ranking, etc.)
+- `filterValue` (String): Specific value selected for filtering
+- `targetType` (String, optional): Context of filtering action
+**Features**: Stores both filter type and value for detailed preference analysis
+
+### 5. `logPageView()` - Page Navigation Tracking
+**Purpose**: Records page-level navigation and content consumption
+**Parameters**:
+- `pageId` (String): Identifier for the viewed page
+- `targetType` (String, optional): Type of content on the page
+**Usage**: Tracks user journey and content engagement patterns
+
+### 6. `logMajorView()` - Major Exploration Tracking
+**Purpose**: Specialized tracking for academic major exploration
+**Parameters**:
+- `majorName` (String): Name of the major being explored
+- `universityCount` (Number, optional): Number of universities offering this major
+**Features**: Captures academic interest patterns and program preferences
+
+### 7. `getActivityLogs()` - Activity History Retrieval
+**Purpose**: Retrieves user's complete activity history for analysis
+**Parameters**:
+- `limit` (Number, default: 100): Maximum number of activities to retrieve
+- `type` (String, optional): Filter by specific activity type
+**Returns**: Promise<Array> - Chronologically sorted activity logs
+**Usage**: Provides data for behavior analysis and recommendation generation
+
+### 8. `getBehaviorRecommendations()` - AI-Powered Recommendations
+**Purpose**: Generates personalized recommendations based on user behavior analysis
+**Parameters**:
+- `type` (String): Type of recommendations requested ("university" | "scholarship")
+**Returns**: Promise<Object> - Recommendation object with complete details
+**Features**:
+- AI-driven analysis of user patterns
+- Real-time preference learning
+- Contextual recommendation generation
+- Fallback to popular items when insufficient data
+
+**Data Structure**:  
+All activities follow a standardized format:
+```javascript
+{
+  type: 'search|view_profile|filter|page_view|view_major',
+  keyword?: string,
+  targetId?: string,
+  targetType?: string,
+  additionalData?: Object,
+  timestamp: serverTimestamp()
+}
+```
+
+**Integration Points**:
+- **Firebase Firestore**: Direct integration with Firestore collections
+- **ActivityLogger Service**: Backend service for advanced analytics
+- **Recommendation Engine**: AI system for personalized suggestions
+- **Event System**: Cross-component communication via CustomEvents
+
+**Performance Features**:
+- **Memoization**: Uses `useCallback` for function optimization
+- **Debouncing**: Prevents excessive logging for rapid interactions
+- **Error Handling**: Graceful degradation with console warnings
+- **Memory Management**: Proper cleanup of event listeners
+
+**Security Considerations**:
+- **Authentication Validation**: Ensures only authenticated users can log activities
+- **Data Sanitization**: Prevents injection attacks through input validation
+- **Privacy Compliance**: Respects user privacy settings and data retention policies
+
+**Usage Examples**:
+```javascript
+// Basic activity logging
+const { logSearch } = useActivityLogger();
+logSearch('computer science', 'major');
+
+// Getting recommendations
+const { getBehaviorRecommendations } = useActivityLogger();
+const universityRec = await getBehaviorRecommendations('university');
+
+// Retrieving activity history
+const { getActivityLogs } = useActivityLogger();
+const recentActivities = await getActivityLogs(50, 'search');
+```
+
+**Dependencies**:
+- React (useCallback, useContext)
+- Firebase/Firestore
+- Custom AuthContext
+- Browser CustomEvent API
+
+**Error Handling**:
+- Console warnings for unauthenticated users
+- Graceful fallback for network failures
+- Detailed error logging for debugging
+- User-friendly error messages in UI
 
 ### src/hooks/useBookmark.js
 **Purpose**: Bookmark management hook

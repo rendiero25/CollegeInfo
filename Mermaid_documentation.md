@@ -2095,6 +2095,147 @@ graph TD
     style C fill:#e8f5e8
     style D fill:#fff8e1
     style F fill:#fce4ec
+
+### ManageUsers Component Architecture
+```mermaid
+flowchart TD
+    A[ManageUsers Component] --> B[State Management]
+    A --> C[Data Loading]
+    A --> D[Filtering & Sorting]
+    A --> E[Pagination]
+    A --> F[Role & Status Management]
+    A --> G[User Detail Modal]
+    A --> H[Delete Confirmation]
+    A --> I[UI Rendering]
+    
+    B --> B1[users: Array]
+    B --> B2[filteredUsers: Array]
+    B --> B3[displayedUsers: Array]
+    B --> B4[currentPage: Number]
+    B --> B5[loading: Boolean]
+    B --> B6[error: String]
+    B --> B7[isModalOpen: Boolean]
+    B --> B8[selectedUser: Object]
+    B --> B9[searchTerm: String]
+    B --> B10[roleFilter: String]
+    B --> B11[statusFilter: String]
+    B --> B12[countryFilter: String]
+    B --> B13[provinceFilter: String]
+    B --> B14[cityFilter: String]
+    B --> B15[deleteConfirm: String]
+    B --> B16[sortConfig: Object]
+    
+    C --> C1[loadUsers()]
+    
+    D --> D1[filterAndSortUsers()]
+    D --> D2[handleSort()]
+    
+    E --> E1[updateDisplayedUsers()]
+    E --> E2[handlePageChange()]
+    E --> E3[getPageNumbers()]
+    
+    F --> F1[handleChangeRole()]
+    F --> F2[handleToggleStatus()]
+    
+    G --> G1[handleViewUser()]
+    G --> G2[UserModal Component]
+    
+    H --> H1[handleDeleteUser()]
+    
+    I --> I1[Render Header]
+    I --> I2[Render Filters]
+    I --> I3[Render Sorting Info]
+    I --> I4[Render Pagination Info]
+    I --> I5[Render Users Table]
+    I --> I6[Render Error Messages]
+    I --> I7[Render Loading Spinner]
+    I --> I8[Render User Detail Modal]
+```
+
+### ManageUsers Data Flow
+```mermaid
+sequenceDiagram
+    participant Component as ManageUsers
+    participant Firestore as Firestore
+    participant UserModal as UserModal
+    participant User as User
+    
+    Component->>Firestore: loadUsers()
+    Firestore-->>Component: Return users data
+    
+    Component->>Component: filterAndSortUsers()
+    Component->>Component: updateDisplayedUsers()
+    
+    User->>Component: Search, Filter, Sort, Pagination actions
+    Component->>Component: Update filteredUsers and displayedUsers
+    
+    User->>Component: Click View User
+    Component->>UserModal: Open with selectedUser
+    
+    User->>Component: Click Change Role
+    Component->>Firestore: updateDoc with new role
+    Component->>Component: Reload users
+    
+    User->>Component: Click Toggle Status
+    Component->>Firestore: updateDoc with new status
+    Component->>Component: Reload users
+    
+    User->>Component: Click Delete User
+    Component->>Component: Confirm deletion
+    Component->>Firestore: deleteDoc user
+    Component->>Component: Reload users
+```
+
+### ManageUsers State Management
+```mermaid
+stateDiagram-v2
+    [*] --> LoadingUsers
+    LoadingUsers --> UsersLoaded
+    UsersLoaded --> FilteringSorting
+    FilteringSorting --> Pagination
+    Pagination --> DisplayingUsers
+    
+    DisplayingUsers --> ViewingUserModal
+    ViewingUserModal --> DisplayingUsers
+    
+    DisplayingUsers --> ChangingRole
+    ChangingRole --> LoadingUsers
+    
+    DisplayingUsers --> TogglingStatus
+    TogglingStatus --> LoadingUsers
+    
+    DisplayingUsers --> DeletingUser
+    DeletingUser --> ConfirmingDelete
+    ConfirmingDelete --> LoadingUsers
+    
+    LoadingUsers --> ErrorState
+    ErrorState --> LoadingUsers
+```
+
+### ManageUsers UI Component Hierarchy
+```mermaid
+graph TD
+    A[ManageUsers] --> B[Container]
+    
+    B --> C[Header Section]
+    B --> D[Filters Section]
+    B --> E[Sorting Info]
+    B --> F[Pagination Info]
+    B --> G[Users Table]
+    B --> H[Error Message]
+    B --> I[Loading Spinner]
+    B --> J[User Detail Modal]
+    
+    G --> G1[User Info Column]
+    G --> G2[Role Column]
+    G --> G3[Status Column]
+    G --> G4[Location Column]
+    G --> G5[Applications Column]
+    G --> G6[Signup Date Column]
+    G --> G7[Actions Column]
+    
+    G7 --> G7a[View Button]
+    G7 --> G7b[Delete Button]
 ```
 
 ### UniversityRecommendations Data Flow
