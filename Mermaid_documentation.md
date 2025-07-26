@@ -1727,3 +1727,319 @@ flowchart TD
 ```
 
 These diagrams provide comprehensive visual documentation for the CollegeInfoWebsite project, covering system architecture, data flows, component interactions, and user workflows including the new ExploreMajors functionality.
+
+## UniversityRecommendations Component (Complete Mermaid Documentation)
+
+### UniversityRecommendations Component Architecture
+```mermaid
+graph TD
+    A[UniversityRecommendations Component] --> B[State Management]
+    A --> C[Lifecycle Management]
+    A --> D[Data Fetching]
+    A --> E[Navigation]
+    A --> F[UI Rendering]
+    
+    B --> G[useState Hook]
+    G --> H[recommendation: University Object]
+    G --> I[loading: Boolean]
+    G --> J[_error: String]
+    
+    C --> K[useEffect Hook]
+    K --> L[Initial Data Fetch]
+    K --> M[Auto-refresh Timer]
+    K --> N[Cleanup on Unmount]
+    
+    D --> O[useActivityLogger Hook]
+    O --> P[getBehaviorRecommendations('university')]
+    P --> Q[AI Analysis Engine]
+    Q --> R[User Behavior Data]
+    R --> S[Search Patterns]
+    R --> T[Bookmark History]
+    R --> U[Page Views]
+    R --> V[Interaction Data]
+    
+    E --> W[useNavigate Hook]
+    W --> X[Navigation to University Profile]
+    
+    F --> Y[Loading State UI]
+    F --> Z[Empty State UI]
+    F --> AA[Recommendation Display]
+    
+    Y --> BB[Gradient Background]
+    Y --> CC[Animated Spinner]
+    Y --> DD[Loading Message]
+    
+    Z --> EE[Lightbulb Icon]
+    Z --> FF[Encouraging Message]
+    Z --> GG[Guidance Text]
+    
+    AA --> HH[Personalized Message]
+    AA --> II[University Details]
+    AA --> JJ[Action Button]
+    
+    HH --> KK[5 Message Variations]
+    KK --> LL[Indonesian Language]
+    KK --> MM[Contextual Content]
+    
+    II --> NN[University Name]
+    II --> OO[Country]
+    II --> PP[Ranking]
+    II --> QQ[Majors]
+    II --> RR[Programs]
+    II --> SS[Description]
+    
+    JJ --> TT["Lihat Detail Button"]
+    TT --> UU[Navigation Trigger]
+    
+    M --> VV[5 Minute Interval]
+    VV --> WW[Fresh Recommendations]
+    
+    style A fill:#e1f5fe
+    style B fill:#fff3e0
+    style C fill:#e8f5e8
+    style D fill:#fff8e1
+    style F fill:#fce4ec
+```
+
+### UniversityRecommendations Data Flow
+```mermaid
+sequenceDiagram
+    participant User
+    participant Component
+    participant useActivityLogger
+    participant Firestore
+    participant AI Engine
+    
+    User->>Component: Page Load
+    Component->>useActivityLogger: getBehaviorRecommendations('university')
+    useActivityLogger->>Firestore: Fetch User Activity Data
+    Firestore-->>useActivityLogger: Activity Logs
+    useActivityLogger->>AI Engine: Analyze Behavior Patterns
+    AI Engine->>AI Engine: Process Search History
+    AI Engine->>AI Engine: Analyze Bookmarks
+    AI Engine->>AI Engine: Evaluate Interactions
+    AI Engine-->>useActivityLogger: Ranked Recommendations
+    useActivityLogger-->>Component: University Recommendation
+    
+    alt Recommendation Available
+        Component->>Component: Display University Card
+        Component->>User: Show Personalized Message
+        User->>Component: Click "Lihat Detail"
+        Component->>useNavigate: Navigate to University Profile
+    else No Recommendation
+        Component->>User: Show Empty State with Guidance
+    end
+    
+    loop Every 5 Minutes
+        Component->>useActivityLogger: Refresh Recommendations
+        useActivityLogger->>AI Engine: Re-analyze Behavior
+        AI Engine-->>Component: Updated Recommendations
+    end
+```
+
+### UniversityRecommendations State Management
+```mermaid
+stateDiagram-v2
+    [*] --> InitialLoad
+    
+    InitialLoad --> Loading: Fetching Data
+    Loading --> HasRecommendation: Data Received
+    Loading --> NoRecommendation: Empty Result
+    Loading --> ErrorState: Fetch Failed
+    
+    HasRecommendation --> DisplayCard: Show University
+    DisplayCard --> Navigate: User Click
+    
+    NoRecommendation --> DisplayEmpty: Show Guidance
+    DisplayEmpty --> Explore: User Action
+    
+    ErrorState --> Retry: User Retry
+    Retry --> Loading
+    
+    DisplayCard --> Refresh: Auto Refresh
+    DisplayEmpty --> Refresh: Auto Refresh
+    
+    Refresh --> HasRecommendation: New Data
+    Refresh --> NoRecommendation: Still Empty
+    
+    Navigate --> [*]
+    Explore --> [*]
+```
+
+### Personalized Message Generation System
+```mermaid
+flowchart TD
+    A[Generate Message] --> B[Get University Name]
+    B --> C[Select Random Template]
+    
+    C --> D[Template 1]
+    C --> E[Template 2]
+    C --> F[Template 3]
+    C --> G[Template 4]
+    C --> H[Template 5]
+    
+    D --> I["🎯 Berdasarkan aktivitas pencarian Anda, [university name] sangat cocok untuk Anda!"]
+    E --> J["✨ Kami perhatikan Anda sering mencari universitas seperti ini. [university name] adalah pilihan terbaik!"]
+    F --> K["🔍 Dari riwayat pencarian Anda, [university name] memiliki program yang sesuai dengan minat Anda."]
+    G --> L["💡 Rekomendasi khusus untuk Anda: [university name] - berdasarkan preferensi yang Anda tunjukkan."]
+    H --> M["🎓 Universitas ini mungkin yang Anda cari: [university name] - sesuai dengan pola pencarian Anda."]
+    
+    I --> N[Display Message]
+    J --> N
+    K --> N
+    L --> N
+    M --> N
+```
+
+### UniversityRecommendations UI Component Hierarchy
+```mermaid
+graph TD
+    A[UniversityRecommendations] --> B[Container]
+    
+    B --> C[Header Section]
+    C --> C1[Brain Icon]
+    C --> C2[Title: "Rekomendasi Universitas untuk Anda"]
+    C --> C3[Subtitle: "Berdasarkan aktivitas pencarian terbaru"]
+    
+    B --> D[Content States]
+    D --> D1[Loading State]
+    D --> D2[Empty State]
+    D --> D3[Recommendation State]
+    
+    D1 --> D1a[Gradient Background]
+    D1 --> D1b[Spinner Animation]
+    D1 --> D1c[Loading Text]
+    
+    D2 --> D2a[Lightbulb Icon]
+    D2 --> D2b[Empty Message]
+    D2 --> D2c[Guidance Text]
+    
+    D3 --> D3a[Personalized Message]
+    D3 --> D3b[University Card]
+    D3 --> D3c[Action Button]
+    
+    D3b --> D3b1[University Name with FaUniversity]
+    D3b --> D3b2[Country with FaMapMarkerAlt]
+    D3b --> D3b3[Ranking with FaStar]
+    D3b --> D3b4[Majors with FaGraduationCap]
+    D3b --> D3b5[Programs with FaTag]
+    D3b --> D3b6[Description with line-clamp]
+    
+    D3c --> D3c1[Eye Icon]
+    D3c --> D3c2[Text: "Lihat Detail"]
+    D3c --> D3c3[Arrow Icon]
+```
+
+### Error Handling Flow
+```mermaid
+flowchart TD
+    A[Component Mount] --> B[Initialize Data Fetch]
+    B --> C{Fetch Success?}
+    
+    C -->|Yes| D[Set Recommendation]
+    C -->|No| E[Log Error]
+    
+    E --> F[Set Error State]
+    F --> G[Display Error UI]
+    
+    D --> H[Start Refresh Timer]
+    H --> I[5 Minutes Elapsed]
+    I --> B
+    
+    G --> J[User Sees Error]
+    J --> K[Retry Available]
+    K --> B
+```
+
+### Styling Architecture
+```mermaid
+graph TD
+    A[Tailwind CSS Classes] --> B[Layout]
+    A --> C[Colors]
+    A --> D[Typography]
+    A --> E[Spacing]
+    A --> F[Effects]
+    
+    B --> B1[flex, grid, responsive prefixes]
+    
+    C --> C1[bg-gradient-to-br from-blue-50 to-indigo-100]
+    C --> C2[border-blue-200]
+    C --> C3[text-blue-600, text-gray-800]
+    
+    D --> D1[text-lg font-bold]
+    D --> D2[text-sm text-gray-600]
+    D --> D3[line-clamp-2]
+    
+    E --> E1[p-6, mb-4, rounded-2xl]
+    
+    F --> F1[shadow-lg, hover:shadow-xl]
+    F --> F2[transition-all duration-300]
+    F --> F3[hover:bg-blue-700]
+```
+
+### Data Formatting Pipeline
+```mermaid
+flowchart LR
+    A[Raw University Data] --> B[Text Processing]
+    B --> C[Line clamp for descriptions]
+    
+    A --> D[Icon Mapping]
+    D --> E[React Icons assignment]
+    
+    A --> F[Message Generation]
+    F --> G[Random Indonesian template]
+    
+    C --> H[Final Display]
+    E --> H
+    G --> H
+```
+
+### Component Integration
+```mermaid
+graph TD
+    A[UniversityRecommendations] --> B[useActivityLogger]
+    A --> C[useNavigate]
+    A --> D[React Router]
+    
+    B --> E[ActivityLogger Service]
+    E --> F[Firestore Database]
+    
+    C --> G[Navigation System]
+    G --> H[University Profile Page]
+    
+    A --> I[Event System]
+    I --> J[Auto-refresh Timer]
+    I --> K[Cleanup on Unmount]
+```
+
+### Performance Optimization
+```mermaid
+flowchart TD
+    A[Component Optimization] --> B[Efficient Re-rendering]
+    A --> C[Memory Management]
+    A --> D[Loading States]
+    
+    B --> B1[React hooks optimization]
+    B --> B2[Prevent unnecessary re-renders]
+    
+    C --> C1[Proper cleanup of intervals]
+    C --> C2[Cleanup subscriptions on unmount]
+    
+    D --> D1[Optimized loading indicators]
+    D --> D2[Better perceived performance]
+```
+
+### Security Considerations
+```mermaid
+flowchart TD
+    A[Security Measures] --> B[Data Validation]
+    A --> C[Error Boundaries]
+    A --> D[User Privacy]
+    
+    B --> B1[Validate university data before display]
+    
+    C --> C1[Protected against malformed data]
+    
+    D --> D1[Respect user privacy in behavior tracking]
+    D --> D2[Secure data handling]
+```

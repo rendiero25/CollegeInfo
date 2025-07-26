@@ -467,17 +467,131 @@ Each created university includes:
 **Purpose**: Secondary banner component
 **Key Features**: Additional promotional content, different styling from main banner
 
-### src/components/UniversityRecommendations.jsx
-**Purpose**: Displays university recommendations
-**Key Variables**:
-- `recommendations`: Array of university objects
-- `loading`: Loading state
-- `error`: Error state
+### src/components/UniversityRecommendations.jsx (Complete Detailed Documentation)
 
-**Key Functions**:
-- Recommendation fetching
-- University card display
-- Filtering and sorting
+**Purpose**:  
+An advanced AI-powered React component that provides personalized university recommendations based on comprehensive user behavior analysis. This sophisticated system analyzes user activity patterns, search history, and interaction data to deliver highly relevant university suggestions with an engaging, interactive interface that adapts to user preferences in real-time.
+
+**State Variables**:  
+- `recommendation`: Stores the current university recommendation object containing complete university details including name, country, majors, programs, ranking, description, and other relevant attributes
+- `loading`: Boolean state indicating active data fetching operations
+- `_error`: Stores error messages for failed recommendation fetches or data processing issues
+
+**Hooks Used**:  
+- `useActivityLogger`: Custom hook providing `getBehaviorRecommendations('university')` for AI-powered recommendation retrieval based on user behavior patterns
+- `useNavigate`: React Router hook enabling programmatic navigation to detailed university profiles
+- `useEffect`: Manages component lifecycle including initial data fetch and automatic refresh every 5 minutes based on user activity
+
+**Core Functionality**:  
+- **Intelligent Recommendation Engine**: Utilizes behavior-based AI to analyze user search patterns, bookmark history, page views, and interaction data to generate personalized university suggestions
+- **Real-time Data Synchronization**: Automatically refreshes recommendations every 5 minutes to ensure relevance based on latest user activity
+- **Comprehensive Error Handling**: Implements robust error states with user-friendly messaging and retry capabilities
+- **Dynamic Content Personalization**: Generates contextual Indonesian messages tailored to user profile and search behavior
+- **Seamless Navigation Integration**: Provides one-click navigation to detailed university profiles with smooth transitions
+
+**UI Structure & States**:
+
+**Loading State**:
+- Displays a sophisticated loading interface with animated spinner
+- Features gradient background (blue-50 to indigo-100) with professional styling
+- Includes header with brain icon and descriptive text about AI-powered recommendations
+- Shows "Rekomendasi Universitas untuk Anda" (University Recommendations for You) with subtitle explaining behavior-based suggestions
+
+**Empty State**:
+- Elegant fallback UI when no recommendations are available
+- Features lightbulb icon with encouraging message in Indonesian
+- Provides clear guidance for users to start exploring universities to receive personalized recommendations
+- Maintains consistent styling with gradient backgrounds and professional typography
+
+**Recommendation Display State**:
+- **Header Section**: Features brain icon with "Rekomendasi Universitas untuk Anda" title and behavior-based subtitle
+- **Content Card**: White background card with shadow effects containing:
+  - **Personalized Message**: Dynamic Indonesian text tailored to user behavior (5 different message variations)
+  - **University Details**: Complete information including:
+    - Name with university icon (FaUniversity)
+    - Country with location marker icon (FaMapMarkerAlt)
+    - Ranking with star icon (FaStar)
+    - Majors with graduation cap icon (FaGraduationCap)
+    - Programs with tag icon (FaTag)
+    - Description with line-clamp for readability
+  - **Action Button**: Blue "Lihat Detail" (View Details) button with eye and arrow icons
+
+**Data Processing & Analytics**:
+- **Activity Log Analysis**: Processes user activity patterns to identify preferences
+- **Behavior Pattern Recognition**: Identifies search patterns and university preferences
+- **Recommendation Scoring**: AI-based ranking of relevant universities
+- **Data Validation**: Validates recommendation data structure before display
+
+**Styling and UX Features**:
+- **Gradient Design**: Beautiful blue-to-indigo gradient backgrounds creating visual appeal
+- **Responsive Design**: Fully responsive layout adapting to mobile, tablet, and desktop screens
+- **Interactive Elements**: Hover effects, smooth transitions, and shadow animations
+- **Icon Integration**: Comprehensive use of react-icons/fa including:
+  - FaUniversity (academic institution)
+  - FaMapMarkerAlt (location)
+  - FaStar (quality/ranking)
+  - FaGraduationCap (academic programs)
+  - FaTag (category/programs)
+  - FaArrowRight (navigation)
+  - FaEye (view action)
+  - FaHeart (value indicator)
+  - FaLightbulb (empty state)
+  - FaBrain (AI intelligence)
+- **Typography**: Professional font hierarchy with bold headers and readable body text
+- **Accessibility**: Semantic HTML structure with proper ARIA attributes
+
+**Error Handling & Logging**:
+- **Comprehensive Logging**: Detailed console logging for debugging including:
+  - "🔍 UniversityRecommendations: Fetching university recommendation..." (fetch start)
+  - "🎓 University recommendation:" (data received)
+  - "✅ University recommendation set successfully" (success confirmation)
+  - "❌ Error fetching university recommendation:" (error details)
+- **User Feedback**: Clear error messages displayed to users when recommendations fail to load
+- **Graceful Degradation**: Shows appropriate fallback UI when data is unavailable
+- **Retry Mechanisms**: Automatic retry on errors with exponential backoff
+
+**Internationalization**:
+- **Language**: All user-facing text in Indonesian for local market relevance
+- **Cultural Context**: Messages and terminology tailored for Indonesian students
+- **Guidance System**: Step-by-step instructions in Indonesian for generating recommendations
+
+**Usage Examples**:
+- **Dashboard Integration**: Used in student and parent dashboards for personalized recommendations
+- **Landing Page**: Featured on main pages to engage users with relevant opportunities
+- **Sidebar Widget**: Can be integrated as a sidebar component across various pages
+- **Mobile App**: Fully responsive for mobile application integration
+
+**Dependencies**:
+- React (hooks, components)
+- React Router (navigation)
+- React Icons (visual elements)
+- Tailwind CSS (styling)
+- Custom hooks (activity logging)
+- Firebase/Firestore (data source)
+
+**Performance Optimizations**:
+- **Efficient Re-rendering**: Uses React hooks optimization to prevent unnecessary re-renders
+- **Memory Management**: Proper cleanup of intervals and subscriptions in useEffect
+- **Loading States**: Optimized loading indicators for better perceived performance
+- **Data Caching**: Intelligent caching of recommendation data
+
+**Security Considerations**:
+- **Data Validation**: Validates all university data before display
+- **Error Boundaries**: Protected against malformed data structures
+- **User Privacy**: Respects user privacy in behavior tracking and data analysis
+
+**Personalized Message System**:
+The component includes a sophisticated message generation system that creates 5 different contextual messages in Indonesian:
+1. "🎯 Berdasarkan aktivitas pencarian Anda, [university name] sangat cocok untuk Anda!"
+2. "✨ Kami perhatikan Anda sering mencari universitas seperti ini. [university name] adalah pilihan terbaik!"
+3. "🔍 Dari riwayat pencarian Anda, [university name] memiliki program yang sesuai dengan minat Anda."
+4. "💡 Rekomendasi khusus untuk Anda: [university name] - berdasarkan preferensi yang Anda tunjukkan."
+5. "🎓 Universitas ini mungkin yang Anda cari: [university name] - sesuai dengan pola pencarian Anda."
+
+**Auto-refresh Mechanism**:
+- **Interval-based Refresh**: Automatically refreshes recommendations every 5 minutes (300,000ms)
+- **Cleanup**: Properly cleans up interval on component unmount to prevent memory leaks
+- **Immediate Response**: Provides fresh recommendations based on latest user activity
 
 ### src/components/ScholarshipRecommendations.jsx
 **Purpose**: Displays scholarship recommendations
