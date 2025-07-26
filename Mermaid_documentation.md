@@ -946,6 +946,302 @@ flowchart TD
     C --> G[Template 4]
     C --> H[Template 5]
     
+    D --> I["💰 Berdasarkan pencarian Anda, [scholarship name] sangat cocok untuk profil akademik Anda!"]
+    E --> J["⭐ Kami perhatikan minat Anda pada beasiswa seperti ini. [scholarship name] adalah peluang terbaik!"]
+    F --> K["🎯 Dari aktivitas Anda, [scholarship name] sesuai dengan kriteria yang Anda cari."]
+    G --> L["🌟 Rekomendasi khusus: [scholarship name] - berdasarkan preferensi beasiswa Anda."]
+    H --> M["🏆 Beasiswa ini mungkin yang Anda butuhkan: [scholarship name] - sesuai dengan pola pencarian Anda."]
+    
+    I --> N[Display Message]
+    J --> N
+    K --> N
+    L --> N
+    M --> N
+```
+
+### UI Component Hierarchy
+
+```mermaid
+graph TD
+    A[ScholarshipRecommendations] --> B[Container]
+    
+    B --> C[Header Section]
+    C --> C1[Brain Icon]
+    C --> C2[Title Text]
+    C --> C3[Subtitle Text]
+    
+    B --> D[Content States]
+    D --> D1[Loading State]
+    D --> D2[Empty State]
+    D --> D3[Recommendation State]
+    
+    D1 --> D1a[Spinner Animation]
+    D1 --> D1b[Loading Text]
+    
+    D2 --> D2a[Lightbulb Icon]
+    D2 --> D2b[Empty Message]
+    D2 --> D2c[Guidance Text]
+    
+    D3 --> D3a[Personalized Message]
+    D3 --> D3b[Scholarship Card]
+    D3 --> D3c[Action Button]
+    
+    D3b --> D3b1[Scholarship Name]
+    D3b --> D3b2[Country Info]
+    D3b --> D3b3[Type & Coverage]
+    D3b --> D3b4[Amount Display]
+    D3b --> D3b5[Description]
+    
+    D3c --> D3c1[Eye Icon]
+    D3c --> D3c2[Text: "Lihat Detail"]
+    D3c --> D3c3[Arrow Icon]
+```
+
+### Error Handling Flow
+
+```mermaid
+flowchart TD
+    A[Component Mount] --> B[Initialize Data Fetch]
+    B --> C{Fetch Success?}
+    
+    C -->|Yes| D[Set Recommendation]
+    C -->|No| E[Log Error]
+    
+    E --> F[Set Error State]
+    F --> G[Display Error UI]
+    
+    D --> H[Start Refresh Timer]
+    H --> I[5 Minutes Elapsed]
+    I --> B
+    
+    G --> J[User Sees Error]
+    J --> K[Retry Available]
+    K --> B
+```
+
+### Styling Architecture
+
+```mermaid
+graph TD
+    A[Tailwind CSS Classes] --> B[Layout]
+    A --> C[Colors]
+    A --> D[Typography]
+    A --> E[Spacing]
+    A --> F[Effects]
+    
+    B --> B1[flex, grid, responsive prefixes]
+    
+    C --> C1[bg-gradient-to-br from-purple-50 to-pink-100]
+    C --> C2[border-purple-200]
+    C --> C3[text-purple-600, text-gray-800]
+    
+    D --> D1[text-lg font-bold]
+    D --> D2[text-sm text-gray-600]
+    D --> D3[line-clamp-2]
+    
+    E --> E1[p-6, mb-4, rounded-2xl]
+    
+    F --> F1[shadow-lg, hover:shadow-xl]
+    F --> F2[transition-all duration-300]
+    F --> F3[hover:bg-purple-700]
+```
+
+### Data Formatting Pipeline
+
+```mermaid
+flowchart LR
+    A[Raw Scholarship Data] --> B[Currency Formatting]
+    B --> C[USD with ID locale]
+    
+    A --> D[Text Processing]
+    D --> E[Line clamp for descriptions]
+    
+    A --> F[Icon Mapping]
+    F --> G[React Icons assignment]
+    
+    A --> H[Message Generation]
+    H --> I[Random Indonesian template]
+    
+    C --> J[Final Display]
+    E --> J
+    G --> J
+    I --> J
+```
+
+### Component Integration
+
+```mermaid
+graph TD
+    A[ScholarshipRecommendations] --> B[useActivityLogger]
+    A --> C[useNavigate]
+    A --> D[React Router]
+    
+    B --> E[ActivityLogger Service]
+    E --> F[Firestore Database]
+    
+    C --> G[Navigation System]
+    G --> H[Scholarship Profile Page]
+    
+    A --> I[Event System]
+    I --> J[Auto-refresh Timer]
+    I --> K[Cleanup on Unmount]
+```
+
+### Performance Optimization
+
+```mermaid
+flowchart TD
+    A[Component Optimization] --> B[Efficient Re-rendering]
+    A --> C[Memory Management]
+    A --> D[Loading States]
+    
+    B --> B1[React hooks optimization]
+    B --> B2[Prevent unnecessary re-renders]
+    
+    C --> C1[Proper cleanup of intervals]
+    C --> C2[Cleanup subscriptions on unmount]
+    
+    D --> D1[Optimized loading indicators]
+    D --> D2[Better perceived performance]
+```
+
+### Security Considerations
+
+```mermaid
+flowchart TD
+    A[Security Measures] --> B[Data Validation]
+    A --> C[Error Boundaries]
+    A --> D[User Privacy]
+    
+    B --> B1[Validate scholarship data before display]
+    
+    C --> C1[Protected against malformed data]
+    
+    D --> D1[Respect user privacy in behavior tracking]
+    D --> D2[Secure data handling]
+```
+    D --> D2[Secure data handling]
+    D --> D2[Better perceived performance]
+    I --> K[Cleanup on Unmount]
+    I --> J
+    F --> F3[hover:bg-purple-700]
+    K --> B
+    D3c --> D3c3[Arrow Icon]
+    M --> N
+    Component->>Hook: getBehaviorRecommendations('scholarship')
+    F --> F3[Fallback UI]
+    E --> E3[Application Tips]
+
+### ScholarshipRecommendations Component Architecture
+
+```mermaid
+graph TD
+    A[ScholarshipRecommendations] --> B[State Management]
+    A --> C[Data Fetching]
+    A --> D[UI Rendering]
+    A --> E[Navigation]
+    A --> F[Error Handling]
+    
+    B --> B1[recommendation: Object]
+    B --> B2[loading: Boolean]
+    B --> B3[_error: String]
+    
+    C --> C1[useActivityLogger Hook]
+    C --> C2[getBehaviorRecommendations]
+    C --> C3[Auto-refresh Timer]
+    
+    D --> D1[Loading State]
+    D --> D2[Empty State]
+    D --> D3[Recommendation Display]
+    
+    D3 --> D4[Header Section]
+    D3 --> D5[Content Card]
+    D3 --> D6[Action Button]
+    
+    D4 --> D4a[Brain Icon]
+    D4 --> D4b[Title: "Rekomendasi Beasiswa untuk Anda"]
+    D4 --> D4c[Subtitle: Behavior-based]
+    
+    D5 --> D5a[Personalized Message]
+    D5 --> D5b[Scholarship Details]
+    D5 --> D5c[Icons & Formatting]
+    
+    D5b --> D5b1[Name with Graduation Cap]
+    D5b --> D5b2[Country with Location]
+    D5b --> D5b3[Type with Star]
+    D5b --> D5b4[Coverage with Tag]
+    D5b --> D5b5[Amount with Heart]
+    D5b --> D5b6[Description]
+    
+    E --> E1[useNavigate Hook]
+    E --> E2[Route to /scholarship/{id}]
+    
+    F --> F1[Console Logging]
+    F --> F2[Error Messages]
+    F --> F3[Fallback UI]
+```
+
+### ScholarshipRecommendations Data Flow
+
+```mermaid
+sequenceDiagram
+    participant Component as ScholarshipRecommendations
+    participant Hook as useActivityLogger
+    participant Firestore as Firestore
+    participant User as User
+    
+    Component->>Hook: getBehaviorRecommendations('scholarship')
+    Hook->>Firestore: Query user behavior data
+    Firestore-->>Hook: Return behavior analysis
+    Hook-->>Component: Return scholarship recommendation
+    
+    Component->>Component: Set recommendation state
+    Component->>Component: Set loading false
+    
+    User->>Component: Click "Lihat Detail"
+    Component->>Component: navigate(`/scholarship/${id}`)
+    
+    Note over Component: Auto-refresh every 5 minutes
+    Component->>Hook: getBehaviorRecommendations('scholarship')
+```
+
+### ScholarshipRecommendations State Management
+
+```mermaid
+stateDiagram-v2
+    [*] --> Initializing
+    Initializing --> Loading
+    Loading --> FetchingData
+    
+    FetchingData --> Success: Data Retrieved
+    FetchingData --> Error: Fetch Failed
+    FetchingData --> Empty: No Recommendations
+    
+    Success --> Displaying: Show Recommendation
+    Error --> DisplayingError: Show Error Message
+    Empty --> DisplayingEmpty: Show Empty State
+    
+    Displaying --> [*]
+    DisplayingError --> [*]
+    DisplayingEmpty --> [*]
+    
+    Displaying --> Refreshing: 5min Timer
+    Refreshing --> FetchingData
+```
+
+### Personalized Message Generation
+
+```mermaid
+flowchart TD
+    A[Generate Message] --> B[Get Scholarship Name]
+    B --> C[Select Random Template]
+    
+    C --> D[Template 1]
+    C --> E[Template 2]
+    C --> F[Template 3]
+    C --> G[Template 4]
+    C --> H[Template 5]
+    
     D --> I["💰 Berdasarkan pencarian Anda..."]
     E --> J["⭐ Kami perhatikan minat Anda..."]
     F --> K["🎯 Dari aktivitas Anda..."]
