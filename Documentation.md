@@ -1785,12 +1785,87 @@ const totalCount = await getBookmarkCount();
 - **Cross-device sync**: Bookmarks sync across all user devices
 - **Immediate feedback**: Changes are reflected immediately in the UI
 
-### src/hooks/useProfileCompletion.js
-**Purpose**: Profile completion tracking
-**Key Returns**:
-- `completionPercentage`: Profile completion rate
-- `missingFields`: Array of incomplete fields
-- `updateCompletion`: Function to update completion status
+### src/hooks/useProfileCompletion.js (Complete Detailed Documentation)
+
+**Purpose**:  
+A React custom hook that tracks the completion status of a user's profile by fetching user data from Firestore and verifying required fields. It provides utilities to determine missing profile fields and calculate the overall completion percentage.
+
+**Core Architecture**:  
+The hook uses React's `useState`, `useEffect`, and `useMemo` hooks along with Firebase Firestore to retrieve and analyze user profile data.
+
+**Key Features**:
+
+- **Data Fetching**: Retrieves user document from Firestore based on authenticated user ID.
+- **Required Fields**: Defines a set of required profile fields for completion validation.
+- **Completion Check**: Determines if the profile is complete by checking for missing or empty required fields.
+- **Missing Fields Retrieval**: Provides a function to get detailed information about which fields are missing, including user-friendly labels.
+- **Completion Percentage**: Calculates the percentage of completed required fields.
+- **Loading State**: Manages loading state during data fetch.
+
+**State Variables**:
+
+- `userData` (Object | null): The fetched user profile data.
+- `loading` (Boolean): Indicates if the data is currently being loaded.
+- `isProfileComplete` (Boolean): Indicates if the profile meets completion criteria.
+
+**Functions**:
+
+- `getMissingFields()`: Returns an array of objects representing missing fields with field keys and labels.
+- `getCompletionPercentage()`: Returns a numeric percentage of profile completion.
+
+**Usage Example**:
+
+```javascript
+import useProfileCompletion from 'src/hooks/useProfileCompletion';
+
+const ProfileStatus = () => {
+  const {
+    userData,
+    loading,
+    isProfileComplete,
+    getMissingFields,
+    getCompletionPercentage
+  } = useProfileCompletion();
+
+  if (loading) return <div>Loading...</div>;
+
+  return (
+    <div>
+      <p>Profile Completion: {getCompletionPercentage()}%</p>
+      {!isProfileComplete && (
+        <ul>
+          {getMissingFields().map(field => (
+            <li key={field.field}>{field.label} is missing</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+```
+
+**Integration Points**:
+
+- Works with authentication context to get current user.
+- Integrates with Firestore to fetch user profile data.
+- Can be used in profile management and onboarding components.
+
+**Performance Considerations**:
+
+- Uses memoization for required fields to avoid unnecessary recalculations.
+- Efficiently updates state only when data changes.
+
+**Error Handling**:
+
+- Catches and logs errors during Firestore data fetch.
+- Sets profile completion to false on errors.
+
+**Dependencies**:
+
+- React (useState, useEffect, useMemo)
+- Firebase Firestore
+- Custom AuthContext
+
 
 ### src/hooks/useSmartRecommendationRefresh.js (Complete Detailed Documentation)
 

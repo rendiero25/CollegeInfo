@@ -2024,6 +2024,74 @@ flowchart TD
 
 These diagrams provide comprehensive visual documentation for the CollegeInfoWebsite project, covering system architecture, data flows, component interactions, and user workflows including the new ExploreMajors functionality.
 
+### useProfileCompletion Hook Mermaid Diagrams
+
+```mermaid
+graph TD
+    A[useProfileCompletion Hook] --> B[State Management]
+    A --> C[Data Fetching]
+    A --> D[Profile Completion Check]
+    A --> E[Missing Fields Retrieval]
+    A --> F[Completion Percentage Calculation]
+    A --> G[Error Handling]
+    
+    B --> B1[userData: Object | null]
+    B --> B2[loading: Boolean]
+    B --> B3[isProfileComplete: Boolean]
+    
+    C --> C1[Fetch user document from Firestore]
+    C --> C2[Use currentUser from AuthContext]
+    
+    D --> D1[Check required fields]
+    D --> D2[Set isProfileComplete state]
+    
+    E --> E1[Get missing fields with labels]
+    
+    F --> F1[Calculate completion percentage]
+    
+    G --> G1[Log errors]
+    G --> G2[Set profile incomplete on error]
+```
+
+### useProfileCompletion Data Flow
+
+```mermaid
+sequenceDiagram
+    participant Hook as useProfileCompletion
+    participant Auth as AuthContext
+    participant Firestore as Firestore
+    
+    Hook->>Auth: Get currentUser
+    Auth-->>Hook: Return user object
+    
+    Hook->>Firestore: Fetch user document by UID
+    Firestore-->>Hook: Return user data
+    
+    Hook->>Hook: Check required fields for completion
+    Hook->>Hook: Determine missing fields
+    Hook->>Hook: Calculate completion percentage
+    
+    Hook-->>Component: Return userData, loading, isProfileComplete, getMissingFields, getCompletionPercentage
+```
+
+### useProfileCompletion Logic Flow
+
+```mermaid
+flowchart TD
+    A[Start] --> B[Check if currentUser exists]
+    B -->|No| C[Set loading false, exit]
+    B -->|Yes| D[Fetch user document from Firestore]
+    D --> E{Document exists?}
+    E -->|Yes| F[Set userData]
+    E -->|No| G[Set profile incomplete]
+    F --> H[Check required fields]
+    H --> I[Set isProfileComplete]
+    I --> J[Set loading false]
+    G --> J
+    J --> K[Provide getMissingFields and getCompletionPercentage functions]
+```
+    Hook-->>Component: Return userData, loading, isProfileComplete, getMissingFields, getCompletionPercentage
+
 ### useSmartRecommendationRefresh Hook Mermaid Diagrams
 
 ```mermaid
