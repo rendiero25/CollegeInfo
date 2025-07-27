@@ -493,3 +493,32 @@ const firebaseConfig = {
 - **Issue Tracking**: Document identified issues for resolution
 - **Integration**: Consider integration with CI/CD pipelines
 - **Updates**: Update validation criteria as requirements evolve
+
+## src/services/ActivityLogger.js
+
+**Purpose**:  
+This service provides comprehensive activity logging and behavior-based recommendation functionalities for the CollegeInfoWebsite. It tracks user activities such as searches, profile views, filters, page views, and major explorations, storing them in Firestore. It also analyzes these activities to generate personalized recommendations for universities and scholarships.
+
+**Key Functions**:
+
+- `logActivity(userId, activity)`: Logs a user activity to Firestore with details such as type, keyword, targetId, targetType, and additional data.
+- `getUserActivityLogs(userId, limitCount, activityType)`: Retrieves a list of user activity logs, optionally filtered by activity type and limited in number.
+- `getBehaviorBasedRecommendations(userId, type)`: Generates behavior-based recommendations for universities or scholarships by analyzing recent user activities.
+- `analyzeBehaviorPatterns(activityLogs)`: Processes activity logs to identify patterns in keywords, countries, majors, viewed universities/scholarships, and frequencies of different activity types.
+- `generateRecommendations(behaviorAnalysis, type)`: Uses behavior analysis to score and rank universities and scholarships, returning the top recommendations.
+- `calculateUniversityRecommendation(universities, behaviorAnalysis)`: Scores universities based on user behavior and returns the top university recommendation.
+- `calculateScholarshipRecommendation(scholarships, behaviorAnalysis)`: Scores scholarships based on user behavior and returns the top scholarship recommendation.
+
+**Behavior Analysis Details**:  
+The service tracks and scores user interactions including searches, filters, profile views, page views, and major views. It identifies relevant keywords, countries, and majors to tailor recommendations. Scoring algorithms weigh viewed items, keyword matches, country and major relevance, and exploration activity to rank recommendations.
+
+**Data Sources**:  
+Universities and scholarships data are fetched from Firestore collections `universities` and `scholarships`, ordered by name.
+
+**Error Handling**:  
+The service includes robust error handling with console warnings and fallbacks, ensuring graceful degradation when data is missing or errors occur.
+
+**Usage**:  
+This service is used by React components and hooks to log user activities and fetch personalized recommendations based on behavior patterns.
+
+---
