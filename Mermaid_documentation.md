@@ -2024,6 +2024,72 @@ flowchart TD
 
 These diagrams provide comprehensive visual documentation for the CollegeInfoWebsite project, covering system architecture, data flows, component interactions, and user workflows including the new ExploreMajors functionality.
 
+### useSmartRecommendationRefresh Hook Mermaid Diagrams
+
+```mermaid
+graph TD
+    A[useSmartRecommendationRefresh Hook] --> B[State Management]
+    A --> C[User Activity Tracking]
+    A --> D[Timeout Management]
+    A --> E[Fallback Interval]
+    A --> F[Cleanup]
+    
+    B --> B1[lastActivityRef: useRef]
+    B --> B2[refreshTimeoutRef: useRef]
+    
+    C --> C1[Listen to Custom Events]
+    C --> C2[Listen to DOM Events]
+    C1 --> C3[search, filter, view_profile, bookmark]
+    C2 --> C4[click, scroll, keydown]
+    
+    D --> D1[Clear Existing Timeout]
+    D --> D2[Set New Timeout (30s after last activity)]
+    D --> D3[Invoke refreshCallback]
+    
+    E --> E1[Set Interval (10 minutes)]
+    E --> E2[Check Inactivity (5 minutes)]
+    E --> E3[Invoke refreshCallback if inactive]
+    
+    F --> F1[Remove Event Listeners]
+    F --> F2[Clear Timeout and Interval]
+```
+
+### useSmartRecommendationRefresh Data Flow
+
+```mermaid
+sequenceDiagram
+    participant Hook as useSmartRecommendationRefresh
+    participant Window as Window
+    participant Document as Document
+    participant Callback as refreshCallback
+    
+    Window->>Hook: Custom events (search, filter, view_profile, bookmark)
+    Document->>Hook: DOM events (click, scroll, keydown)
+    Hook->>Hook: Update lastActivityRef
+    Hook->>Hook: Clear existing refreshTimeoutRef
+    Hook->>Hook: Set new refreshTimeoutRef (30s)
+    Hook->>Callback: Invoke refreshCallback after timeout
+    
+    Note over Hook: Fallback interval every 10 minutes
+    Hook->>Hook: Check inactivity duration
+    Hook->>Callback: Invoke refreshCallback if inactive > 5 minutes
+```
+
+### useSmartRecommendationRefresh Event Handling Flow
+
+```mermaid
+flowchart TD
+    A[User Activity Detected] --> B[Clear Existing Timeout]
+    B --> C[Set New Timeout (30s)]
+    C --> D[Wait for Timeout]
+    D --> E[Invoke refreshCallback]
+    
+    F[Component Unmount] --> G[Remove Event Listeners]
+    G --> H[Clear Timeout and Interval]
+```
+    G --> H[Clear Timeout and Interval]
+    F --> F2[Clear Timeout and Interval]
+
 ### useBookmark Hook Mermaid Diagrams
 
 ```mermaid

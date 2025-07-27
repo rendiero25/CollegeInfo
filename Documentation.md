@@ -1792,11 +1792,67 @@ const totalCount = await getBookmarkCount();
 - `missingFields`: Array of incomplete fields
 - `updateCompletion`: Function to update completion status
 
-### src/hooks/useSmartRecommendationRefresh.js
-**Purpose**: Smart recommendation updates
-**Key Functions**:
-- `refreshRecommendations`: Triggers recommendation refresh
-- `lastUpdated`: Timestamp of last update
+### src/hooks/useSmartRecommendationRefresh.js (Complete Detailed Documentation)
+
+**Purpose**:  
+A React custom hook that provides a smart recommendation refresh mechanism based on user activity patterns. Instead of relying solely on fixed interval refreshes, this hook intelligently triggers refreshes after user interactions, improving performance and user experience by reducing unnecessary refreshes.
+
+**Core Architecture**:  
+The hook uses React's `useEffect` and `useRef` to track user activity and manage refresh timers. It listens to both custom application events and standard DOM events to detect user interactions.
+
+**Key Features**:
+
+- **Activity-based Refresh**: Sets a timeout to trigger a refresh 30 seconds after the last detected user activity.
+- **Event Listeners**: Listens to custom events like 'search', 'filter', 'view_profile', 'bookmark' and standard DOM events like 'click', 'scroll', and 'keydown'.
+- **Timeout Management**: Clears and resets the refresh timeout on each user activity to avoid premature refreshes.
+- **Fallback Interval**: Implements a fallback refresh every 10 minutes if the user has been inactive for more than 5 minutes.
+- **Cleanup**: Properly removes event listeners and clears timeouts on component unmount.
+
+**Parameters**:
+
+- `refreshCallback` (Function): The callback function to invoke when a refresh is triggered.
+
+**Usage Example**:
+
+```javascript
+import { useSmartRecommendationRefresh } from 'src/hooks/useSmartRecommendationRefresh';
+
+const MyComponent = () => {
+  const refreshRecommendations = () => {
+    // Logic to refresh recommendations
+  };
+
+  useSmartRecommendationRefresh(refreshRecommendations);
+
+  return <div>...</div>;
+};
+```
+
+**Integration Points**:
+
+- Works with recommendation components to trigger data refreshes based on user activity.
+- Complements fixed interval refresh mechanisms with intelligent activity-based triggers.
+
+**Performance Considerations**:
+
+- Reduces unnecessary refreshes during continuous user activity.
+- Ensures timely refresh after user inactivity.
+- Fallback interval guarantees periodic updates even without user interaction.
+
+**Security and Reliability**:
+
+- Uses passive event listeners for standard DOM events to avoid blocking UI.
+- Cleans up all listeners and timers to prevent memory leaks.
+
+**Dependencies**:
+
+- React (useEffect, useRef)
+
+**Error Handling**:
+
+- Logs refresh triggers to the console for debugging.
+- Handles cleanup gracefully on unmount.
+
 
 ## Services
 
