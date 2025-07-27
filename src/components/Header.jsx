@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase/config.js";
+import NotificationDropdown from "./NotificationDropdown.jsx";
 
 import LogoPear from "../assets/pear/PEAR_LOGO.png"
 import { CgMenuGridO } from "react-icons/cg";
@@ -33,6 +34,20 @@ const Header = () => {
                     }
                 } catch (error) {
                     console.error("Error fetching user data:", error);
+                    
+                    // Handle specific Firebase errors gracefully
+                    if (error.code === 'permission-denied') {
+                        console.warn('Permission denied when fetching user data. Please check if you are signed in and Firebase Security Rules are configured properly.');
+                        // Show user-friendly message
+                        if (window.location.pathname.includes('dashboard')) {
+                            console.warn('Redirecting to login due to permission error...');
+                        }
+                    } else if (error.code === 'unavailable') {
+                        console.warn('Firebase service unavailable. Retrying later...');
+                    }
+                    
+                    // Set userData to null on error to prevent UI issues
+                    setUserData(null);
                 }
             } else {
                 setUserData(null);
@@ -119,7 +134,10 @@ const Header = () => {
                         <CgMenuGridO className="size-8" />
                     </div>
 
-                    <div className="hidden lg:flex flex-row justify-between items-center w-full lg:w-auto">
+                    <div className="hidden lg:flex flex-row justify-between items-center w-full lg:w-auto gap-4">
+                        {/* Notification Dropdown - Only show for authenticated users */}
+                        {currentUser && <NotificationDropdown />}
+
                         <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 hover:text-blue-600 transition-colors">
                             {userRole === 'admin' ? (
                                 <FaUserShield className="size-5 text-black"/>

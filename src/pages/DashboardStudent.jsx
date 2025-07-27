@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { 
     FaUser, 
@@ -91,11 +91,18 @@ const DashboardStudent = () => {
     const [bookmarkedScholarships, setBookmarkedScholarships] = useState([]);
     const [recentActivities, setRecentActivities] = useState([]);
     const [applications, setApplications] = useState([]);
+    const [parentRecommendations, setParentRecommendations] = useState({
+        universities: [],
+        scholarships: []
+    });
+    const [loadingParentRecommendations, setLoadingParentRecommendations] = useState(false);
+    const [parentConnectionRequests, setParentConnectionRequests] = useState([]);
 
     // Tabs configuration
     const tabs = [
         { id: 'profile', label: 'Profile', icon: FaUser },
         { id: 'recommendations', label: 'Recommendations', icon: FaStar },
+        { id: 'parent-recommendations', label: 'From Parents', icon: FaGraduationCap },
         { id: 'applications', label: 'My Applications', icon: FaFileAlt },
         { id: 'bookmarks', label: 'Bookmarks', icon: FaBookmark }
     ];
@@ -346,6 +353,149 @@ const DashboardStudent = () => {
             fetchUserData();
         }
     }, [currentUser, authLoading, getAllBookmarks]);
+
+    // Load parent recommendations
+    useEffect(() => {
+        const loadParentRecommendations = async () => {
+            if (!currentUser) return;
+            
+            try {
+                setLoadingParentRecommendations(true);
+                
+                // Get notifications that are share_university or share_scholarship type
+                const notificationsRef = collection(db, 'notifications');
+                const q = query(
+                    notificationsRef,
+                    orderBy('createdAt', 'desc'),
+                    limit(50)
+                );
+                
+                const snapshot = await getDocs(q);
+                const universityRecommendations = [];
+                const scholarshipRecommendations = [];
+                
+                for (const notificationDoc of snapshot.docs) {
+                    const notification = notificationDoc.data();
+                    
+                    // Only include notifications for current user
+                    if (notification.userId !== currentUser.uid) continue;
+                    
+                    if (notification.type === 'share_university' && notification.data) {
+                        // Get university details
+                        try {
+                            const universityDoc = await getDoc(doc(db, 'universities', notification.data.universityId));
+                            if (universityDoc.exists()) {
+                                universityRecommendations.push({
+                                    id: notification.data.universityId,
+                                    notificationId: notificationDoc.id,
+                                    parentName: notification.data.parentName,
+                                    sharedAt: notification.createdAt,
+                                    ...universityDoc.data()
+                                });
+                            }
+                        } catch (error) {
+                            console.error('Error fetching university:', error);
+                        }
+                    } else if (notification.type === 'share_scholarship' && notification.data) {
+                        // Get scholarship details
+                        try {
+                            const scholarshipDoc = await getDoc(doc(db, 'scholarships', notification.data.scholarshipId));
+                            if (scholarshipDoc.exists()) {
+                                scholarshipRecommendations.push({
+                                    id: notification.data.scholarshipId,
+                                    notificationId: notificationDoc.id,
+                                    parentName: notification.data.parentName,
+                                    sharedAt: notification.createdAt,
+                                    ...scholarshipDoc.data()
+                                });
+                            }
+                        } catch (error) {
+                            console.error('Error fetching scholarship:', error);
+                        }
+                    }
+                }
+                
+                // Load connection requests
+                const connectionRequests = [];
+                for (const notificationDoc of snapshot.docs) {
+                    const notification = notificationDoc.data();
+                    
+                    // Only include notifications for current user
+                    if (notification.userId !== currentUser.uid) continue;
+                    
+                    if (notification.type === 'connection_request' && !notification.read) {
+                        connectionRequests.push({
+                            id: notificationDoc.id,
+                            parentId: notification.data?.parentId || notification.fromUserId,
+                            parentName: notification.data?.parentName || 'Unknown Parent',
+                            message: notification.message,
+                            createdAt: notification.createdAt
+                        });
+                    }
+                }
+                
+                setParentRecommendations({
+                    universities: universityRecommendations,
+                    scholarships: scholarshipRecommendations
+                });
+                
+                setParentConnectionRequests(connectionRequests);
+                
+            } catch (error) {
+                console.error('Error loading parent recommendations:', error);
+            } finally {
+                setLoadingParentRecommendations(false);
+            }
+        };
+
+        const handleAcceptConnection = async (requestId, parentId) => {
+            try {
+                // Mark notification as read
+                await updateDoc(doc(db, 'notifications', requestId), {
+                    read: true
+                });
+
+                // Create connection
+                await addDoc(collection(db, 'parent_student_connections'), {
+                    parentId: parentId,
+                    studentId: currentUser.uid,
+                    status: 'active',
+                    createdAt: serverTimestamp()
+                });
+
+                // Send success notification
+                notificationService.showSuccess('Connection request accepted successfully!');
+
+                // Reload to refresh the list
+                loadParentRecommendations();
+            } catch (error) {
+                console.error('Error accepting connection:', error);
+                notificationService.showError('Failed to accept connection request');
+            }
+        };
+
+        const handleRejectConnection = async (requestId) => {
+            try {
+                // Mark notification as read
+                await updateDoc(doc(db, 'notifications', requestId), {
+                    read: true
+                });
+
+                // Send success notification
+                notificationService.showSuccess('Connection request rejected');
+
+                // Reload to refresh the list
+                loadParentRecommendations();
+            } catch (error) {
+                console.error('Error rejecting connection:', error);
+                notificationService.showError('Failed to reject connection request');
+            }
+        };
+
+        if (currentUser && !authLoading) {
+            loadParentRecommendations();
+        }
+    }, [currentUser, authLoading]);
 
     // Load dropdown options
     useEffect(() => {
@@ -2043,6 +2193,145 @@ const DashboardStudent = () => {
         );
     };
 
+    const renderParentRecommendationsTab = () => {
+        if (loadingParentRecommendations) {
+            return (
+                <div className="flex justify-center items-center py-12">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                </div>
+            );
+        }
+
+        const { universities, scholarships } = parentRecommendations;
+        const hasRecommendations = universities.length > 0 || scholarships.length > 0;
+
+        if (!hasRecommendations) {
+            return (
+                <div className="text-center py-12">
+                    <FaGraduationCap className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-500 mb-2">No recommendations from parents yet</p>
+                    <p className="text-gray-400 text-sm">Your parents can share universities and scholarships with you from their profiles</p>
+                </div>
+            );
+        }
+
+        return (
+            <div className="space-y-8">
+                {/* Universities from Parents */}
+                {universities.length > 0 && (
+                    <div className="bg-white rounded-xl border border-gray2nd">
+                        <div className="p-6 border-b border-gray2nd">
+                            <h3 className="text-xl font-bold text-gray-800">Universities from Parents ({universities.length})</h3>
+                            <p className="text-gray-600 mt-1">Universities shared by your connected parents</p>
+                        </div>
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {universities.map((university) => (
+                                    <div key={university.id} className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                                        <div className="p-4">
+                                            <div className="flex items-start justify-between mb-3">
+                                                <h4 
+                                                    className="font-bold text-gray-800 cursor-pointer hover:text-blue-600 transition-colors"
+                                                    onClick={() => navigate(`/university/${university.id}`)}
+                                                >
+                                                    {university.name}
+                                                </h4>
+                                                <button
+                                                    onClick={() => navigate(`/university/${university.id}`)}
+                                                    className="text-blue-600 hover:text-blue-800"
+                                                >
+                                                    <FaExternalLinkAlt className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                            <div className="flex items-center gap-2 text-gray-600 mb-2">
+                                                <FaMapMarkerAlt className="w-4 h-4" />
+                                                <span className="text-sm">{university.country}</span>
+                                            </div>
+                                            <div className="flex items-center gap-2 text-gray-600 mb-3">
+                                                <FaUser className="w-4 h-4" />
+                                                <span className="text-sm">Shared by {university.parentName}</span>
+                                            </div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-sm text-gray-500">
+                                                    {university.sharedAt ? formatDate(university.sharedAt) : 'Recently'}
+                                                </span>
+                                                <div className="flex gap-2">
+                                                    <button 
+                                                        onClick={() => navigate(`/university/${university.id}`)}
+                                                        className="px-3 py-1 bg-blue-100 text-blue-700 rounded text-sm hover:bg-blue-200"
+                                                    >
+                                                        View Details
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Scholarships from Parents */}
+                {scholarships.length > 0 && (
+                    <div className="bg-white rounded-xl border border-gray2nd">
+                        <div className="p-6 border-b border-gray2nd">
+                            <h3 className="text-xl font-bold text-gray-800">Scholarships from Parents ({scholarships.length})</h3>
+                            <p className="text-gray-600 mt-1">Scholarships shared by your connected parents</p>
+                        </div>
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {scholarships.map((scholarship) => (
+                                    <div key={scholarship.id} className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                                        <div className="p-4">
+                                            <div className="flex items-start justify-between mb-3">
+                                                <h4 
+                                                    className="font-bold text-gray-800 cursor-pointer hover:text-blue-600 transition-colors"
+                                                    onClick={() => navigate(`/scholarship/${scholarship.id}`)}
+                                                >
+                                                    {scholarship.name}
+                                                </h4>
+                                                <button
+                                                    onClick={() => navigate(`/scholarship/${scholarship.id}`)}
+                                                    className="text-blue-600 hover:text-blue-800"
+                                                >
+                                                    <FaExternalLinkAlt className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                            {scholarship.amount && (
+                                                <div className="flex items-center gap-2 text-green-600 mb-2">
+                                                    <FaDollarSign className="w-4 h-4" />
+                                                    <span className="text-sm font-medium">{scholarship.amount}</span>
+                                                </div>
+                                            )}
+                                            <div className="flex items-center gap-2 text-gray-600 mb-3">
+                                                <FaUser className="w-4 h-4" />
+                                                <span className="text-sm">Shared by {scholarship.parentName}</span>
+                                            </div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-sm text-gray-500">
+                                                    {scholarship.sharedAt ? formatDate(scholarship.sharedAt) : 'Recently'}
+                                                </span>
+                                                <div className="flex gap-2">
+                                                    <button 
+                                                        onClick={() => navigate(`/scholarship/${scholarship.id}`)}
+                                                        className="px-3 py-1 bg-green-100 text-green-700 rounded text-sm hover:bg-green-200"
+                                                    >
+                                                        View Details
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     const renderTabContent = () => {
         switch (activeTab) {
             case 'profile':
@@ -2053,6 +2342,8 @@ const DashboardStudent = () => {
                 return renderBookmarksTab();
             case 'recommendations':
                 return renderRecommendationsTab();
+            case 'parent-recommendations':
+                return renderParentRecommendationsTab();
             case 'activity':
                 return renderActivityTab();
             default:

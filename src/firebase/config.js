@@ -21,4 +21,20 @@ export const auth = getAuth(app);
 export const storage = getStorage(app);
 export const analytics = getAnalytics(app);
 
+// Expose Firebase to window for debugging scripts
+if (typeof window !== 'undefined') {
+    window.firebase = {
+        app,
+        auth,
+        db,
+        storage,
+        analytics,
+        firestore: () => db
+    };
+    window.auth = auth;
+    window.db = db;
+    
+    console.log('🔧 Firebase exposed to window for debugging');
+}
+
 export default app;

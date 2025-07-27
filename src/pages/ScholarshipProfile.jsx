@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { useAuth } from '../context/AuthContext';
+import { sendScholarshipShareNotification } from '../services/NotificationService';
 import {
     FiArrowLeft,
     FiMapPin,
@@ -35,6 +37,7 @@ import IfErrorImg from '../assets/images/universities/iferror.png';
 const ScholarshipProfile = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
     const { logProfileView, log } = useActivityLogger();
     const { toggleScholarshipBookmark, checkScholarshipBookmark, loading: bookmarkLoading } = useBookmark();
     const [scholarship, setScholarship] = useState(null);
@@ -43,6 +46,9 @@ const ScholarshipProfile = () => {
     const [error, setError] = useState(null);
     const [imageError, setImageError] = useState(false);
     const [isBookmarked, setIsBookmarked] = useState(false);
+    const [connectedChildren, setConnectedChildren] = useState([]);
+    const [shareLoading, setShareLoading] = useState(false);
+    const [showShareModal, setShowShareModal] = useState(false);
 
     useEffect(() => {
         const fetchScholarship = async () => {
@@ -120,6 +126,79 @@ const ScholarshipProfile = () => {
             fetchScholarship();
         }
     }, [id, logProfileView, log, checkScholarshipBookmark]);
+
+    // Load connected children for parents
+    useEffect(() => {
+        const loadConnectedChildren = async () => {
+            if (!currentUser) return;
+            
+            try {
+                // Check if current user is a parent by checking their role
+                const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+                if (!userDoc.exists() || userDoc.data().role !== 'parent') return;
+
+                // Get connected children
+                const connectionsRef = collection(db, 'parent_student_connections');
+                const q = query(
+                    connectionsRef,
+                    where('parentId', '==', currentUser.uid),
+                    where('status', '==', 'approved')
+                );
+                
+                const snapshot = await getDocs(q);
+                const children = [];
+                
+                for (const connectionDoc of snapshot.docs) {
+                    const connection = connectionDoc.data();
+                    // Get student details
+                    const studentDoc = await getDoc(doc(db, 'users', connection.studentId));
+                    if (studentDoc.exists()) {
+                        children.push({
+                            id: connection.studentId,
+                            name: studentDoc.data().name || studentDoc.data().email,
+                            email: studentDoc.data().email
+                        });
+                    }
+                }
+                
+                setConnectedChildren(children);
+            } catch (error) {
+                console.error('Error loading connected children:', error);
+            }
+        };
+
+        loadConnectedChildren();
+    }, [currentUser]);
+
+    // Handle share scholarship to child
+    const handleShareToChild = async (child) => {
+        if (!scholarship || !currentUser) return;
+        
+        try {
+            setShareLoading(true);
+            
+            // Get parent name
+            const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+            const parentName = userDoc.exists() ? (userDoc.data().name || userDoc.data().email) : 'Parent';
+            
+            // Send notification to child
+            await sendScholarshipShareNotification(
+                currentUser.uid,
+                child.id,
+                parentName,
+                scholarship
+            );
+            
+            alert('Scholarship shared successfully with ' + child.name);
+            setShowShareModal(false);
+            
+        } catch (error) {
+            console.error('Error sharing scholarship:', error);
+            alert('Failed to share scholarship. Please try again.');
+        } finally {
+            setShareLoading(false);
+        }
+    };
 
     // Handle bookmark toggle
     const handleBookmarkToggle = async () => {
@@ -321,9 +400,16 @@ const ScholarshipProfile = () => {
                                                 : 'Bookmark'
                                         }
                                     </button>
-                                    <button className="border-2 border-secondary text-secondary px-6 py-3 cursor-pointer rounded-lg font-bold hover:bg-primary hover:border-primary transition-colors ease duration-500">
-                                        <FaShare className="w-5 h-5" />
-                                    </button>
+                                    {/* Share Button - Only show for parents with connected children */}
+                                    {connectedChildren.length > 0 && (
+                                        <button 
+                                            onClick={() => setShowShareModal(true)}
+                                            className="border-2 border-secondary text-secondary px-6 py-3 cursor-pointer rounded-lg font-bold hover:bg-primary hover:border-primary transition-colors ease duration-500 flex items-center gap-2"
+                                        >
+                                            <FaShare className="w-5 h-5" />
+                                            Share to Child
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -567,6 +653,40 @@ const ScholarshipProfile = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Share Modal */}
+            {showShareModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                        <h3 className="text-lg font-bold text-gray-800 mb-4">Share Scholarship with Child</h3>
+                        <p className="text-gray-600 mb-4">Select which child you want to share this scholarship with:</p>
+                        
+                        <div className="space-y-2 mb-6">
+                            {connectedChildren.map((child) => (
+                                <button
+                                    key={child.id}
+                                    onClick={() => handleShareToChild(child)}
+                                    disabled={shareLoading}
+                                    className="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    <div className="font-medium text-gray-800">{child.name}</div>
+                                    <div className="text-sm text-gray-600">{child.email}</div>
+                                </button>
+                            ))}
+                        </div>
+                        
+                        <div className="flex justify-end gap-3">
+                            <button
+                                onClick={() => setShowShareModal(false)}
+                                disabled={shareLoading}
+                                className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

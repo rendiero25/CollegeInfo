@@ -11,7 +11,6 @@
 
     --font-primary: "Outfit", sans-serif;
 
-
     /*--breakpoint-3xl: 120rem; !* 1920 x 1080 *!*/
     /*--breakpoint-4xl: 160rem; !* 2560 x 1440 *!*/
     /*--breakpoint-5xl: 240rem; !* 3840 x 2160 *!*/
@@ -19,4 +18,20 @@
     /*--container-3xl: 120rem;*/
     /*--container-4xl: 160rem;*/
     /*--container-5xl: 240rem;*/
+}
+
+/* Custom animation for toast notifications */
+@keyframes slide-in-right {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.animate-slide-in-right {
+    animation: slide-in-right 0.3s ease-out;
 }

@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    
+    // Helper function to check if user exists in users collection
+    function isValidUser() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    
+    // Users collection - allow users to read/write their own data and allow others to read for connections
+    match /users/{userId} {
+      // Users can read/write their own data
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow authenticated users to read other users (needed for parent-student connections)
+      allow read: if request.auth != null;
+      
+      // Subcollections
+      match /activityLogs/{logId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      match /applicationStatus/{appId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      match /collegeGoals/{goalId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      match /scholarshipGoals/{goalId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      match /bookmarks/{bookmarkId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Admins collection - allow authenticated users to read (needed for role checking)
+    match /admins/{adminId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == adminId;
+    }
+    
+    // Universities - public read, admin write
+    match /universities/{universityId} {
+      allow read: if true;
+      allow write: if request.auth != null && isAdmin();
+    }
+    
+    // Scholarships - public read, admin write  
+    match /scholarships/{scholarshipId} {
+      allow read: if true;
+      allow write: if request.auth != null && isAdmin();
+    }
+    
+    // Notifications - users can read/write their own notifications
+    match /notifications/{notificationId} {
+      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow create: if request.auth != null;
+      allow list: if request.auth != null;
+    }
+    
+    // Parent-Student Connections
+    match /parent_student_connections/{connectionId} {
+      allow read, write: if request.auth != null && 
+        (request.auth.uid == resource.data.parentId || 
+         request.auth.uid == resource.data.studentId);
+      allow create: if request.auth != null;
+      allow list: if request.auth != null;
+    }
+    
+    // Metadata for dropdowns (public read, admin write)
+    match /metadata/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null && isAdmin();
+    }
+    
+    // Countries, majors, and other reference data (public read)
+    match /countries/{countryId} {
+      allow read: if true;
+      allow write: if request.auth != null && isAdmin();
+    }
+    
+    match /majors/{majorId} {
+      allow read: if true;
+      allow write: if request.auth != null && isAdmin();
+    }
+    
+    match /programs/{programId} {
+      allow read: if true;
+      allow write: if request.auth != null && isAdmin();
+    }
+    
+    // Activity logs (global read for analytics, user write)
+    match /activity_logs/{logId} {
+      allow read: if request.auth != null && isAdmin();
+      allow create: if request.auth != null;
+    }
+    
+    // System logs (admin only)
+    match /system_logs/{logId} {
+      allow read, write: if request.auth != null && isAdmin();
+    }
+  }
+}

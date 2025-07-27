@@ -218,6 +218,21 @@ export const getUniversityBookmarks = async (userId) => {
         return [];
     } catch (error) {
         console.error('Error getting university bookmarks:', error);
+        
+        // Handle specific Firebase errors
+        if (error.code === 'permission-denied') {
+            console.warn('🔖 Permission denied when fetching bookmarks. This usually indicates:');
+            console.warn('   1. User is not properly authenticated');
+            console.warn('   2. Firebase Security Rules need to be updated');
+            console.warn('   3. User session has expired');
+        } else if (error.code === 'unavailable') {
+            console.warn('🔖 Firebase service unavailable. Cannot fetch bookmarks at this time.');
+        } else if (error.code === 'failed-precondition') {
+            console.warn('🔖 Firebase client is offline. Cannot fetch bookmarks.');
+        } else {
+            console.error('🔖 Unknown error fetching bookmarks:', error.code, error.message);
+        }
+        
         return [];
     }
 };

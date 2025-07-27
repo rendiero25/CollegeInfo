@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 
-import SignInImg from "../assets/pear/welcome-back.png"
+import SignInImg from "../assets/pear/welcome-back.png";
 
 const SignIn = () => {
 
@@ -39,11 +39,12 @@ const SignIn = () => {
 
                 if (userDoc.exists()) {
                     const userData = userDoc.data();
-                    console.log("User found in users collection:", userData);
+                    console.log("🔍 SignIn - User found in users collection:", userData);
+                    console.log("🔍 SignIn - User role from data:", userData.role);
                     // Return actual role from user document (student, parent, etc.)
                     return userData.role || 'student';
                 } else {
-                    console.log("User not found in users collection, treating as student");
+                    console.log("🔍 SignIn - User not found in users collection, treating as student");
                     return 'student';
                 }
             }
@@ -82,20 +83,22 @@ const SignIn = () => {
 
             // Check user role
             const userRole = await checkUserRole(user.uid);
-            console.log("User role determined:", userRole);
+            console.log("🔍 SignIn - User role determined:", userRole);
+            console.log("🔍 SignIn - User UID:", user.uid);
+            console.log("🔍 SignIn - User email:", user.email);
 
             // Redirect based on role
             if (userRole === 'admin') {
-                console.log("Redirecting to admin dashboard");
+                console.log("✅ SignIn - Redirecting to admin dashboard");
                 navigate("/dashboard-admin");
             } else if (userRole === 'student') {
-                console.log("Redirecting to student dashboard");
+                console.log("✅ SignIn - Redirecting to student dashboard");
                 navigate("/dashboard-student");
             } else if (userRole === 'parent') {
-                console.log("Redirecting to parent dashboard");
+                console.log("✅ SignIn - Redirecting to parent dashboard");
                 navigate("/dashboard-parent");
             } else {
-                console.log("Redirecting to student dashboard (default)");
+                console.log("⚠️ SignIn - Unknown role, redirecting to student dashboard (default)");
                 navigate("/dashboard-student");
             }
         } catch (error) {
@@ -161,6 +164,35 @@ const SignIn = () => {
             const result = await signInWithPopup(auth, provider);
             console.log("Google sign in successful:", result.user.uid);
 
+            // Check if user document exists in Firestore
+            console.log("Checking if user document exists...");
+            const userRef = doc(db, "users", result.user.uid);
+            const userDoc = await getDoc(userRef);
+
+            if (!userDoc.exists()) {
+                // User has never registered before, sign them out and redirect to signup
+                console.log("User document not found - user needs to sign up first");
+                await signOut(auth);
+                
+                setError("Please sign up first and choose your profile (Student or Parent) before signing in with Google.");
+                
+                // Redirect to signup page after 3 seconds
+                setTimeout(() => {
+                    navigate("/signup", {
+                        state: {
+                            message: "Please complete your registration by choosing Student or Parent profile",
+                            googleEmail: result.user.email
+                        }
+                    });
+                }, 3000);
+                
+                return;
+            }
+
+            // User document exists, proceed with normal sign in
+            console.log("User document found, proceeding with sign in");
+            
+            // Handle authentication success with the existing user data
             await handleAuthSuccess(result.user);
 
         } catch (error) {

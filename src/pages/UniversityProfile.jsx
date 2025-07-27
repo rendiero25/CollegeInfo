@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
+import { sendUniversityShareNotification } from '../services/NotificationService';
 import { FiArrowLeft, FiStar, FiMapPin, FiDollarSign, FiBookOpen, FiUsers, FiGlobe, FiExternalLink, FiAward, FiClock, FiFileText, FiCheck, FiX } from 'react-icons/fi';
 import { BiCrown, BiBook, BiAbacus, BiCertification } from 'react-icons/bi';
 import { FaGraduationCap, FaUniversity, FaBullhorn, FaBookmark, FaShare } from 'react-icons/fa';
@@ -25,6 +26,9 @@ const UniversityProfile = () => {
     const [applyLoading, setApplyLoading] = useState(false);
     const [showSuccessMessage, setShowSuccessMessage] = useState(false);
     const [showErrorMessage, setShowErrorMessage] = useState('');
+    const [connectedChildren, setConnectedChildren] = useState([]);
+    const [shareLoading, setShareLoading] = useState(false);
+    const [showShareModal, setShowShareModal] = useState(false);
 
     useEffect(() => {
         const fetchUniversity = async () => {
@@ -66,6 +70,81 @@ const UniversityProfile = () => {
             fetchUniversity();
         }
     }, [id, logProfileView, checkUniversityBookmark, currentUser]);
+
+    // Load connected children for parents
+    useEffect(() => {
+        const loadConnectedChildren = async () => {
+            if (!currentUser) return;
+            
+            try {
+                // Check if current user is a parent by checking their role
+                const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+                if (!userDoc.exists() || userDoc.data().role !== 'parent') return;
+
+                // Get connected children
+                const connectionsRef = collection(db, 'parent_student_connections');
+                const q = query(
+                    connectionsRef,
+                    where('parentId', '==', currentUser.uid),
+                    where('status', '==', 'approved')
+                );
+                
+                const snapshot = await getDocs(q);
+                const children = [];
+                
+                for (const connectionDoc of snapshot.docs) {
+                    const connection = connectionDoc.data();
+                    // Get student details
+                    const studentDoc = await getDoc(doc(db, 'users', connection.studentId));
+                    if (studentDoc.exists()) {
+                        children.push({
+                            id: connection.studentId,
+                            name: studentDoc.data().name || studentDoc.data().email,
+                            email: studentDoc.data().email
+                        });
+                    }
+                }
+                
+                setConnectedChildren(children);
+            } catch (error) {
+                console.error('Error loading connected children:', error);
+            }
+        };
+
+        loadConnectedChildren();
+    }, [currentUser]);
+
+    // Handle share university to child
+    const handleShareToChild = async (child) => {
+        if (!university || !currentUser) return;
+        
+        try {
+            setShareLoading(true);
+            
+            // Get parent name
+            const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+            const parentName = userDoc.exists() ? (userDoc.data().name || userDoc.data().email) : 'Parent';
+            
+            // Send notification to child
+            await sendUniversityShareNotification(
+                currentUser.uid,
+                child.id,
+                parentName,
+                university
+            );
+            
+            setShowSuccessMessage('University shared successfully with ' + child.name);
+            setShowShareModal(false);
+            setTimeout(() => setShowSuccessMessage(''), 3000);
+            
+        } catch (error) {
+            console.error('Error sharing university:', error);
+            setShowErrorMessage('Failed to share university. Please try again.');
+            setTimeout(() => setShowErrorMessage(''), 3000);
+        } finally {
+            setShareLoading(false);
+        }
+    };
 
     // Handle bookmark toggle
     const handleBookmarkToggle = async () => {
@@ -352,9 +431,16 @@ const UniversityProfile = () => {
                                             Applied
                                         </div>
                                     )}
-                                    <button className="border-2 border-secondary text-secondary px-6 py-3 rounded-lg font-bold cursor-pointer hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500">
-                                        <FaShare className="w-5 h-5" />
-                                    </button>
+                                    {/* Share Button - Only show for parents with connected children */}
+                                    {connectedChildren.length > 0 && (
+                                        <button 
+                                            onClick={() => setShowShareModal(true)}
+                                            className="border-2 border-secondary text-secondary px-6 py-3 rounded-lg font-bold cursor-pointer hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500 flex items-center gap-2"
+                                        >
+                                            <FaShare className="w-5 h-5" />
+                                            Share to Child
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -626,6 +712,40 @@ const UniversityProfile = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Share Modal */}
+            {showShareModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                        <h3 className="text-lg font-bold text-gray-800 mb-4">Share University with Child</h3>
+                        <p className="text-gray-600 mb-4">Select which child you want to share this university with:</p>
+                        
+                        <div className="space-y-2 mb-6">
+                            {connectedChildren.map((child) => (
+                                <button
+                                    key={child.id}
+                                    onClick={() => handleShareToChild(child)}
+                                    disabled={shareLoading}
+                                    className="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    <div className="font-medium text-gray-800">{child.name}</div>
+                                    <div className="text-sm text-gray-600">{child.email}</div>
+                                </button>
+                            ))}
+                        </div>
+                        
+                        <div className="flex justify-end gap-3">
+                            <button
+                                onClick={() => setShowShareModal(false)}
+                                disabled={shareLoading}
+                                className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

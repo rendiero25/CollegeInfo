@@ -10,6 +10,7 @@ import SignUp from "./pages/SignUp.jsx"
 import VerifyEmail from "./pages/VerifyEmail.jsx"
 import DashboardStudent from "./pages/DashboardStudent.jsx"
 import DashboardParent from "./pages/DashboardParent.jsx"
+import AuthDebugPanel from "./components/AuthDebugPanel.jsx"
 import DashboardAdmin from "./pages/DashboardAdmin.jsx"
 import ExploreColleges from "./pages/ExploreColleges.jsx"
 import ExploreMajors from "./pages/ExploreMajors.jsx"
@@ -41,6 +42,7 @@ const App = () => {
         <AuthProvider>
             <BrowserRouter>
                 <Header />
+                <AuthDebugPanel />
                 <Routes>
                     <Route path="/" element={<Index />} />
                     <Route path="/signin" element={<SignIn />} />

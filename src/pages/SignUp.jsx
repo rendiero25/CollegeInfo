@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendEmailVerification, signOut } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
 import { FaEye, FaEyeSlash, FaUser, FaUsers } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import SignUpImg from "../assets/pear/have-an-account.png"
 
@@ -16,7 +16,19 @@ const SignUp = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [info, setInfo] = useState(""); // For info messages
     const navigate = useNavigate();
+    const location = useLocation();
+
+    // Check if there's a message from SignIn page
+    useEffect(() => {
+        if (location.state?.message) {
+            setInfo(location.state.message);
+        }
+        if (location.state?.googleEmail) {
+            setEmail(location.state.googleEmail);
+        }
+    }, [location.state]);
 
     const createUserDocument = async (user) => {
         try {
@@ -162,6 +174,12 @@ const SignUp = () => {
                 </div>
 
                 <div className="flex flex-col justify-between items-center gap-2 max-w-md">
+                    {info && (
+                        <div className="w-full p-3 bg-blue-100 border border-blue-400 text-blue-700 rounded-md">
+                            {info}
+                        </div>
+                    )}
+
                     {error && (
                         <div className="w-full p-3 bg-red-100 border border-red-400 text-red-700 rounded-md">
                             {error}
@@ -174,7 +192,7 @@ const SignUp = () => {
                             <div className="flex flex-col gap-2 w-full">
                                 <label className="text-sm font-medium text-gray-700 mb-2">Select your role:</label>
                                 <div className="flex gap-4 w-full">
-                                    <label className={`flex-1 flex items-center justify-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition-all ${
+                                    <label className={`flex-1 flex items-center justify-center gap-3 p-2 border-2 rounded-xl cursor-pointer transition-all ${
                                         role === 'student' 
                                             ? 'border-blue-500 bg-blue-50 text-blue-700' 
                                             : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
@@ -186,11 +204,11 @@ const SignUp = () => {
                                             onChange={(e) => setRole(e.target.value)}
                                             className="sr-only"
                                         />
-                                        <FaUser className="w-5 h-5" />
+                                        <FaUser className="w-3 h-3" />
                                         <span className="font-medium">Student</span>
                                     </label>
                                     
-                                    <label className={`flex-1 flex items-center justify-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition-all ${
+                                    <label className={`flex-1 flex items-center justify-center gap-3 p-2 border-2 rounded-xl cursor-pointer transition-all ${
                                         role === 'parent' 
                                             ? 'border-purple-500 bg-purple-50 text-purple-700' 
                                             : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
