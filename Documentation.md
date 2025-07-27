@@ -1349,12 +1349,114 @@ Admin interface for managing user accounts with features including loading users
 - `completionPercentage`: Profile completion status
 - `missingFields`: Array of incomplete fields
 
-### src/components/ProtectedRoutes.jsx
-**Purpose**: Route protection component
-**Key Variables**:
-- `user`: Current user
-- `allowedRoles`: Array of permitted roles
-**Key Features**: Role-based access control, redirect handling
+### src/components/ProtectedRoutes.jsx (Complete Detailed Documentation)
+
+**Purpose**:  
+A sophisticated React component that implements comprehensive route protection and role-based access control for the CollegeInfoWebsite. This component serves as a gatekeeper for protected routes, ensuring that only authenticated users with appropriate roles can access specific sections of the application. It provides intelligent redirect handling, loading states, and seamless navigation between different user dashboards based on their roles.
+
+**Key Props**:  
+- `children`: React elements to render when access is granted
+- `allowedRoles`: Array of permitted user roles (e.g., ['admin', 'student', 'parent'])
+
+**State Dependencies**:  
+- **Authentication State**: Relies on `useAuth` context for current user authentication
+- **User Role**: Uses `userRole` from authentication context for role verification
+- **Loading State**: Monitors `loading` state to show appropriate UI during authentication checks
+
+**Core Functionality**:  
+
+**Authentication Flow**:  
+- **Loading State**: Displays animated spinner while checking authentication status
+- **Unauthenticated Users**: Automatically redirects to `/signin` with `replace` flag
+- **Authenticated Users**: Proceeds to role-based access verification
+
+**Role-Based Access Control**:  
+- **Role Validation**: Checks if user's role exists in `allowedRoles` array
+- **Unauthorized Access**: Redirects users to appropriate dashboard based on their role:
+  - **Admin users** → `/dashboard-admin`
+  - **Parent users** → `/dashboard-parent`
+  - **Student users** → `/dashboard-student`
+- **Authorized Access**: Renders protected content when role matches
+
+**UI States**:  
+
+**Loading State**:  
+- **Visual Design**: Centered spinner with professional styling
+- **Layout**: Full-screen flex container with centered content
+- **Animation**: Animated spinning loader with primary color border
+- **Accessibility**: Semantic HTML structure with proper ARIA attributes
+
+**Redirect Handling**:  
+- **Navigation Method**: Uses React Router's `Navigate` component with `replace` prop
+- **State Preservation**: Maintains navigation history without creating redirect loops
+- **URL Parameters**: Preserves query parameters during redirects
+
+**Error Handling**:  
+- **Graceful Degradation**: Handles edge cases like missing user roles
+- **Fallback Navigation**: Provides safe redirect paths for all user types
+- **Loading Edge Cases**: Prevents flash of content during authentication checks
+
+**Integration Points**:  
+- **React Router Integration**: Seamlessly works with React Router v6
+- **AuthContext Integration**: Deep integration with authentication system
+- **Route Configuration**: Used in App.jsx for defining protected routes
+
+**Usage Examples**:  
+```jsx
+// Protect admin-only routes
+<ProtectedRoute allowedRoles={['admin']}>
+  <DashboardAdmin />
+</ProtectedRoute>
+
+// Protect student routes
+<ProtectedRoute allowedRoles={['student']}>
+  <DashboardStudent />
+</ProtectedRoute>
+
+// Protect parent routes
+<ProtectedRoute allowedRoles={['parent']}>
+  <DashboardParent />
+</ProtectedRoute>
+
+// Protect routes for multiple roles
+<ProtectedRoute allowedRoles={['student', 'parent']}>
+  <ExploreColleges />
+</ProtectedRoute>
+```
+
+**Styling and UX Features**:  
+- **Responsive Design**: Adapts to all screen sizes
+- **Loading Animation**: Smooth transition between states
+- **Visual Feedback**: Clear indication of authentication processing
+- **Accessibility**: Keyboard navigation support and screen reader compatibility
+
+**Performance Considerations**:  
+- **Efficient Rendering**: Minimal re-renders during authentication checks
+- **Memory Management**: Proper cleanup of authentication listeners
+- **State Optimization**: Uses React hooks for optimal state management
+
+**Security Features**:  
+- **Role Enforcement**: Strict role checking prevents unauthorized access
+- **Authentication Validation**: Verifies user authentication before role checking
+- **Secure Redirects**: Uses replace navigation to prevent back-button issues
+
+**Dependencies**:  
+- React Router DOM (Navigate component)
+- React (useContext, component lifecycle)
+- Custom AuthContext (useAuth hook)
+- Tailwind CSS (styling utilities)
+
+**Error Scenarios**:  
+- **Missing User Role**: Redirects to default dashboard
+- **Invalid Role**: Redirects to appropriate dashboard based on actual role
+- **Network Issues**: Maintains loading state until authentication resolves
+- **Session Expiry**: Automatically redirects to sign-in page
+
+**Testing Considerations**:  
+- **Unit Tests**: Test role-based access for different user types
+- **Integration Tests**: Verify redirect behavior with React Router
+- **Edge Case Tests**: Handle missing roles and loading states
+- **Accessibility Tests**: Ensure proper ARIA attributes and keyboard navigation
 
 ## Context Files
 
