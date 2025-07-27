@@ -1625,14 +1625,165 @@ const recentActivities = await getActivityLogs(50, 'search');
 - Detailed error logging for debugging
 - User-friendly error messages in UI
 
-### src/hooks/useBookmark.js
-**Purpose**: Bookmark management hook
-**Key Variables**:
-- `bookmarks`: User's bookmarked items
+### src/hooks/useBookmark.js (Complete Detailed Documentation)
+
+**Purpose**:  
+A sophisticated React custom hook that provides comprehensive bookmark management functionality for universities and scholarships. This hook serves as the central system for managing user bookmarks with real-time synchronization, persistent storage, and seamless integration with the application's recommendation system.
+
+**Core Architecture**:  
+The hook implements a modular design pattern with specialized functions for different types of bookmarks, integrating seamlessly with Firebase Firestore for data persistence and real-time updates.
+
+**State Dependencies**:  
+- **Authentication**: Requires `currentUser` from `useAuth` context for user identification
+- **Real-time Updates**: Integrates with Firestore listeners for live data synchronization
+- **Loading States**: Manages loading states for asynchronous operations
+
 **Key Functions**:
-- `addBookmark`: Add new bookmark
-- `removeBookmark`: Remove bookmark
-- `isBookmarked`: Check bookmark status
+
+### 1. `toggleUniversityBookmark()` - University Bookmark Toggle
+**Purpose**: Toggles university bookmark status with comprehensive validation and error handling
+**Parameters**: 
+- `universityData` (Object): Complete university data including id, name, country, majors, programs, ranking, etc.
+**Returns**: Promise<boolean> - New bookmark status (true if bookmarked, false if removed)
+**Process**:
+1. Validates user authentication and university data
+2. Checks current bookmark status using `isUniversityBookmarked()`
+3. If bookmarked: removes bookmark using `removeUniversityBookmark()`
+4. If not bookmarked: adds bookmark using `bookmarkUniversity()`
+5. Returns success status and handles errors gracefully
+6. Updates loading state during operations
+
+### 2. `toggleScholarshipBookmark()` - Scholarship Bookmark Toggle
+**Purpose**: Toggles scholarship bookmark status with comprehensive validation and error handling
+**Parameters**: 
+- `scholarshipData` (Object): Complete scholarship data including id, name, description, amount, type, etc.
+**Returns**: Promise<boolean> - New bookmark status (true if bookmarked, false if removed)
+**Process**:
+1. Validates user authentication and scholarship data
+2. Checks current bookmark status using `isScholarshipBookmarked()`
+3. If bookmarked: removes bookmark using `removeScholarshipBookmark()`
+4. If not bookmarked: adds bookmark using `bookmarkScholarship()`
+5. Returns success status and handles errors gracefully
+6. Updates loading state during operations
+
+### 3. `checkUniversityBookmark()` - University Bookmark Status Check
+**Purpose**: Checks if a specific university is bookmarked by the current user
+**Parameters**: 
+- `universityId` (String): Unique identifier of the university
+**Returns**: Promise<boolean> - Bookmark status (true if bookmarked, false otherwise)
+**Process**:
+1. Validates user authentication and university ID
+2. Queries Firestore for bookmark status
+3. Returns boolean result with error handling
+
+### 4. `checkScholarshipBookmark()` - Scholarship Bookmark Status Check
+**Purpose**: Checks if a specific scholarship is bookmarked by the current user
+**Parameters**: 
+- `scholarshipId` (String): Unique identifier of the scholarship
+**Returns**: Promise<boolean> - Bookmark status (true if bookmarked, false otherwise)
+**Process**:
+1. Validates user authentication and scholarship ID
+2. Queries Firestore for bookmark status
+3. Returns boolean result with error handling
+
+### 5. `getAllBookmarks()` - Complete Bookmark Retrieval
+**Purpose**: Retrieves all bookmarks for the current user (both universities and scholarships)
+**Returns**: Promise<Object> - Object containing universities and scholarships arrays
+**Structure**:
+```javascript
+{
+  universities: Array<UniversityObject>,
+  scholarships: Array<ScholarshipObject>
+}
+```
+**Process**:
+1. Validates user authentication
+2. Fetches university bookmarks using `getUniversityBookmarks()`
+3. Fetches scholarship bookmarks using `getScholarshipBookmarks()`
+4. Returns combined result with error handling
+
+### 6. `getBookmarkCount()` - Total Bookmark Count
+**Purpose**: Retrieves the total count of bookmarks for the current user
+**Returns**: Promise<number> - Total count of all bookmarks (universities + scholarships)
+**Process**:
+1. Validates user authentication
+2. Queries Firestore for total bookmark count
+3. Returns numeric result with error handling
+
+**Data Structure**:  
+All bookmarks follow a standardized format in Firestore:
+```javascript
+// University Bookmark
+{
+  userId: string,
+  universityId: string,
+  universityData: Object, // Complete university information
+  timestamp: serverTimestamp()
+}
+
+// Scholarship Bookmark
+{
+  userId: string,
+  scholarshipId: string,
+  scholarshipData: Object, // Complete scholarship information
+  timestamp: serverTimestamp()
+}
+```
+
+**Integration Points**:
+- **Firebase Firestore**: Direct integration with Firestore collections
+- **BookmarkService**: Backend service for bookmark operations
+- **AuthContext**: Authentication state management
+- **ActivityLogger**: Tracks bookmark-related activities
+
+**Performance Features**:
+- **Memoization**: Uses `useCallback` for function optimization
+- **Error Handling**: Graceful degradation with console warnings
+- **Loading States**: Provides visual feedback during operations
+- **Memory Management**: Proper cleanup of subscriptions
+
+**Security Considerations**:
+- **Authentication Validation**: Ensures only authenticated users can manage bookmarks
+- **Data Validation**: Validates all bookmark data before storage
+- **Privacy Compliance**: Respects user privacy and data retention policies
+
+**Usage Examples**:
+```javascript
+// Basic bookmark toggle
+const { toggleUniversityBookmark, checkUniversityBookmark } = useBookmark();
+await toggleUniversityBookmark(universityData);
+const isBookmarked = await checkUniversityBookmark(universityId);
+
+// Get all bookmarks
+const { getAllBookmarks } = useBookmark();
+const allBookmarks = await getAllBookmarks();
+
+// Get bookmark count
+const { getBookmarkCount } = useBookmark();
+const totalCount = await getBookmarkCount();
+```
+
+**Error Handling**:
+- Console warnings for unauthenticated users
+- Graceful fallback for network failures
+- Detailed error logging for debugging
+- User-friendly error messages in UI
+
+**Dependencies**:
+- React (useState, useCallback, useContext)
+- Firebase/Firestore
+- Custom AuthContext
+- BookmarkService backend integration
+
+**Loading States**:
+- **Boolean loading state**: Indicates active bookmark operations
+- **Visual feedback**: Provides loading indicators during async operations
+- **State management**: Properly manages loading states across all functions
+
+**Real-time Features**:
+- **Live updates**: Bookmarks are synchronized in real-time across sessions
+- **Cross-device sync**: Bookmarks sync across all user devices
+- **Immediate feedback**: Changes are reflected immediately in the UI
 
 ### src/hooks/useProfileCompletion.js
 **Purpose**: Profile completion tracking

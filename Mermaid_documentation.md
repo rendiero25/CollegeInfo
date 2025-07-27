@@ -2024,6 +2024,298 @@ flowchart TD
 
 These diagrams provide comprehensive visual documentation for the CollegeInfoWebsite project, covering system architecture, data flows, component interactions, and user workflows including the new ExploreMajors functionality.
 
+### useBookmark Hook Mermaid Diagrams
+
+```mermaid
+graph TD
+    A[useBookmark Hook] --> B[State Management]
+    A --> C[Bookmark Operations]
+    A --> D[Data Validation]
+    A --> E[Error Handling]
+    A --> F[Firebase Integration]
+    
+    B --> B1[loading: Boolean]
+    B --> B2[currentUser: Object]
+    
+    C --> C1[toggleUniversityBookmark]
+    C --> C2[toggleScholarshipBookmark]
+    C --> C3[checkUniversityBookmark]
+    C --> C4[checkScholarshipBookmark]
+    C --> C5[getAllBookmarks]
+    C --> C6[getBookmarkCount]
+    
+    C1 --> D1[Validate universityData]
+    C1 --> D2[Check current status]
+    C1 --> D3[Add/Remove bookmark]
+    
+    C2 --> D4[Validate scholarshipData]
+    C2 --> D5[Check current status]
+    C2 --> D6[Add/Remove bookmark]
+    
+    C3 --> D7[Validate universityId]
+    C3 --> D8[Query Firestore]
+    
+    C4 --> D9[Validate scholarshipId]
+    C4 --> D10[Query Firestore]
+    
+    C5 --> D11[Fetch university bookmarks]
+    C5 --> D12[Fetch scholarship bookmarks]
+    
+    C6 --> D13[Count total bookmarks]
+    
+    D --> E1[Authentication validation]
+    D --> E2[Data format validation]
+    
+    E --> E3[Console error logging]
+    E --> E4[Graceful error handling]
+    
+    F --> F1[Firestore collections]
+    F --> F2[BookmarkService integration]
+    F --> F3[Real-time synchronization]
+```
+
+### useBookmark Data Flow
+
+```mermaid
+sequenceDiagram
+    participant Component as React Component
+    participant Hook as useBookmark
+    participant Service as BookmarkService
+    participant Firestore as Firestore
+    participant Auth as AuthContext
+    
+    Component->>Hook: useBookmark()
+    Hook->>Auth: Get currentUser
+    Auth-->>Hook: Return user object
+    
+    Component->>Hook: toggleUniversityBookmark(universityData)
+    Hook->>Hook: Validate user and data
+    Hook->>Service: Check current bookmark status
+    Service->>Firestore: Query bookmarks collection
+    Firestore-->>Service: Return bookmark status
+    
+    alt Already Bookmarked
+        Service->>Firestore: Remove bookmark
+        Firestore-->>Service: Success confirmation
+        Service-->>Hook: Return false (removed)
+    else Not Bookmarked
+        Service->>Firestore: Add bookmark
+        Firestore-->>Service: Success confirmation
+        Service-->>Hook: Return true (added)
+    end
+    
+    Hook-->>Component: Return new status
+    
+    Component->>Hook: getAllBookmarks()
+    Hook->>Service: Fetch all bookmarks
+    Service->>Firestore: Query university bookmarks
+    Service->>Firestore: Query scholarship bookmarks
+    Firestore-->>Service: Return bookmark arrays
+    Service-->>Hook: Return combined bookmarks
+    Hook-->>Component: Return {universities, scholarships}
+```
+
+### Bookmark Toggle Flow
+
+```mermaid
+flowchart TD
+    A[User Action] --> B{Toggle Bookmark}
+    B --> C[Validate Authentication]
+    C -->|Valid| D[Check Current Status]
+    C -->|Invalid| E[Show Warning]
+    
+    D --> F{Already Bookmarked?}
+    F -->|Yes| G[Remove Bookmark]
+    F -->|No| H[Add Bookmark]
+    
+    G --> I[Update Firestore]
+    H --> I
+    
+    I --> J[Update UI State]
+    J --> K[Return New Status]
+    
+    E --> L[Log Error]
+    L --> M[Return False]
+```
+
+### Bookmark Retrieval Flow
+
+```mermaid
+flowchart TD
+    A[Request Bookmarks] --> B{User Authenticated?}
+    B -->|Yes| C[Fetch University Bookmarks]
+    B -->|No| D[Return Empty Arrays]
+    
+    C --> E[Fetch Scholarship Bookmarks]
+    E --> F[Combine Results]
+    F --> G[Return Structured Data]
+    
+    D --> H[Log Warning]
+    H --> G
+    
+    G --> I[Update Component State]
+```
+
+### Bookmark Error Handling
+
+```mermaid
+flowchart TD
+    A[Bookmark Operation] --> B{Try Operation}
+    B --> C[Validate Inputs]
+    C --> D[Execute Firestore Query]
+    
+    B -->|Error| E[Catch Exception]
+    E --> F{Error Type}
+    
+    F -->|Network| G[Log Network Error]
+    F -->|Permission| H[Log Permission Error]
+    F -->|Data| I[Log Data Error]
+    
+    G --> J[Display User Message]
+    H --> J
+    I --> J
+    
+    J --> K[Return Safe Default]
+```
+
+### Bookmark State Management
+
+```mermaid
+stateDiagram-v2
+    [*] --> Initializing
+    Initializing --> Ready
+    
+    Ready --> Loading: Operation Start
+    Loading --> Success: Operation Complete
+    Loading --> Error: Operation Failed
+    
+    Success --> Ready: Update State
+    Error --> Ready: Handle Error
+    
+    Ready --> Fetching: Get Bookmarks
+    Fetching --> Displaying: Data Retrieved
+    Displaying --> Ready: Update UI
+```
+
+### Bookmark UI Integration
+
+```mermaid
+graph TD
+    A[React Components] --> B[useBookmark Hook]
+    B --> C[Bookmark Operations]
+    
+    C --> D[University Cards]
+    C --> E[Scholarship Cards]
+    C --> F[Profile Pages]
+    C --> G[Dashboard Views]
+    
+    D --> H[Toggle Button]
+    D --> I[Bookmark Icon]
+    
+    E --> J[Toggle Button]
+    E --> K[Bookmark Icon]
+    
+    F --> L[Bookmark Status]
+    F --> M[Toggle Action]
+    
+    G --> N[Bookmarked Items List]
+    G --> O[Bookmark Count]
+```
+
+### Bookmark Data Structure
+
+```mermaid
+erDiagram
+    USER {
+        string uid
+        string email
+        string displayName
+    }
+    
+    UNIVERSITY_BOOKMARK {
+        string userId
+        string universityId
+        object universityData
+        timestamp createdAt
+    }
+    
+    SCHOLARSHIP_BOOKMARK {
+        string userId
+        string scholarshipId
+        object scholarshipData
+        timestamp createdAt
+    }
+    
+    USER ||--o{ UNIVERSITY_BOOKMARK : has
+    USER ||--o{ SCHOLARSHIP_BOOKMARK : has
+```
+
+### Bookmark Performance Optimization
+
+```mermaid
+flowchart TD
+    A[Performance Optimization] --> B[Memoization]
+    A --> C[Debouncing]
+    A --> D[Caching]
+    
+    B --> B1[useCallback for functions]
+    B --> B2[Prevent unnecessary re-renders]
+    
+    C --> C1[Debounce rapid toggles]
+    C --> C2[Batch operations]
+    
+    D --> D1[Cache bookmark status]
+    D --> D2[Optimize Firestore queries]
+```
+
+### Bookmark Security Flow
+
+```mermaid
+flowchart TD
+    A[Security Check] --> B[Authentication Required]
+    B --> C[Validate User Token]
+    C --> D[Check Firestore Rules]
+    
+    D --> E{Permission Granted?}
+    E -->|Yes| F[Allow Operation]
+    E -->|No| G[Deny Operation]
+    
+    F --> H[Log Activity]
+    G --> I[Log Security Event]
+    
+    H --> J[Complete Operation]
+    I --> K[Return Error]
+```
+
+### Bookmark Testing Architecture
+
+```mermaid
+graph TD
+    A[Bookmark Testing] --> B[Unit Tests]
+    A --> C[Integration Tests]
+    A --> D[End-to-End Tests]
+    
+    B --> B1[Function validation]
+    B --> B2[Error handling]
+    B --> B3[State management]
+    
+    C --> C1[Firestore integration]
+    C --> C2[Authentication flow]
+    C --> C3[Real-time updates]
+    
+    D --> D1[User interaction flow]
+    D --> D2[Cross-device sync]
+    D --> D3[Performance testing]
+```
+    D --> D3[Performance testing]
+    D --> D2[Optimize Firestore queries]
+    USER ||--o{ SCHOLARSHIP_BOOKMARK : has
+    G --> O[Bookmark Count]
+    Displaying --> Ready: Update UI
+    J --> K[Return Safe Default]
+    L --> M[Return False]
+    Hook-->>Component: Return {universities, scholarships}
+
 ## UniversityRecommendations Component (Complete Mermaid Documentation)
 
 ### UniversityRecommendations Component Architecture
