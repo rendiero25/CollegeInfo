@@ -5,7 +5,9 @@ import {
     getDocs, 
     doc, 
     getDoc,
-    updateDoc
+    updateDoc,
+    addDoc,
+    serverTimestamp
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { sendParentConnectionRequest } from './NotificationService';
@@ -47,7 +49,34 @@ export const getAllStudents = async () => {
  */
 export const sendConnectionRequest = async (parentId, studentId, parentName) => {
     try {
-        // Send notification to student
+        // Get student name from user document
+        let studentName = '';
+        try {
+            const studentDoc = await getDoc(doc(db, 'users', studentId));
+            if (studentDoc.exists()) {
+                const studentData = studentDoc.data();
+                studentName = studentData.name || studentData.fullName || studentData.email || 'Student';
+            }
+        } catch (error) {
+            console.warn('Could not fetch student name:', error);
+            studentName = 'Student';
+        }
+
+        // 1. Create connection record in parent_student_connections collection
+        const connectionData = {
+            parentId: parentId,
+            parentName: parentName,
+            studentId: studentId,
+            studentName: studentName,
+            status: 'pending',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+        };
+
+        await addDoc(collection(db, 'parent_student_connections'), connectionData);
+        console.log('✅ Connection record created in parent_student_connections collection');
+
+        // 2. Send notification to student
         await sendParentConnectionRequest(parentId, studentId, parentName);
         
         console.log('✅ Connection request sent successfully');
@@ -72,7 +101,7 @@ export const getConnectedChildren = async (parentId) => {
         const connectionsQuery = query(
             connectionsRef,
             where('parentId', '==', parentId),
-            where('status', '==', 'approved')
+            where('status', 'in', ['approved', 'accepted', 'active'])
         );
         
         const connectionsSnapshot = await getDocs(connectionsQuery);

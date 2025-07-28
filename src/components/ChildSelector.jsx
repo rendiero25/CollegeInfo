@@ -1,13 +1,61 @@
 import React, { useState, useEffect } from 'react';
-import Select from 'react-select';
-import { getAllStudents, sendConnectionRequest, getConnectedChildren } from '../services/ParentStudentService';
-import { auth } from '../firebase/config';
+import { auth, db } from '../firebase/config';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { getConnectedChildren, sendConnectionRequest } from '../services/ParentStudentConnectionService';
 
-const ChildSelector = ({ onChildSelect, selectedChild, connectionStatus, currentUser, onSendRequest, showNotification }) => {
+const ChildSelector = ({ onChildSelect, selectedChild, showNotification, currentUser, userData }) => {
     const [students, setStudents] = useState([]);
     const [connectedChildren, setConnectedChildren] = useState([]);
     const [loading, setLoading] = useState(false);
     const [sending, setSending] = useState(false);
+
+    // Load students from Firestore users collection with role "student"
+    const loadStudents = async () => {
+        try {
+            console.log('🔄 Loading students from Firestore...');
+            const usersRef = collection(db, 'users');
+            const q = query(usersRef, where('role', '==', 'student'));
+            const snapshot = await getDocs(q);
+            
+            const studentsList = [];
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                studentsList.push({
+                    id: doc.id,
+                    uid: doc.id,
+                    name: data.fullName || data.name || data.displayName || 'Unknown Student',
+                    email: data.email,
+                    university: data.university || 'Not specified',
+                    major: data.major || 'Not specified',
+                    ...data
+                });
+            });
+            
+            console.log('✅ Students loaded:', studentsList.length);
+            setStudents(studentsList);
+            return studentsList;
+        } catch (error) {
+            console.error('❌ Error loading students:', error);
+            throw error;
+        }
+    };
+
+    // Load connected children for current parent
+    const loadConnectedChildren = async () => {
+        if (!auth.currentUser?.uid) return [];
+        
+        try {
+            console.log('🔄 Loading connected children...');
+            const connectedChildrenData = await getConnectedChildren(auth.currentUser.uid);
+            
+            console.log('✅ Connected children loaded:', connectedChildrenData.length);
+            setConnectedChildren(connectedChildrenData);
+            return connectedChildrenData;
+        } catch (error) {
+            console.error('❌ Error loading connected children:', error);
+            return [];
+        }
+    };
 
     // Initial data loading - only run once when component mounts
     useEffect(() => {
@@ -22,114 +70,69 @@ const ChildSelector = ({ onChildSelect, selectedChild, connectionStatus, current
             setLoading(true);
             try {
                 console.log('🔄 ChildSelector: Loading data...');
-                const [allStudents, children] = await Promise.all([
-                    getAllStudents(),
-                    getConnectedChildren(auth.currentUser.uid)
+                
+                // Load real data from Firestore
+                await Promise.all([
+                    loadStudents(),
+                    loadConnectedChildren()
                 ]);
 
-                console.log('📊 ChildSelector: Data loaded', {
-                    students: allStudents.length,
-                    connectedChildren: children.length
-                });
-                
-                console.log('🔍 Connected children details:', children);
-                console.log('🔍 All students details:', allStudents);
-
-                setStudents(allStudents);
-                setConnectedChildren(children);
-
-                // No auto-selection to prevent loops
-                // User will manually select child from dropdown
+                console.log('📊 ChildSelector: Data loaded successfully');
                 
             } catch (error) {
-                console.error('Error loading data:', error);
+                console.error('❌ Error loading data:', error);
+                displayNotification('Failed to load student data. Please refresh the page.', 'error');
             } finally {
                 setLoading(false);
             }
         };
 
         loadData();
-    }, []); // Only run on mount
-
-    // Separate effect for periodic refresh - less frequent and more controlled
-    useEffect(() => {
-        let refreshInterval;
-        let isComponentMounted = true;
-        
-        // Only set up interval if user is authenticated
-        if (auth.currentUser?.uid) {
-            refreshInterval = setInterval(async () => {
-                if (!isComponentMounted || !auth.currentUser?.uid) {
-                    return;
-                }
-                
-                console.log('🔄 ChildSelector: Auto-refreshing connected children...');
-                try {
-                    const [allStudents, children] = await Promise.all([
-                        getAllStudents(),
-                        getConnectedChildren(auth.currentUser.uid)
-                    ]);
-
-                    if (isComponentMounted) {
-                        setStudents(allStudents);
-                        setConnectedChildren(children);
-                        
-                        console.log('📊 ChildSelector: Auto-refresh completed', {
-                            students: allStudents.length,
-                            connectedChildren: children.length
-                        });
-                    }
-                } catch (error) {
-                    console.error('Error during auto-refresh:', error);
-                }
-            }, 180000); // Increased to 3 minutes to prevent loops
-        }
-
-        return () => {
-            isComponentMounted = false;
-            if (refreshInterval) {
-                clearInterval(refreshInterval);
-            }
-        };
-    }, []); // Remove dependency to prevent re-creation of interval
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const handleSendConnectionRequest = async (studentId, studentName) => {
-        // Validate inputs
         if (!auth.currentUser || !auth.currentUser.uid) {
             console.warn('Cannot send connection request: user not authenticated');
-            // Try to use the project's notification system
             displayNotification('Please log in to send connection requests.', 'error');
             return;
         }
 
         if (!studentId || !studentName) {
             console.warn('Cannot send connection request: invalid student data');
+            displayNotification('Invalid student data. Please try again.', 'error');
+            return;
+        }
+
+        if (!currentUser || !userData) {
+            console.warn('Cannot send connection request: parent data not available');
+            displayNotification('Parent data not loaded. Please refresh the page.', 'error');
             return;
         }
 
         setSending(true);
         try {
-            const parentName = auth.currentUser.displayName || 'Parent';
-            await sendConnectionRequest(auth.currentUser.uid, studentId, parentName);
+            console.log('🔄 Sending connection request to student:', studentId);
             
-            // Try to use the project's notification system
+            const parentName = userData.name || userData.email || 'Parent';
+            
+            // Send connection request using the new service
+            await sendConnectionRequest(currentUser.uid, studentId, parentName);
+
+            console.log('✅ Connection request sent successfully');
+            
             displayNotification(
-                `Connection request sent to ${studentName}. They will receive a notification to accept your request.`,
+                `✅ Connection request sent to ${studentName}. They will receive a notification to accept your request.`,
                 'success'
             );
             
-            // Refresh connected children list after sending request
-            setTimeout(async () => {
-                try {
-                    const updatedChildren = await getConnectedChildren(auth.currentUser.uid);
-                    setConnectedChildren(updatedChildren);
-                } catch (error) {
-                    console.error('Error refreshing connected children:', error);
-                }
+            // Refresh data to show updated status
+            setTimeout(() => {
+                loadConnectedChildren();
             }, 1000);
             
         } catch (error) {
-            console.error('Error sending connection request:', error);
+            console.error('❌ Error sending connection request:', error);
             displayNotification('Failed to send connection request. Please try again.', 'error');
         } finally {
             setSending(false);
@@ -166,15 +169,14 @@ const ChildSelector = ({ onChildSelect, selectedChild, connectionStatus, current
         setLoading(true);
         try {
             console.log('🔄 Manual refresh triggered...');
-            const [allStudents, children] = await Promise.all([
-                getAllStudents(),
-                getConnectedChildren(auth.currentUser.uid)
+            
+            // Load real data from Firestore
+            const [studentsData, connectedData] = await Promise.all([
+                loadStudents(),
+                loadConnectedChildren()
             ]);
 
-            setStudents(allStudents);
-            setConnectedChildren(children);
-
-            displayNotification(`✅ Daftar anak berhasil di-refresh! Ditemukan ${children.length} anak.`, 'success');
+            displayNotification(`✅ Daftar anak berhasil di-refresh! Ditemukan ${connectedData.length} anak terhubung dari ${studentsData.length} mahasiswa.`, 'success');
         } catch (error) {
             console.error('Error refreshing data:', error);
             displayNotification('❌ Gagal refresh data. Silakan coba lagi.', 'error');
@@ -183,16 +185,20 @@ const ChildSelector = ({ onChildSelect, selectedChild, connectionStatus, current
         }
     };
 
-    const handleChildChange = (selectedOption) => {
-        if (selectedOption) {
-            const childData = {
-                uid: selectedOption.value,
-                id: selectedOption.value,
-                name: selectedOption.data.name,
-                email: selectedOption.data.email,
-                ...selectedOption.data
-            };
-            onChildSelect(childData);
+    const handleChildChange = (event) => {
+        const selectedId = event.target.value;
+        if (selectedId) {
+            const child = [...connectedChildren, ...students].find(s => s.id === selectedId);
+            if (child) {
+                const childData = {
+                    uid: child.id,
+                    id: child.id,
+                    name: child.name,
+                    email: child.email,
+                    ...child
+                };
+                onChildSelect(childData);
+            }
         } else {
             onChildSelect(null);
         }
@@ -218,13 +224,13 @@ const ChildSelector = ({ onChildSelect, selectedChild, connectionStatus, current
             if (childId && child.email) {
                 options.push({
                     value: childId,
-                    label: `${displayName} - ${child.email}`,
+                    label: `${displayName} - ${child.email} (Connected)`,
                     data: child,
                     isConnected: true
                 });
                 console.log(`✅ Added connected child option:`, {
                     value: childId,
-                    label: `${displayName} - ${child.email}`,
+                    label: `${displayName} - ${child.email} (Connected)`,
                     isConnected: true
                 });
             } else {
@@ -261,26 +267,6 @@ const ChildSelector = ({ onChildSelect, selectedChild, connectionStatus, current
         return options;
     };
 
-    const selectStyles = {
-        control: (provided, state) => ({
-            ...provided,
-            minHeight: '40px',
-            borderColor: state.isFocused ? '#3b82f6' : '#d1d5db',
-            boxShadow: state.isFocused ? '0 0 0 1px #3b82f6' : 'none',
-            '&:hover': {
-                borderColor: '#3b82f6'
-            }
-        }),
-        placeholder: (provided) => ({
-            ...provided,
-            color: '#6b7280'
-        }),
-        singleValue: (provided) => ({
-            ...provided,
-            color: '#1f2937'
-        })
-    };
-
     if (loading) {
         return (
             <div className="mb-6">
@@ -291,6 +277,8 @@ const ChildSelector = ({ onChildSelect, selectedChild, connectionStatus, current
             </div>
         );
     }
+
+    const options = getOptions();
 
     return (
         <div className="mb-6">
@@ -320,36 +308,20 @@ const ChildSelector = ({ onChildSelect, selectedChild, connectionStatus, current
                         </>
                     )}
                 </button>
-                <button
-                    onClick={() => {
-                        console.log('🔧 DEBUG INFO:');
-                        console.log('Connected Children:', connectedChildren);
-                        console.log('All Students:', students);
-                        console.log('Selected Child:', selectedChild);
-                        console.log('Options:', getOptions());
-                    }}
-                    className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors ml-2"
-                    title="Debug info"
-                >
-                    🔧 Debug
-                </button>
             </div>
-            <Select
-                value={selectedChild ? {
-                    value: selectedChild.id || selectedChild.uid,
-                    label: `${selectedChild.name || selectedChild.fullName || selectedChild.displayName || 'Unknown'} - ${selectedChild.email}`,
-                    data: selectedChild,
-                    isConnected: connectedChildren.some(child => child.id === selectedChild.id)
-                } : null}
+            
+            <select
+                value={selectedChild ? (selectedChild.id || selectedChild.uid) : ''}
                 onChange={handleChildChange}
-                options={getOptions()}
-                styles={selectStyles}
-                placeholder="Choose a student to connect with..."
-                isSearchable
-                isClearable
-                noOptionsMessage={() => "No students found"}
-                className="w-full"
-            />
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+                <option value="">Choose a student to connect with...</option>
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
             
             {/* Display selected child info */}
             {selectedChild && (

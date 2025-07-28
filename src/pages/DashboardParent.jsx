@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit, where, addDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { createNotification } from '../services/NotificationService';
+import { sendConnectionRequest as sendConnectionRequestService } from '../services/ParentStudentService';
 import { 
     FaUser, 
     FaEnvelope, 
@@ -32,6 +32,7 @@ import {
     FaFileAlt,
     FaBookmark
 } from 'react-icons/fa';
+// eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'motion/react';
 import ChildSelector from '../components/ChildSelector';
 
@@ -43,6 +44,7 @@ const DashboardParent = () => {
     const [editData, setEditData] = useState({});
     const [selectedChild, setSelectedChild] = useState(null);
     const [childConnectionStatus, setChildConnectionStatus] = useState(null);
+    const [connectedChildren, setConnectedChildren] = useState([]);
     const [expandedSections, setExpandedSections] = useState({
         basicInfo: true,
         childSelector: true,
@@ -112,40 +114,51 @@ const DashboardParent = () => {
         console.log('👶 Child selection started:', child?.name || child?.email);
         console.log('👶 Raw child data received:', child);
         
-        // Validate child data
-        if (!child || (!child.uid && !child.id)) {
-            console.warn('❌ Invalid child data:', child);
+        // Enhanced child data validation
+        if (!child) {
+            console.warn('❌ Child data is null or undefined');
+            setSelectedChild(null);
+            setChildConnectionStatus(null);
             return;
         }
 
-        // Normalize child data
+        // Check for required fields
+        if (!child.uid && !child.id && !child.email) {
+            console.warn('❌ Invalid child data - missing required identifiers:', child);
+            showNotification('Invalid child data - missing required information', 'error');
+            return;
+        }
+
+        // Normalize child data with fallbacks
         const normalizedChild = {
             ...child,
-            uid: child.uid || child.id,
-            id: child.id || child.uid
+            uid: child.uid || child.id || `temp_${child.email}`,
+            id: child.id || child.uid || `temp_${child.email}`,
+            name: child.name || child.displayName || child.email?.split('@')[0] || 'Unknown Student',
+            email: child.email || ''
         };
 
         console.log('✅ Child normalized:', normalizedChild);
-        console.log('✅ Setting selected child:', normalizedChild.name || normalizedChild.email);
+        console.log('✅ Setting selected child:', normalizedChild.name);
         setSelectedChild(normalizedChild);
         
         // Check connection status with debounce
         if (currentUser?.uid) {
             const childId = normalizedChild.uid || normalizedChild.id;
-            if (childId) {
+            if (childId && childId !== 'temp_') {
                 // Use a small timeout to prevent immediate re-renders
                 setTimeout(() => {
                     checkConnectionStatus(childId);
                 }, 100);
             } else {
-                console.warn('⚠️ No valid child ID found');
-                setChildConnectionStatus(null);
+                console.warn('⚠️ No valid child ID found after normalization');
+                setChildConnectionStatus('pending');
             }
         } else {
             console.warn('⚠️ CurrentUser not available');
             setChildConnectionStatus(null);
         }
-    }, [currentUser?.uid, checkConnectionStatus]);
+    }, [currentUser?.uid, checkConnectionStatus, showNotification]);
 
     // Send connection request to child
     const sendConnectionRequest = useCallback(async () => {
@@ -165,43 +178,41 @@ const DashboardParent = () => {
         }
 
         try {
-            // Create connection request
-            const connectionData = {
-                parentId: currentUser.uid,
-                parentName: userData.name || userData.email,
-                studentId: selectedChild.uid,
-                studentName: selectedChild.name || selectedChild.email,
-                status: 'pending',
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
-            };
-
-            await addDoc(collection(db, 'parent_student_connections'), connectionData);
-
-            // Send notification to student
-            await createNotification(
-                selectedChild.uid,
-                'connection_request',
-                'Parent Connection Request',
-                `${userData.name || 'A parent'} wants to connect with you to support your educational journey.`,
-                {
-                    parentId: currentUser.uid,
-                    parentName: userData.name || userData.email
-                }
-            );
-
+            const parentName = userData.name || userData.email || 'Parent';
+            
+            // Use the ParentStudentService
+            await sendConnectionRequestService(currentUser.uid, selectedChild.uid, parentName);
+            
             setChildConnectionStatus('pending');
-            setSuccessMessage('Connection request sent successfully!');
-            setTimeout(() => setSuccessMessage(''), 3000);
+            showNotification('Connection request sent successfully!', 'success');
         } catch (error) {
             console.error('Error sending connection request:', error);
-            setSuccessMessage('Error sending connection request. Please try again.');
-            setTimeout(() => setSuccessMessage(''), 3000);
+            showNotification('Error sending connection request. Please try again.', 'error');
         }
     }, [selectedChild, currentUser, userData, showNotification]);
 
-    // Fetch user data
+    // Load connected children
+    const loadConnectedChildren = useCallback(async () => {
+        if (!currentUser?.uid) return;
+        
+        try {
+            const { getConnectedChildren } = await import('../services/ParentStudentConnectionService');
+            const connectedChildrenData = await getConnectedChildren(currentUser.uid);
+            
+            setConnectedChildren(connectedChildrenData);
+            
+            // Auto-select first connected child if available
+            if (connectedChildrenData.length > 0) {
+                setSelectedChild(connectedChildrenData[0]);
+                setChildConnectionStatus('accepted'); // Already connected
+            }
+            
+        } catch (error) {
+            console.error('Error loading connected children:', error);
+        }
+    }, [currentUser?.uid]);
 
+    // Fetch user data
     useEffect(() => {
         const fetchUserData = async () => {
             try {
@@ -228,6 +239,10 @@ const DashboardParent = () => {
                     
                     setRecentActivities(activities);
                 }
+
+                // Load connected children
+                await loadConnectedChildren();
+                
             } catch (error) {
                 console.error('Error fetching user data:', error);
             } finally {
@@ -238,7 +253,7 @@ const DashboardParent = () => {
         if (currentUser && !authLoading) {
             fetchUserData();
         }
-    }, [currentUser, authLoading]);
+    }, [currentUser, authLoading, loadConnectedChildren]);
 
     const handleSaveProfile = async () => {
         try {
@@ -636,32 +651,104 @@ const DashboardParent = () => {
                     </AnimatePresence>
                 </div>
 
-                {/* Child Selector Section */}
-                <div className="mb-8">
-                    <ChildSelector 
-                        onChildSelect={handleChildSelect}
-                        selectedChild={selectedChild}
-                        connectionStatus={childConnectionStatus}
-                        currentUser={currentUser}
-                        onSendRequest={sendConnectionRequest}
-                        showNotification={showNotification}
-                    />
-                </div>
+                {/* Child Selector Section - Only show if no connected children */}
+                {connectedChildren.length === 0 && (
+                    <div className="mb-8">
+                        <ChildSelector 
+                            onChildSelect={handleChildSelect}
+                            selectedChild={selectedChild}
+                            connectionStatus={childConnectionStatus}
+                            currentUser={currentUser}
+                            userData={userData}
+                            onSendRequest={sendConnectionRequest}
+                            showNotification={showNotification}
+                        />
+                    </div>
+                )}
 
-                {/* Connected Child Information */}
-                {selectedChild && childConnectionStatus === 'approved' && (
+                {/* Connected Child Information - Show ONLY if connected children exist */}
+                {connectedChildren.length > 0 && (
                     <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
-                        <h3 className="text-xl font-bold text-gray-800 mb-4">
-                            Connected with {selectedChild.name}
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-4">
-                                <h4 className="text-lg font-semibold text-gray-700">Child's Universities</h4>
-                                <p className="text-gray-600">Universities shared by your child will appear here</p>
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-xl font-bold text-gray-800">
+                                <FaLink className="inline mr-2 text-green-600" />
+                                Connected with {connectedChildren[0]?.name || connectedChildren[0]?.fullName || connectedChildren[0]?.email || 'Student'}
+                            </h3>
+                            <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                                <FaCheckCircle className="mr-1" />
+                                Connected
+                            </span>
+                        </div>
+                        
+                        {/* Child's Basic Information */}
+                        <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                            <h4 className="text-lg font-semibold text-gray-700 mb-3 flex items-center">
+                                <FaChild className="mr-2 text-blue-600" />
+                                Student Information
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="flex items-center">
+                                    <FaUser className="text-gray-400 mr-2" />
+                                    <span className="text-gray-600">Name:</span>
+                                    <span className="ml-2 font-medium">{connectedChildren[0]?.name || connectedChildren[0]?.fullName || 'Not specified'}</span>
+                                </div>
+                                <div className="flex items-center">
+                                    <FaEnvelope className="text-gray-400 mr-2" />
+                                    <span className="text-gray-600">Email:</span>
+                                    <span className="ml-2 font-medium">{connectedChildren[0]?.email || 'Not specified'}</span>
+                                </div>
+                                {connectedChildren[0]?.phone && (
+                                    <div className="flex items-center">
+                                        <FaPhone className="text-gray-400 mr-2" />
+                                        <span className="text-gray-600">Phone:</span>
+                                        <span className="ml-2 font-medium">{connectedChildren[0].phone}</span>
+                                    </div>
+                                )}
+                                {connectedChildren[0]?.dateOfBirth && (
+                                    <div className="flex items-center">
+                                        <FaBirthdayCake className="text-gray-400 mr-2" />
+                                        <span className="text-gray-600">Birth Date:</span>
+                                        <span className="ml-2 font-medium">{connectedChildren[0].dateOfBirth}</span>
+                                    </div>
+                                )}
                             </div>
+                        </div>
+
+                        {/* Connection Status and Actions */}
+                        <div className="grid grid-cols-1 gap-6">
                             <div className="space-y-4">
-                                <h4 className="text-lg font-semibold text-gray-700">Child's Scholarships</h4>
-                                <p className="text-gray-600">Scholarships shared by your child will appear here</p>
+                                <h4 className="text-lg font-semibold text-gray-700 flex items-center">
+                                    <FaShare className="mr-2 text-purple-600" />
+                                    Sharing Options
+                                </h4>
+                                <div className="space-y-2">
+                                    <p className="text-gray-600 text-sm">You can share universities and scholarships with this student by:</p>
+                                    <ul className="text-sm text-gray-600 space-y-1 ml-4">
+                                        <li>• Browsing university profiles and clicking "Share to Child"</li>
+                                        <li>• Browsing scholarship profiles and clicking "Share to Child"</li>
+                                        <li>• They will receive notifications about your recommendations</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Quick Actions */}
+                        <div className="mt-6 pt-4 border-t border-gray-200">
+                            <div className="flex flex-wrap gap-3">
+                                <button
+                                    onClick={() => window.open('/explore-colleges', '_blank')}
+                                    className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                                >
+                                    <FaUniversity className="mr-2" />
+                                    Explore Universities
+                                </button>
+                                <button
+                                    onClick={() => window.open('/explore-scholarships', '_blank')}
+                                    className="inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium"
+                                >
+                                    <FaGraduationCap className="mr-2" />
+                                    Explore Scholarships
+                                </button>
                             </div>
                         </div>
                     </div>

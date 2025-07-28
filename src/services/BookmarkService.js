@@ -200,7 +200,21 @@ export const getUniversityBookmarks = async (userId) => {
             return [];
         }
 
-        console.log('🔖 Fetching university bookmarks for user:', userId);
+        // Check if user is authenticated
+        const { auth } = await import('../firebase/config');
+        const currentUser = auth.currentUser;
+        
+        if (!currentUser) {
+            console.warn('🔖 User not authenticated, cannot fetch bookmarks');
+            return [];
+        }
+        
+        if (currentUser.uid !== userId) {
+            console.warn('🔖 User ID mismatch, security violation prevented');
+            return [];
+        }
+
+        console.log('🔖 Fetching university bookmarks for authenticated user:', userId);
         const bookmarkRef = doc(db, 'users', userId, 'bookmark', 'bmUniv');
         console.log('🔖 Bookmark reference path:', `users/${userId}/bookmark/bmUniv`);
         
@@ -210,27 +224,27 @@ export const getUniversityBookmarks = async (userId) => {
         if (bookmarkDoc.exists()) {
             const data = bookmarkDoc.data();
             console.log('🔖 Bookmark document data:', data);
-            console.log('🔖 Universities array:', data.universities);
+            console.log('🔖 Universities array length:', data.universities?.length || 0);
             return data.universities || [];
         }
         
         console.log('🔖 No bookmark document found, returning empty array');
         return [];
     } catch (error) {
-        console.error('Error getting university bookmarks:', error);
+        console.error('❌ Error getting university bookmarks:', error);
         
-        // Handle specific Firebase errors
+        // Handle specific Firebase errors with better guidance
         if (error.code === 'permission-denied') {
-            console.warn('🔖 Permission denied when fetching bookmarks. This usually indicates:');
-            console.warn('   1. User is not properly authenticated');
-            console.warn('   2. Firebase Security Rules need to be updated');
-            console.warn('   3. User session has expired');
+            console.error('� PERMISSION DENIED - Bookmark access blocked');
+            console.error('🔧 SOLUTION: Update Firebase Security Rules to allow subcollection access');
+            console.error('📋 Required rule: match /users/{userId} { match /{subcollection=**} { allow read, write: if request.auth.uid == userId; } }');
+            console.error('🌐 Go to: Firebase Console > Firestore > Rules and update the rules');
         } else if (error.code === 'unavailable') {
-            console.warn('🔖 Firebase service unavailable. Cannot fetch bookmarks at this time.');
+            console.warn('🌐 Firebase service unavailable. Cannot fetch bookmarks at this time.');
         } else if (error.code === 'failed-precondition') {
-            console.warn('🔖 Firebase client is offline. Cannot fetch bookmarks.');
+            console.warn('� Firebase client is offline. Cannot fetch bookmarks.');
         } else {
-            console.error('🔖 Unknown error fetching bookmarks:', error.code, error.message);
+            console.error('❓ Unknown error fetching bookmarks:', error.code, error.message);
         }
         
         return [];
@@ -245,20 +259,57 @@ export const getUniversityBookmarks = async (userId) => {
 export const getScholarshipBookmarks = async (userId) => {
     try {
         if (!userId) {
+            console.log('🔖 No userId provided for getScholarshipBookmarks');
             return [];
         }
 
+        // Check if user is authenticated
+        const { auth } = await import('../firebase/config');
+        const currentUser = auth.currentUser;
+        
+        if (!currentUser) {
+            console.warn('🔖 User not authenticated, cannot fetch scholarship bookmarks');
+            return [];
+        }
+        
+        if (currentUser.uid !== userId) {
+            console.warn('🔖 User ID mismatch, security violation prevented');
+            return [];
+        }
+
+        console.log('🔖 Fetching scholarship bookmarks for authenticated user:', userId);
         const bookmarkRef = doc(db, 'users', userId, 'bookmark', 'bmScho');
+        console.log('🔖 Bookmark reference path:', `users/${userId}/bookmark/bmScho`);
+        
         const bookmarkDoc = await getDoc(bookmarkRef);
+        console.log('🔖 Bookmark document exists:', bookmarkDoc.exists());
         
         if (bookmarkDoc.exists()) {
             const data = bookmarkDoc.data();
+            console.log('🔖 Bookmark document data:', data);
+            console.log('🔖 Scholarships array length:', data.scholarships?.length || 0);
             return data.scholarships || [];
         }
         
+        console.log('🔖 No scholarship bookmark document found, returning empty array');
         return [];
     } catch (error) {
-        console.error('Error getting scholarship bookmarks:', error);
+        console.error('❌ Error getting scholarship bookmarks:', error);
+        
+        // Handle specific Firebase errors with better guidance
+        if (error.code === 'permission-denied') {
+            console.error('🔐 PERMISSION DENIED - Scholarship bookmark access blocked');
+            console.error('🔧 SOLUTION: Update Firebase Security Rules to allow subcollection access');
+            console.error('📋 Required rule: match /users/{userId} { match /{subcollection=**} { allow read, write: if request.auth.uid == userId; } }');
+            console.error('🌐 Go to: Firebase Console > Firestore > Rules and update the rules');
+        } else if (error.code === 'unavailable') {
+            console.warn('🌐 Firebase service unavailable. Cannot fetch scholarship bookmarks at this time.');
+        } else if (error.code === 'failed-precondition') {
+            console.warn('📱 Firebase client is offline. Cannot fetch scholarship bookmarks.');
+        } else {
+            console.error('❓ Unknown error fetching scholarship bookmarks:', error.code, error.message);
+        }
+        
         return [];
     }
 };

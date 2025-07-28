@@ -520,57 +520,7 @@ const Index = () => {
                 <BannerCTA />
             </div>
 
-            {/* Custom Styles untuk Pagination */}
-            <style jsx>
-                {`
-                    .custom-bullet {
-                        width: 8px;
-                        height: 8px;
-                        border-radius: 50%;
-                        background-color: #D1D5DB;
-                        opacity: 1;
-                        cursor: pointer;
-                        transition: all 0.3s ease;
-                    }
 
-                    .custom-bullet-active {
-                        background-color: #3B82F6;
-                        transform: scale(1.2);
-                    }
-
-                    .custom-bullet:hover {
-                        background-color: #9CA3AF;
-                    }
-
-                    .custom-bullet-active:hover {
-                        background-color: #2563EB;
-                    }
-
-
-                    .custom-bullet2 {
-                        width: 8px;
-                        height: 8px;
-                        border-radius: 50%;
-                        background-color: #D1D5DB;
-                        opacity: 1;
-                        cursor: pointer;
-                        transition: all 0.3s ease;
-                    }
-
-                    .custom-bullet2-active {
-                        background-color: #3B82F6;
-                        transform: scale(1.2);
-                    }
-
-                    .custom-bullet2:hover {
-                        background-color: #9CA3AF;
-                    }
-
-                    .custom-bullet2-active:hover {
-                        background-color: #2563EB;
-                    }
-                `}
-            </style>
         </div>
     )
 }

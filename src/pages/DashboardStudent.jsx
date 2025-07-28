@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit, addDoc, serverTimestamp, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { 
     FaUser, 
@@ -39,7 +39,8 @@ import {
     FaBullseye,
     FaGraduationCap as FaScholarship,
     FaTag,
-    FaHistory
+    FaHistory,
+    FaUserCheck
 } from 'react-icons/fa';
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'motion/react';
@@ -97,6 +98,7 @@ const DashboardStudent = () => {
     });
     const [loadingParentRecommendations, setLoadingParentRecommendations] = useState(false);
     const [parentConnectionRequests, setParentConnectionRequests] = useState([]);
+    const [connectedParents, setConnectedParents] = useState([]);
 
     // Tabs configuration
     const tabs = [
@@ -354,7 +356,7 @@ const DashboardStudent = () => {
         }
     }, [currentUser, authLoading, getAllBookmarks]);
 
-    // Load parent recommendations
+    // Load parent recommendations and connected parents
     useEffect(() => {
         const loadParentRecommendations = async () => {
             if (!currentUser) return;
@@ -362,7 +364,97 @@ const DashboardStudent = () => {
             try {
                 setLoadingParentRecommendations(true);
                 
-                // Get notifications that are share_university or share_scholarship type
+                // 1. Load connected parents from parent_student_connections collection
+                const connectedParentsData = [];
+                
+                try {
+                    console.log('🔍 Loading connected parents from parent_student_connections...');
+                    const connectionsRef = collection(db, 'parent_student_connections');
+                    const connectionsQuery = query(
+                        connectionsRef,
+                        where('studentId', '==', currentUser.uid),
+                        where('status', 'in', ['accepted', 'approved', 'active'])
+                    );
+                    
+                    const connectionsSnapshot = await getDocs(connectionsQuery);
+                    console.log('📊 Found connections:', connectionsSnapshot.size);
+                    
+                    for (const connectionDoc of connectionsSnapshot.docs) {
+                        const connectionData = connectionDoc.data();
+                        console.log('🔗 Processing connection:', connectionData);
+                        
+                        try {
+                            // Get parent details from users collection
+                            const parentDoc = await getDoc(doc(db, 'users', connectionData.parentId));
+                            if (parentDoc.exists()) {
+                                const parentData = parentDoc.data();
+                                connectedParentsData.push({
+                                    connectionId: connectionDoc.id,
+                                    parentId: connectionData.parentId,
+                                    parentName: parentData.name || parentData.fullName || connectionData.parentName || 'Unknown Parent',
+                                    parentEmail: parentData.email,
+                                    parentPhone: parentData.phone,
+                                    parentRole: parentData.role,
+                                    connectedAt: connectionData.createdAt || connectionData.updatedAt,
+                                    status: connectionData.status,
+                                    studentName: connectionData.studentName,
+                                    ...connectionData
+                                });
+                                console.log('✅ Added connected parent:', parentData.name || connectionData.parentName);
+                            } else {
+                                // Fallback if parent document doesn't exist
+                                connectedParentsData.push({
+                                    connectionId: connectionDoc.id,
+                                    parentId: connectionData.parentId,
+                                    parentName: connectionData.parentName || 'Unknown Parent',
+                                    parentEmail: '',
+                                    connectedAt: connectionData.createdAt || connectionData.updatedAt,
+                                    status: connectionData.status,
+                                    studentName: connectionData.studentName,
+                                    ...connectionData
+                                });
+                                console.log('⚠️ Parent document not found, using connection data only');
+                            }
+                        } catch (error) {
+                            console.error('❌ Error fetching parent details:', error);
+                            // Add connection data even if parent details fail
+                            connectedParentsData.push({
+                                connectionId: connectionDoc.id,
+                                parentId: connectionData.parentId,
+                                parentName: connectionData.parentName || 'Unknown Parent',
+                                parentEmail: '',
+                                connectedAt: connectionData.createdAt || connectionData.updatedAt,
+                                status: connectionData.status,
+                                studentName: connectionData.studentName,
+                                ...connectionData
+                            });
+                        }
+                    }
+                } catch (error) {
+                    console.error('❌ Error loading connected parents:', error);
+                    
+                    // Fallback: Try to load from user document if available
+                    if (userData?.connectedParents && Array.isArray(userData.connectedParents)) {
+                        console.log('🔄 Fallback: Loading from user document...');
+                        for (const parentConnection of userData.connectedParents) {
+                            if (parentConnection.status === 'active' || parentConnection.status === 'approved') {
+                                connectedParentsData.push({
+                                    parentId: parentConnection.parentId,
+                                    parentName: parentConnection.parentName || 'Unknown Parent',
+                                    parentEmail: '',
+                                    connectedAt: parentConnection.connectedAt || parentConnection.createdAt,
+                                    status: parentConnection.status,
+                                    ...parentConnection
+                                });
+                            }
+                        }
+                    }
+                }
+                
+                console.log('🔗 Final connected parents data:', connectedParentsData);
+                setConnectedParents(connectedParentsData);
+                
+                // 2. Get notifications that are share_university or share_scholarship type
                 const notificationsRef = collection(db, 'notifications');
                 const q = query(
                     notificationsRef,
@@ -415,24 +507,32 @@ const DashboardStudent = () => {
                     }
                 }
                 
-                // Load connection requests
+                // 3. Load connection requests from parent_student_connections collection (pending)
+                const parentStudentConnectionsRef = collection(db, 'parent_student_connections');
+                const pendingRequestsQuery = query(
+                    parentStudentConnectionsRef,
+                    where('studentId', '==', currentUser.uid),
+                    where('status', '==', 'pending')
+                );
+                
+                const pendingRequestsSnapshot = await getDocs(pendingRequestsQuery);
                 const connectionRequests = [];
-                for (const notificationDoc of snapshot.docs) {
-                    const notification = notificationDoc.data();
-                    
-                    // Only include notifications for current user
-                    if (notification.userId !== currentUser.uid) continue;
-                    
-                    if (notification.type === 'connection_request' && !notification.read) {
-                        connectionRequests.push({
-                            id: notificationDoc.id,
-                            parentId: notification.data?.parentId || notification.fromUserId,
-                            parentName: notification.data?.parentName || 'Unknown Parent',
-                            message: notification.message,
-                            createdAt: notification.createdAt
-                        });
-                    }
-                }
+                
+                pendingRequestsSnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    connectionRequests.push({
+                        id: doc.id,
+                        parentId: data.parentId,
+                        parentName: data.parentName,
+                        studentId: data.studentId,
+                        studentName: data.studentName,
+                        message: `${data.parentName || 'A parent'} wants to connect with you to support your educational journey.`,
+                        createdAt: data.createdAt,
+                        status: data.status
+                    });
+                });
+                
+                console.log('📋 Pending connection requests found:', connectionRequests.length);
                 
                 setParentRecommendations({
                     universities: universityRecommendations,
@@ -492,10 +592,172 @@ const DashboardStudent = () => {
             }
         };
 
-        if (currentUser && !authLoading) {
+        if (currentUser && !authLoading && userData) {
             loadParentRecommendations();
         }
-    }, [currentUser, authLoading]);
+    }, [currentUser, authLoading, userData]);
+
+    // Handle accept connection request
+    const handleAcceptConnectionRequest = async (request) => {
+        try {
+            console.log('🔗 Accepting connection request:', request);
+            
+            // 1. Update the connection status in parent_student_connections collection
+            if (request.id) {
+                await updateDoc(doc(db, 'parent_student_connections', request.id), {
+                    status: 'accepted',
+                    acceptedAt: new Date(),
+                    updatedAt: new Date()
+                });
+                console.log('✅ Updated connection status to accepted');
+            }
+
+            // 2. Get current user data to update connectedParents array
+            const userDocRef = doc(db, 'users', currentUser.uid);
+            const userDoc = await getDoc(userDocRef);
+            
+            if (userDoc.exists()) {
+                const currentUserData = userDoc.data();
+                const connectedParents = currentUserData.connectedParents || [];
+                
+                // Check if parent connection already exists
+                const existingConnectionIndex = connectedParents.findIndex(
+                    parent => parent.parentId === request.parentId
+                );
+                
+                // Use regular Date objects for array elements (not serverTimestamp())
+                const currentTimestamp = new Date();
+                
+                if (existingConnectionIndex >= 0) {
+                    // Update existing connection
+                    connectedParents[existingConnectionIndex] = {
+                        ...connectedParents[existingConnectionIndex],
+                        status: 'active',
+                        connectedAt: currentTimestamp,
+                        updatedAt: currentTimestamp
+                    };
+                } else {
+                    // Add new connection
+                    connectedParents.push({
+                        parentId: request.parentId,
+                        parentName: request.parentName,
+                        status: 'active',
+                        connectedAt: currentTimestamp,
+                        createdAt: currentTimestamp,
+                        updatedAt: currentTimestamp
+                    });
+                }
+                
+                // Update user document with new connectedParents array
+                await updateDoc(userDocRef, {
+                    connectedParents: connectedParents,
+                    updatedAt: new Date() // Use Date() for document-level fields too
+                });
+                
+                // Also update parent document with connectedChildren array
+                const parentDocRef = doc(db, 'users', request.parentId);
+                const parentDoc = await getDoc(parentDocRef);
+                
+                if (parentDoc.exists()) {
+                    const parentData = parentDoc.data();
+                    const connectedChildren = parentData.connectedChildren || [];
+                    
+                    const parentTimestamp = new Date();
+                    
+                    // Check if child connection already exists
+                    const existingChildConnectionIndex = connectedChildren.findIndex(
+                        child => child.childId === currentUser.uid
+                    );
+                    
+                    if (existingChildConnectionIndex >= 0) {
+                        // Update existing connection
+                        connectedChildren[existingChildConnectionIndex] = {
+                            ...connectedChildren[existingChildConnectionIndex],
+                            status: 'active',
+                            connectedAt: parentTimestamp,
+                            updatedAt: parentTimestamp
+                        };
+                    } else {
+                        // Add new connection
+                        connectedChildren.push({
+                            childId: currentUser.uid,
+                            childName: userData?.name || currentUser.displayName || currentUser.email,
+                            status: 'active',
+                            connectedAt: parentTimestamp,
+                            createdAt: parentTimestamp,
+                            updatedAt: parentTimestamp
+                        });
+                    }
+                    
+                    // Update parent document with new connectedChildren array
+                    await updateDoc(parentDocRef, {
+                        connectedChildren: connectedChildren,
+                        updatedAt: new Date() // Use Date() instead of serverTimestamp()
+                    });
+                }
+                
+                // Update local userData state to reflect changes
+                setUserData(prevData => ({
+                    ...prevData,
+                    connectedParents: connectedParents
+                }));
+            }
+
+            // Remove from connection requests state
+            setParentConnectionRequests(prev => 
+                prev.filter(req => req.id !== request.id)
+            );
+
+            setSuccessMessage('✅ Connection request accepted successfully!');
+            setTimeout(() => setSuccessMessage(''), 3000);
+            
+            console.log('✅ Connection accepted successfully');
+        } catch (error) {
+            console.error('❌ Error accepting connection request:', error);
+            setSuccessMessage('❌ Failed to accept connection request');
+            setTimeout(() => setSuccessMessage(''), 3000);
+        }
+    };
+
+    // Handle reject connection request
+    const handleRejectConnectionRequest = async (request) => {
+        try {
+            console.log('❌ Rejecting connection request:', request);
+            
+            // 1. Update the connection status in parent_student_connections collection
+            if (request.id) {
+                await updateDoc(doc(db, 'parent_student_connections', request.id), {
+                    status: 'rejected',
+                    rejectedAt: new Date(),
+                    updatedAt: new Date()
+                });
+                console.log('✅ Updated connection status to rejected');
+            }
+
+            // Remove from connection requests state
+            setParentConnectionRequests(prev => 
+                prev.filter(req => req.id !== request.id)
+            );
+
+            setSuccessMessage('Connection request rejected');
+            setTimeout(() => setSuccessMessage(''), 3000);
+            
+            console.log('✅ Connection rejected successfully');
+        } catch (error) {
+            console.error('❌ Error rejecting connection request:', error);
+            setSuccessMessage('❌ Failed to reject connection request');
+            setTimeout(() => setSuccessMessage(''), 3000);
+        }
+    };
+
+    // Handle notification click to redirect to from parents tab
+    const handleNotificationClick = (notificationType) => {
+        if (notificationType === 'connection_request' || 
+            notificationType === 'share_university' || 
+            notificationType === 'share_scholarship') {
+            setActiveTab('parent-recommendations');
+        }
+    };
 
     // Load dropdown options
     useEffect(() => {
@@ -2204,19 +2466,103 @@ const DashboardStudent = () => {
 
         const { universities, scholarships } = parentRecommendations;
         const hasRecommendations = universities.length > 0 || scholarships.length > 0;
+        const hasConnectionRequests = parentConnectionRequests.length > 0;
+        const hasConnectedParents = connectedParents.length > 0;
 
-        if (!hasRecommendations) {
+        if (!hasRecommendations && !hasConnectionRequests && !hasConnectedParents) {
             return (
                 <div className="text-center py-12">
                     <FaGraduationCap className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                    <p className="text-gray-500 mb-2">No recommendations from parents yet</p>
-                    <p className="text-gray-400 text-sm">Your parents can share universities and scholarships with you from their profiles</p>
+                    <p className="text-gray-500 mb-2">No parent connections or recommendations yet</p>
+                    <p className="text-gray-400 text-sm">Your parents can connect with you and share universities and scholarships</p>
                 </div>
             );
         }
 
         return (
             <div className="space-y-8">
+                {/* Parent Connection Requests */}
+                {hasConnectionRequests && (
+                    <div className="bg-white rounded-xl border border-gray2nd">
+                        <div className="p-6 border-b border-gray2nd">
+                            <h3 className="text-xl font-bold text-gray-800">Parent Connection Requests ({parentConnectionRequests.length})</h3>
+                            <p className="text-gray-600 mt-1">Parents who want to connect with you</p>
+                        </div>
+                        <div className="p-6">
+                            <div className="space-y-4">
+                                {parentConnectionRequests.map((request) => (
+                                    <div key={request.id} className="border border-gray-200 rounded-lg p-4 bg-yellow-50">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-3 mb-2">
+                                                    <FaUser className="text-purple-500 w-5 h-5" />
+                                                    <h4 className="font-semibold text-gray-800">{request.parentName}</h4>
+                                                </div>
+                                                <p className="text-sm text-gray-600 mb-3">{request.message}</p>
+                                                <p className="text-xs text-gray-500">
+                                                    {request.createdAt ? formatDate(request.createdAt) : 'Recently'}
+                                                </p>
+                                            </div>
+                                            <div className="flex gap-2 ml-4">
+                                                <button
+                                                    onClick={() => handleAcceptConnectionRequest(request)}
+                                                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
+                                                >
+                                                    Accept
+                                                </button>
+                                                <button
+                                                    onClick={() => handleRejectConnectionRequest(request)}
+                                                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
+                                                >
+                                                    Reject
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Connected Parents */}
+                {hasConnectedParents && (
+                    <div className="bg-white rounded-xl border border-gray2nd">
+                        <div className="p-6 border-b border-gray2nd">
+                            <h3 className="text-xl font-bold text-gray-800">Connected Parents ({connectedParents.length})</h3>
+                            <p className="text-gray-600 mt-1">Parents who are connected with you</p>
+                        </div>
+                        <div className="p-6">
+                            <div className="grid gap-4">
+                                {connectedParents.map((parent) => (
+                                    <div key={parent.connectionId || parent.parentId} className="border border-gray-200 rounded-lg p-4 bg-green-50">
+                                        <div className="flex items-center gap-3">
+                                            <FaUserCheck className="text-green-600 w-5 h-5" />
+                                            <div className="flex-1">
+                                                <h4 className="font-semibold text-gray-800">{parent.parentName}</h4>
+                                                {parent.parentEmail && (
+                                                    <p className="text-sm text-gray-600">{parent.parentEmail}</p>
+                                                )}
+                                                <p className="text-sm text-gray-600">
+                                                    Status: <span className="text-green-600 font-medium capitalize">{parent.status}</span>
+                                                </p>
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    Connected on {parent.connectedAt ? formatDate(parent.connectedAt) : 'Recently'}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                                    Connected
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Universities from Parents */}
                 {universities.length > 0 && (
                     <div className="bg-white rounded-xl border border-gray2nd">

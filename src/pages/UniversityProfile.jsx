@@ -86,7 +86,7 @@ const UniversityProfile = () => {
                 const q = query(
                     connectionsRef,
                     where('parentId', '==', currentUser.uid),
-                    where('status', '==', 'approved')
+                    where('status', 'in', ['approved', 'accepted', 'active'])
                 );
                 
                 const snapshot = await getDocs(q);
