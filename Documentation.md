@@ -1938,13 +1938,311 @@ const MyComponent = () => {
 - `getUserActivities`: Retrieve user activity logs
 - `getActivityStats`: Generate activity statistics
 
-### src/services/BookmarkService.js
-**Purpose**: Bookmark data management
-**Key Methods**:
-- `addBookmark`: Create new bookmark
-- `removeBookmark`: Delete bookmark
-- `getUserBookmarks`: Fetch user bookmarks
-- `toggleBookmark`: Toggle bookmark status
+### src/services/BookmarkService.js (Complete Detailed Documentation)
+
+**Purpose**:  
+A comprehensive Firebase Firestore-based service for managing user bookmarks across universities and scholarships. This service provides complete CRUD operations for bookmark management with real-time synchronization, data validation, and error handling. It serves as the backend layer for the bookmark functionality in the CollegeInfoWebsite, enabling users to save, retrieve, and manage their favorite universities and scholarships.
+
+**Core Architecture**:  
+The service implements a modular design pattern with specialized functions for different types of bookmarks, integrating seamlessly with Firebase Firestore for data persistence and real-time updates. It uses Firestore's document-based structure to store bookmark data with proper indexing for efficient queries.
+
+**Key Functions**:
+
+### 1. `bookmarkUniversity(userId, universityData)`
+**Purpose**: Adds a university to user's bookmarks with comprehensive data storage
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+- `universityData` (Object): Complete university information including:
+  - `id`: University identifier
+  - `name`: University name
+  - `country`: Country location
+  - `ranking`: Global/Regional ranking
+  - `image`: University logo/image URL
+  - `majors`: Array of available majors
+  - `programs`: Array of degree programs
+  - `tuitionFee`: Tuition fee information
+  - `description`: University description
+
+**Process Flow**:
+1. Validates input parameters (userId and universityData)
+2. Checks if university already exists in bookmarks
+3. Creates structured bookmark data with timestamp
+4. Updates Firestore document at path: `users/{userId}/bookmark/bmUniv`
+5. Returns boolean success status
+
+**Error Handling**:
+- Returns `false` for invalid parameters
+- Logs detailed error messages to console
+- Handles Firestore permission errors gracefully
+
+### 2. `removeUniversityBookmark(userId, universityId)`
+**Purpose**: Removes a specific university from user's bookmarks
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+- `universityId` (String): University identifier to remove
+
+**Process Flow**:
+1. Validates input parameters
+2. Retrieves current university bookmarks
+3. Filters out the specified university
+4. Updates Firestore document with new bookmark array
+5. Returns boolean success status
+
+### 3. `bookmarkScholarship(userId, scholarshipData)`
+**Purpose**: Adds a scholarship to user's bookmarks with complete scholarship information
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+- `scholarshipData` (Object): Complete scholarship information including:
+  - `id`: Scholarship identifier
+  - `name`: Scholarship name
+  - `country`: Available country
+  - `scholarshipType`: Type of scholarship
+  - `amount`: Scholarship amount
+  - `image`: Scholarship image URL
+  - `coverage`: Array of covered expenses
+  - `eligibility`: Array of eligibility criteria
+  - `deadline`: Application deadline
+  - `description`: Scholarship description
+
+**Process Flow**:
+1. Validates input parameters
+2. Checks if scholarship already exists in bookmarks
+3. Creates structured bookmark data with timestamp
+4. Updates Firestore document at path: `users/{userId}/bookmark/bmScho`
+5. Returns boolean success status
+
+### 4. `removeScholarshipBookmark(userId, scholarshipId)`
+**Purpose**: Removes a specific scholarship from user's bookmarks
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+- `scholarshipId` (String): Scholarship identifier to remove
+
+**Process Flow**:
+1. Validates input parameters
+2. Retrieves current scholarship bookmarks
+3. Filters out the specified scholarship
+4. Updates Firestore document with new bookmark array
+5. Returns boolean success status
+
+### 5. `getUniversityBookmarks(userId)`
+**Purpose**: Retrieves all university bookmarks for a specific user
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+
+**Returns**: Promise<Array> - Array of bookmarked university objects
+**Process Flow**:
+1. Validates userId parameter
+2. Queries Firestore document: `users/{userId}/bookmark/bmUniv`
+3. Returns universities array or empty array if no bookmarks
+4. Handles Firestore permission errors with detailed logging
+5. Provides fallback empty array for error cases
+
+**Error Handling**:
+- Returns empty array for unauthenticated users
+- Handles specific Firebase errors:
+  - `permission-denied`: Authentication issues
+  - `unavailable`: Service unavailable
+  - `failed-precondition`: Offline mode
+- Provides detailed console logging for debugging
+
+### 6. `getScholarshipBookmarks(userId)`
+**Purpose**: Retrieves all scholarship bookmarks for a specific user
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+
+**Returns**: Promise<Array> - Array of bookmarked scholarship objects
+**Process Flow**:
+1. Validates userId parameter
+2. Queries Firestore document: `users/{userId}/bookmark/bmScho`
+3. Returns scholarships array or empty array if no bookmarks
+4. Handles Firestore permission errors gracefully
+
+### 7. `isUniversityBookmarked(userId, universityId)`
+**Purpose**: Checks if a specific university is bookmarked by the user
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+- `universityId` (String): University identifier to check
+
+**Returns**: Promise<boolean> - True if bookmarked, false otherwise
+**Process Flow**:
+1. Validates both parameters
+2. Retrieves university bookmarks
+3. Checks if universityId exists in bookmarks
+4. Returns boolean result with error handling
+
+### 8. `isScholarshipBookmarked(userId, scholarshipId)`
+**Purpose**: Checks if a specific scholarship is bookmarked by the user
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+- `scholarshipId` (String): Scholarship identifier to check
+
+**Returns**: Promise<boolean> - True if bookmarked, false otherwise
+**Process Flow**:
+1. Validates both parameters
+2. Retrieves scholarship bookmarks
+3. Checks if scholarshipId exists in bookmarks
+4. Returns boolean result with error handling
+
+### 9. `getTotalBookmarkCount(userId)`
+**Purpose**: Retrieves the total count of all bookmarks (universities + scholarships) for a user
+**Parameters**:
+- `userId` (String): Authenticated user's unique identifier
+
+**Returns**: Promise<number> - Total count of all bookmarks
+**Process Flow**:
+1. Validates userId parameter
+2. Uses Promise.all for parallel fetching
+3. Retrieves both university and scholarship bookmarks
+4. Returns sum of both bookmark counts
+5. Returns 0 for any errors
+
+**Performance Optimization**:
+- Uses parallel data fetching with Promise.all
+- Efficient counting without loading full data
+- Minimal memory usage for count operations
+
+## Firestore Data Structure
+
+### University Bookmarks Collection
+```
+users/{userId}/bookmark/bmUniv
+{
+  universities: [
+    {
+      id: "harvard-university",
+      name: "Harvard University",
+      country: "United States",
+      ranking: 1,
+      image: "https://example.com/harvard.jpg",
+      majors: ["Computer Science", "Business", "Medicine"],
+      programs: ["Bachelor", "Master", "PhD"],
+      tuitionFee: "$50,000/year",
+      description: "World-renowned university...",
+      bookmarkedAt: Timestamp
+    }
+  ],
+  updatedAt: Timestamp
+}
+```
+
+### Scholarship Bookmarks Collection
+```
+users/{userId}/bookmark/bmScho
+{
+  scholarships: [
+    {
+      id: "fulbright-scholarship",
+      name: "Fulbright Scholarship",
+      country: "United States",
+      scholarshipType: "Full Scholarship",
+      amount: "$50,000",
+      image: "https://example.com/fulbright.jpg",
+      coverage: ["Tuition", "Living Expenses", "Travel"],
+      eligibility: ["Bachelor's Degree", "English Proficiency"],
+      deadline: "2024-12-31",
+      description: "Prestigious international scholarship...",
+      bookmarkedAt: Timestamp
+    }
+  ],
+  updatedAt: Timestamp
+}
+```
+
+## Error Handling Strategy
+
+### Comprehensive Error Management
+- **Input Validation**: Validates all parameters before processing
+- **Authentication Checks**: Ensures user is authenticated before operations
+- **Firestore Error Handling**: Handles specific Firebase error codes
+- **Graceful Degradation**: Returns safe defaults (empty arrays, false values)
+- **Detailed Logging**: Provides comprehensive console logging for debugging
+
+### Error Types Handled
+- **Permission Denied**: Authentication/authorization issues
+- **Network Errors**: Connection problems
+- **Data Validation**: Invalid input parameters
+- **Firestore Unavailable**: Service downtime
+- **Offline Mode**: Client-side offline handling
+
+## Performance Features
+
+### Optimization Strategies
+- **Parallel Processing**: Uses Promise.all for concurrent operations
+- **Efficient Queries**: Minimal data retrieval for count operations
+- **Error Recovery**: Graceful handling of partial failures
+- **Memory Management**: Proper cleanup and resource management
+
+### Caching Considerations
+- **Real-time Updates**: Leverages Firestore's real-time capabilities
+- **Client-side Caching**: Works with React Query or similar solutions
+- **Optimistic Updates**: Immediate UI updates with rollback on failure
+
+## Integration Examples
+
+### Basic Usage
+```javascript
+// Add university bookmark
+await bookmarkUniversity(userId, universityData);
+
+// Check if university is bookmarked
+const isBookmarked = await isUniversityBookmarked(userId, universityId);
+
+// Get all bookmarks
+const { universities, scholarships } = await getAllBookmarks(userId);
+```
+
+### Advanced Usage
+```javascript
+// Get total bookmark count
+const totalCount = await getTotalBookmarkCount(userId);
+
+// Toggle bookmark status
+const newStatus = await toggleUniversityBookmark(universityData);
+```
+
+## Security Considerations
+
+### Data Protection
+- **User Isolation**: Each user can only access their own bookmarks
+- **Input Sanitization**: Validates all input parameters
+- **Authentication Required**: All operations require authenticated user
+- **Firestore Rules**: Enforced through Firebase security rules
+
+### Privacy Compliance
+- **User Data Protection**: No cross-user data access
+- **Audit Trail**: Timestamps for all bookmark operations
+- **Data Retention**: Automatic cleanup on user deletion
+- **GDPR Compliance**: Supports user data export and deletion
+
+## Testing Strategy
+
+### Unit Testing
+- **Function Validation**: Each function tested independently
+- **Error Scenarios**: Comprehensive error case testing
+- **Edge Cases**: Empty arrays, null values, invalid inputs
+- **Performance Testing**: Large dataset handling
+
+### Integration Testing
+- **Firestore Integration**: Real database testing
+- **Authentication Flow**: User authentication scenarios
+- **Real-time Updates**: Live data synchronization testing
+- **Cross-browser Compatibility**: Browser-specific testing
+
+## Future Enhancements
+
+### Planned Features
+- **Bookmark Categories**: Organize bookmarks by categories
+- **Notes System**: Add personal notes to bookmarks
+- **Sharing**: Share bookmark collections
+- **Export/Import**: Bookmark data portability
+- **Advanced Filtering**: Filter bookmarks by criteria
+
+### Scalability Considerations
+- **Pagination**: Handle large bookmark collections
+- **Search**: Search within bookmarks
+- **Sorting**: Multiple sorting options
+- **Bulk Operations**: Batch bookmark management
+- **Analytics**: Bookmark usage analytics
 
 ### src/services/MetadataService.js
 **Purpose**: Metadata management service

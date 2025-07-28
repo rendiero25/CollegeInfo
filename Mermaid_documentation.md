@@ -2892,17 +2892,270 @@ flowchart TD
     D --> D2[Better perceived performance]
 ```
 
-### Security Considerations
+### BookmarkService Component Architecture
+```mermaid
+graph TD
+    A[BookmarkService] --> B[Core Functions]
+    A --> C[Data Validation]
+    A --> D[Error Handling]
+    A --> E[Firestore Integration]
+    A --> F[Performance Optimization]
+    
+    B --> B1[bookmarkUniversity]
+    B --> B2[removeUniversityBookmark]
+    B --> B3[bookmarkScholarship]
+    B --> B4[removeScholarshipBookmark]
+    B --> B5[getUniversityBookmarks]
+    B --> B6[getScholarshipBookmarks]
+    B --> B7[isUniversityBookmarked]
+    B --> B8[isScholarshipBookmarked]
+    B --> B9[getTotalBookmarkCount]
+    
+    C --> C1[Input Validation]
+    C --> C2[Authentication Check]
+    C --> C3[Data Format Validation]
+    
+    D --> D1[Permission Denied Handling]
+    D --> D2[Network Error Handling]
+    D --> D3[Data Validation Errors]
+    D --> D4[Graceful Degradation]
+    
+    E --> E1[Firestore Collections]
+    E --> E2[Document Paths]
+    E --> E3[Real-time Updates]
+    
+    F --> F1[Parallel Processing]
+    F --> F2[Efficient Queries]
+    F --> F3[Memory Management]
+```
+
+### BookmarkService Data Flow
+```mermaid
+sequenceDiagram
+    participant Client as React Component
+    participant Service as BookmarkService
+    participant Firestore as Firestore
+    participant Auth as AuthContext
+    
+    Client->>Service: bookmarkUniversity(userId, universityData)
+    Service->>Service: Validate parameters
+    Service->>Auth: Verify authentication
+    Service->>Firestore: Check existing bookmarks
+    Firestore-->>Service: Return current bookmarks
+    
+    alt University not bookmarked
+        Service->>Firestore: Add university to bookmarks
+        Firestore-->>Service: Success confirmation
+        Service-->>Client: Return true
+    else University already bookmarked
+        Service-->>Client: Return false
+    end
+    
+    Client->>Service: getUniversityBookmarks(userId)
+    Service->>Firestore: Query bookmarks collection
+    Firestore-->>Service: Return universities array
+    Service-->>Client: Return bookmarked universities
+    
+    Client->>Service: isUniversityBookmarked(userId, universityId)
+    Service->>Firestore: Check bookmark status
+    Firestore-->>Service: Return boolean
+    Service-->>Client: Return bookmark status
+```
+
+### BookmarkService Error Handling Flow
 ```mermaid
 flowchart TD
-    A[Security Measures] --> B[Data Validation]
-    A --> C[Error Boundaries]
-    A --> D[User Privacy]
+    A[Service Call] --> B{Validate Input}
+    B -->|Valid| C[Check Authentication]
+    B -->|Invalid| D[Return False]
     
-    B --> B1[Validate university data before display]
+    C -->|Authenticated| E[Execute Firestore Operation]
+    C -->|Not Authenticated| F[Log Warning]
     
-    C --> C1[Protected against malformed data]
+    E --> G{Operation Success?}
+    G -->|Yes| H[Return Success]
+    G -->|No| I{Error Type}
     
-    D --> D1[Respect user privacy in behavior tracking]
-    D --> D2[Secure data handling]
+    I -->|Permission Denied| J[Log Permission Error]
+    I -->|Network Error| K[Log Network Error]
+    I -->|Data Error| L[Log Data Error]
+    
+    J --> M[Return Safe Default]
+    K --> M
+    L --> M
+    
+    F --> M
+    
+    M --> N[Console Logging]
+    N --> O[Return Empty Array/False/0]
 ```
+
+### BookmarkService Firestore Structure
+```mermaid
+erDiagram
+    USER {
+        string uid
+        string email
+        string displayName
+    }
+    
+    UNIVERSITY_BOOKMARK {
+        string userId
+        string universityId
+        object universityData
+        timestamp bookmarkedAt
+    }
+    
+    SCHOLARSHIP_BOOKMARK {
+        string userId
+        string scholarshipId
+        object scholarshipData
+        timestamp bookmarkedAt
+    }
+    
+    USER ||--o{ UNIVERSITY_BOOKMARK : bookmarks
+    USER ||--o{ SCHOLARSHIP_BOOKMARK : bookmarks
+    
+    UNIVERSITY_BOOKMARK {
+        string id
+        string name
+        string country
+        int ranking
+        array majors
+        array programs
+        string tuitionFee
+        string description
+        string image
+    }
+    
+    SCHOLARSHIP_BOOKMARK {
+        string id
+        string name
+        string country
+        string scholarshipType
+        string amount
+        array coverage
+        array eligibility
+        string deadline
+        string description
+        string image
+    }
+```
+
+### BookmarkService Performance Flow
+```mermaid
+flowchart TD
+    A[Performance Optimization] --> B[Parallel Processing]
+    A --> C[Efficient Queries]
+    A --> D[Memory Management]
+    
+    B --> B1[Promise.all for concurrent operations]
+    B --> B2[getTotalBookmarkCount optimization]
+    
+    C --> C1[Minimal data retrieval]
+    C --> C2[Indexed queries]
+    
+    D --> D1[Proper cleanup]
+    D --> D2[Resource management]
+    
+    E[Data Flow] --> F[Input Validation]
+    F --> G[Firestore Operation]
+    G --> H[Result Processing]
+    H --> I[Return to Client]
+```
+
+### BookmarkService Testing Architecture
+```mermaid
+graph TD
+    A[Testing Strategy] --> B[Unit Tests]
+    A --> C[Integration Tests]
+    A --> D[Performance Tests]
+    
+    B --> B1[Function validation]
+    B --> B2[Error handling]
+    B --> B3[Edge cases]
+    
+    C --> C1[Firestore integration]
+    C --> C2[Authentication flow]
+    C --> C3[Real-time updates]
+    
+    D --> D1[Large dataset handling]
+    D --> D2[Concurrent operations]
+    D --> D3[Memory usage]
+```
+
+### BookmarkService Security Flow
+```mermaid
+flowchart TD
+    A[Security Measures] --> B[Authentication]
+    A --> C[Authorization]
+    A --> D[Data Validation]
+    
+    B --> B1[Verify user token]
+    B --> B2[Check currentUser]
+    
+    C --> C1[User isolation]
+    C --> C2[Firestore rules]
+    
+    D --> D1[Input sanitization]
+    D --> D2[Parameter validation]
+    
+    E[Security Flow] --> F[Validate User]
+    F --> G[Check Permissions]
+    G --> H[Execute Operation]
+    H --> I[Log Activity]
+    I --> J[Return Result]
+```
+
+### BookmarkService Integration Examples
+```mermaid
+flowchart TD
+    A[Integration Examples] --> B[Basic Usage]
+    A --> C[Advanced Usage]
+    A --> D[Error Handling]
+    
+    B --> B1[Add bookmark]
+    B --> B2[Check status]
+    B --> B3[Get all bookmarks]
+    
+    C --> C1[Toggle bookmarks]
+    C --> C2[Get total count]
+    C --> C3[Batch operations]
+    
+    D --> D1[Handle errors gracefully]
+    D --> D2[Retry mechanisms]
+    D --> D3[Fallback strategies]
+```
+
+### BookmarkService Future Enhancements
+```mermaid
+graph TD
+    A[Future Features] --> B[Categories]
+    A --> C[Notes System]
+    A --> D[Sharing]
+    A --> E[Export/Import]
+    
+    B --> B1[Organize by categories]
+    B --> B2[Filter by category]
+    
+    C --> C1[Add personal notes]
+    C --> C2[Rich text support]
+    
+    D --> D1[Share collections]
+    D --> D2[Collaborative bookmarks]
+    
+    E --> E1[Export to JSON]
+    E --> E2[Import from file]
+    
+    F[Scalability] --> G[Pagination]
+    F --> H[Search within bookmarks]
+    F --> I[Advanced filtering]
+    F --> J[Bulk operations]
+```
+    F --> J[Bulk operations]
+    D --> D3[Fallback strategies]
+    I --> J[Return Result]
+    H --> I[Return to Client]
+    N --> O[Return Empty Array/False/0]
+    Service-->>Client: Return bookmark status
+    F --> F3[Memory Management]
