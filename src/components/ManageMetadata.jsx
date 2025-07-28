@@ -17,7 +17,8 @@ import {
     FaChevronDown,
     FaSort,
     FaSortUp,
-    FaSortDown
+    FaSortDown,
+    FaUpload
 } from 'react-icons/fa';
 import {
     getAllMetadata,
@@ -32,6 +33,7 @@ import {
     updateSubItem,
     removeSubItem
 } from '../services/MetadataService';
+import CSVUploader from './CSVUploader';
 
 const ManageMetadata = () => {
     const [metadataCollections, setMetadataCollections] = useState([]);
@@ -51,6 +53,7 @@ const ManageMetadata = () => {
     const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
     const [isItemModalOpen, setIsItemModalOpen] = useState(false);
     const [isSubItemModalOpen, setIsSubItemModalOpen] = useState(false);
+    const [isCSVModalOpen, setIsCSVModalOpen] = useState(false);
     const [editingCollection, setEditingCollection] = useState(null);
     const [editingItem, setEditingItem] = useState(null);
     const [editingSubItem, setEditingSubItem] = useState(null);
@@ -665,13 +668,22 @@ const ManageMetadata = () => {
                             )}
                         </p>
                     </div>
-                    <button
-                        onClick={handleCreateCollection}
-                        className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                    >
-                        <FaPlus />
-                        New Collection
-                    </button>
+                    <div className="flex gap-2">
+                        <button
+                            onClick={handleCreateCollection}
+                            className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                        >
+                            <FaPlus />
+                            New Collection
+                        </button>
+                        <button
+                            onClick={() => setIsCSVModalOpen(true)}
+                            className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                        >
+                            <FaUpload />
+                            Add with CSV
+                        </button>
+                    </div>
                 </div>
 
                 {/* Search and Sorting Info */}
@@ -1391,6 +1403,19 @@ const ManageMetadata = () => {
                     </div>
                 </div>
             )}
+
+            {/* CSV Upload Modal */}
+            <CSVUploader
+                isOpen={isCSVModalOpen}
+                onClose={() => setIsCSVModalOpen(false)}
+                collectionName="metadata"
+                title="Upload Metadata CSV"
+                expectedFields={['category', 'value', 'displayName']}
+                onUploadComplete={() => {
+                    setIsCSVModalOpen(false);
+                    loadMetadataCollections();
+                }}
+            />
         </div>
     );
 };

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { sendUniversityShareNotification } from '../services/NotificationService';
@@ -29,6 +29,7 @@ const UniversityProfile = () => {
     const [connectedChildren, setConnectedChildren] = useState([]);
     const [shareLoading, setShareLoading] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
+    const [userRole, setUserRole] = useState(null);
 
     useEffect(() => {
         const fetchUniversity = async () => {
@@ -79,14 +80,20 @@ const UniversityProfile = () => {
             try {
                 // Check if current user is a parent by checking their role
                 const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-                if (!userDoc.exists() || userDoc.data().role !== 'parent') return;
+                if (!userDoc.exists()) return;
+                
+                const userData = userDoc.data();
+                setUserRole(userData.role);
+                
+                if (userData.role !== 'parent') return;
 
-                // Get connected children
-                const connectionsRef = collection(db, 'parent_student_connections');
+                // Get connected children from parentchildconnection collection
+                const connectionsRef = collection(db, 'parentchildconnection');
                 const q = query(
                     connectionsRef,
                     where('parentId', '==', currentUser.uid),
-                    where('status', 'in', ['approved', 'accepted', 'active'])
+                    where('status', '==', 'accept'),
+                    where('isActive', '==', true)
                 );
                 
                 const snapshot = await getDocs(q);
@@ -99,6 +106,7 @@ const UniversityProfile = () => {
                     if (studentDoc.exists()) {
                         children.push({
                             id: connection.studentId,
+                            connectionId: connectionDoc.id,
                             name: studentDoc.data().name || studentDoc.data().email,
                             email: studentDoc.data().email
                         });
@@ -116,14 +124,82 @@ const UniversityProfile = () => {
 
     // Handle share university to child
     const handleShareToChild = async (child) => {
-        if (!university || !currentUser) return;
+        if (!university || !currentUser) {
+            console.error('❌ Missing required data:', { university: !!university, currentUser: !!currentUser });
+            return;
+        }
+
+        // Validate child object
+        if (!child || !child.id || !child.connectionId) {
+            console.error('❌ Invalid child object:', child);
+            setShowErrorMessage('Error: Invalid child data. Please try again.');
+            setTimeout(() => setShowErrorMessage(''), 3000);
+            return;
+        }
+
+        // Validate university object
+        if (!university.id || !university.name) {
+            console.error('❌ Invalid university object:', university);
+            setShowErrorMessage('Error: Invalid university data. Please try again.');
+            setTimeout(() => setShowErrorMessage(''), 3000);
+            return;
+        }
         
         try {
             setShareLoading(true);
+            console.log('🔄 Starting university share process...', {
+                universityId: university.id,
+                universityName: university.name,
+                childId: child.id,
+                childName: child.name,
+                connectionId: child.connectionId,
+                parentId: currentUser.uid
+            });
+            
+            // Update the parentchildconnection document to add this university to universitiesSharing array
+            const connectionRef = doc(db, 'parentchildconnection', child.connectionId);
+            const connectionDoc = await getDoc(connectionRef);
+            
+            if (connectionDoc.exists()) {
+                const connectionData = connectionDoc.data();
+                const currentSharing = connectionData.universitiesSharing || [];
+                
+                // Check if university is already shared
+                if (!currentSharing.includes(university.id)) {
+                    const updatedSharing = [...currentSharing, university.id];
+                    
+                    await updateDoc(connectionRef, {
+                        universitiesSharing: updatedSharing,
+                        updatedAt: serverTimestamp()
+                    });
+                    
+                    console.log('✅ University added to sharing list:', university.id);
+                } else {
+                    console.log('ℹ️ University already shared with this child');
+                    setShowSuccessMessage(`🏫 University "${university.name}" is already shared with ${child.name}`);
+                    setShowShareModal(false);
+                    setTimeout(() => setShowSuccessMessage(''), 4000);
+                    return;
+                }
+            } else {
+                console.error('❌ Connection document not found:', child.connectionId);
+                throw new Error('Connection not found');
+            }
             
             // Get parent name
             const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
             const parentName = userDoc.exists() ? (userDoc.data().name || userDoc.data().email) : 'Parent';
+            
+            console.log('📤 Sending university notification...', {
+                parentId: currentUser.uid,
+                studentId: child.id,
+                parentName: parentName,
+                university: {
+                    id: university.id,
+                    name: university.name,
+                    country: university.country
+                }
+            });
             
             // Send notification to child
             await sendUniversityShareNotification(
@@ -133,14 +209,20 @@ const UniversityProfile = () => {
                 university
             );
             
-            setShowSuccessMessage('University shared successfully with ' + child.name);
+            console.log('✅ University notification sent successfully');
+            setShowSuccessMessage(`🏫 University "${university.name}" shared successfully with ${child.name}!`);
             setShowShareModal(false);
-            setTimeout(() => setShowSuccessMessage(''), 3000);
+            setTimeout(() => setShowSuccessMessage(''), 4000);
             
         } catch (error) {
-            console.error('Error sharing university:', error);
-            setShowErrorMessage('Failed to share university. Please try again.');
-            setTimeout(() => setShowErrorMessage(''), 3000);
+            console.error('❌ Error sharing university:', error);
+            console.error('❌ Error details:', {
+                message: error.message,
+                code: error.code,
+                stack: error.stack
+            });
+            setShowErrorMessage('Failed to share university. Please try again. Error: ' + error.message);
+            setTimeout(() => setShowErrorMessage(''), 4000);
         } finally {
             setShareLoading(false);
         }
@@ -293,9 +375,9 @@ const UniversityProfile = () => {
             {showSuccessMessage && (
                 <div className="fixed top-20 right-6 z-50 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-pulse">
                     <FiCheck className="w-5 h-5" />
-                    <span className="font-medium">Application status saved successfully!</span>
+                    <span className="font-medium">{showSuccessMessage}</span>
                     <button 
-                        onClick={() => setShowSuccessMessage(false)}
+                        onClick={() => setShowSuccessMessage('')}
                         className="ml-2 text-white hover:text-gray-200"
                     >
                         <FiX className="w-4 h-4" />
@@ -398,41 +480,48 @@ const UniversityProfile = () => {
                                                 : 'Bookmark University'
                                         }
                                     </button>
-                                    <button 
-                                        onClick={() => {
-                                            if (university.webAddress) {
-                                                window.open(university.webAddress, '_blank');
-                                            } else {
-                                                alert('Web address not available for this university');
-                                            }
-                                        }}
-                                        className="border-2 border-secondary text-secondary px-8 py-3 rounded-lg font-bold text-lg cursor-pointer hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500 flex items-center gap-2"
-                                    >
-                                        <FaBullhorn className="w-5 h-5" />
-                                        Apply Now
-                                    </button>
-                                    {!hasApplied && (
-                                        <button 
-                                            onClick={handleAlreadyApply}
-                                            disabled={applyLoading}
-                                            className={`flex items-center gap-2 px-8 py-3 rounded-lg font-bold text-lg cursor-pointer transition-colors ease duration-500 ${
-                                                applyLoading
-                                                    ? 'bg-gray-400 text-white cursor-not-allowed'
-                                                    : 'bg-green-600 text-white hover:bg-green-700'
-                                            }`}
-                                        >
-                                            {/* <FiCheck className={`w-5 h-5 ${applyLoading ? 'animate-pulse' : ''}`} /> */}
-                                            {applyLoading ? 'Saving...' : 'Already Applied ?'}
-                                        </button>
+                                    
+                                    {/* Show Apply buttons only for students */}
+                                    {(!userRole || userRole === 'student') && (
+                                        <>
+                                            <button 
+                                                onClick={() => {
+                                                    if (university.webAddress) {
+                                                        window.open(university.webAddress, '_blank');
+                                                    } else {
+                                                        alert('Web address not available for this university');
+                                                    }
+                                                }}
+                                                className="border-2 border-secondary text-secondary px-8 py-3 rounded-lg font-bold text-lg cursor-pointer hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500 flex items-center gap-2"
+                                            >
+                                                <FaBullhorn className="w-5 h-5" />
+                                                Apply Now
+                                            </button>
+                                            {!hasApplied && (
+                                                <button 
+                                                    onClick={handleAlreadyApply}
+                                                    disabled={applyLoading}
+                                                    className={`flex items-center gap-2 px-8 py-3 rounded-lg font-bold text-lg cursor-pointer transition-colors ease duration-500 ${
+                                                        applyLoading
+                                                            ? 'bg-gray-400 text-white cursor-not-allowed'
+                                                            : 'bg-green-600 text-white hover:bg-green-700'
+                                                    }`}
+                                                >
+                                                    {/* <FiCheck className={`w-5 h-5 ${applyLoading ? 'animate-pulse' : ''}`} /> */}
+                                                    {applyLoading ? 'Saving...' : 'Already Applied ?'}
+                                                </button>
+                                            )}
+                                            {hasApplied && (
+                                                <div className="flex items-center gap-2 px-8 py-3 rounded-lg font-bold text-lg bg-green-100 text-green-800 border-2 border-green-300">
+                                                    <FiCheck className="w-5 h-5" />
+                                                    Applied
+                                                </div>
+                                            )}
+                                        </>
                                     )}
-                                    {hasApplied && (
-                                        <div className="flex items-center gap-2 px-8 py-3 rounded-lg font-bold text-lg bg-green-100 text-green-800 border-2 border-green-300">
-                                            <FiCheck className="w-5 h-5" />
-                                            Applied
-                                        </div>
-                                    )}
+                                    
                                     {/* Share Button - Only show for parents with connected children */}
-                                    {connectedChildren.length > 0 && (
+                                    {userRole === 'parent' && connectedChildren.length > 0 && (
                                         <button 
                                             onClick={() => setShowShareModal(true)}
                                             className="border-2 border-secondary text-secondary px-6 py-3 rounded-lg font-bold cursor-pointer hover:bg-primary hover:text-secondary hover:border-primary transition-colors ease duration-500 flex items-center gap-2"
@@ -694,18 +783,33 @@ const UniversityProfile = () => {
                         Take the first step towards your future. Join thousands of students who have chosen excellence in education.
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                        <button 
-                            onClick={() => {
-                                if (university.webAddress) {
-                                    window.open(university.webAddress, '_blank');
-                                } else {
-                                    alert('Web address not available for this university');
-                                }
-                            }}
-                            className="bg-secondary text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white hover:text-secondary cursor-pointer transition-colors ease duration-500"
-                        >
-                            Apply Now
-                        </button>
+                        {/* Show Apply button only for students */}
+                        {(!userRole || userRole === 'student') && (
+                            <button 
+                                onClick={() => {
+                                    if (university.webAddress) {
+                                        window.open(university.webAddress, '_blank');
+                                    } else {
+                                        alert('Web address not available for this university');
+                                    }
+                                }}
+                                className="bg-secondary text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white hover:text-secondary cursor-pointer transition-colors ease duration-500"
+                            >
+                                Apply Now
+                            </button>
+                        )}
+                        
+                        {/* Share button for parents */}
+                        {userRole === 'parent' && connectedChildren.length > 0 && (
+                            <button 
+                                onClick={() => setShowShareModal(true)}
+                                className="bg-secondary text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white hover:text-secondary cursor-pointer transition-colors ease duration-500 flex items-center gap-2 justify-center"
+                            >
+                                <FaShare className="w-5 h-5" />
+                                Share to Child
+                            </button>
+                        )}
+                        
                         <button className="border-2 border-white text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white cursor-pointer hover:text-secondary transition-colors ease duration-500">
                             Download Brochure
                         </button>

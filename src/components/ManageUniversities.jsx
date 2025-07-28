@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import UniversityModal from './UniversityModal';
+import CSVUploader from './CSVUploader';
 import {
     FaPlus,
     FaEdit,
@@ -26,7 +27,8 @@ import {
     FaChevronRight,
     FaSort,
     FaSortUp,
-    FaSortDown
+    FaSortDown,
+    FaUpload
 } from 'react-icons/fa';
 
 const ManageUniversities = () => {
@@ -42,6 +44,7 @@ const ManageUniversities = () => {
     const [countryFilter, setCountryFilter] = useState('');
     const [scholarshipFilter, setScholarshipFilter] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState(null);
+    const [isCSVModalOpen, setIsCSVModalOpen] = useState(false);
 
     // Sorting states
     const [sortConfig, setSortConfig] = useState({
@@ -450,16 +453,25 @@ const ManageUniversities = () => {
                             )}
                         </p>
                     </div>
-                    <button
-                        onClick={() => {
-                            setSelectedUniversity(null);
-                            setIsModalOpen(true);
-                        }}
-                        className="cursor-pointer flex items-center gap-2 px-6 py-3 bg-secondary text-white rounded-lg hover:bg-primary transition-colors ease duration-500"
-                    >
-                        <FaPlus />
-                        Add University
-                    </button>
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={() => setIsCSVModalOpen(true)}
+                            className="cursor-pointer flex items-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors ease duration-500"
+                        >
+                            <FaUpload />
+                            Add with CSV
+                        </button>
+                        <button
+                            onClick={() => {
+                                setSelectedUniversity(null);
+                                setIsModalOpen(true);
+                            }}
+                            className="cursor-pointer flex items-center gap-2 px-6 py-3 bg-secondary text-white rounded-lg hover:bg-primary transition-colors ease duration-500"
+                        >
+                            <FaPlus />
+                            Add University
+                        </button>
+                    </div>
                 </div>
 
                 {/* Filters and Pagination Info */}
@@ -778,6 +790,19 @@ const ManageUniversities = () => {
                 }}
                 university={selectedUniversity}
                 onSave={handleSaveUniversity}
+            />
+
+            {/* CSV Upload Modal */}
+            <CSVUploader
+                isOpen={isCSVModalOpen}
+                onClose={() => setIsCSVModalOpen(false)}
+                collectionName="universities"
+                title="Upload Universities CSV"
+                expectedFields={['name', 'country']}
+                onUploadComplete={() => {
+                    setIsCSVModalOpen(false);
+                    loadUniversities(); // Reload the universities list
+                }}
             />
         </div>
     );

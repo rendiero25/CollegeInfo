@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, query, where, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { sendScholarshipShareNotification } from '../services/NotificationService';
@@ -16,7 +16,8 @@ import {
     FiDollarSign,
     FiClock,
     FiFileText,
-    FiCheck
+    FiCheck,
+    FiX
 } from 'react-icons/fi';
 import {
     FaGraduationCap,
@@ -49,6 +50,9 @@ const ScholarshipProfile = () => {
     const [connectedChildren, setConnectedChildren] = useState([]);
     const [shareLoading, setShareLoading] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
+    const [showSuccessMessage, setShowSuccessMessage] = useState('');
+    const [showErrorMessage, setShowErrorMessage] = useState('');
+    const [userRole, setUserRole] = useState(null);
 
     useEffect(() => {
         const fetchScholarship = async () => {
@@ -135,14 +139,20 @@ const ScholarshipProfile = () => {
             try {
                 // Check if current user is a parent by checking their role
                 const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-                if (!userDoc.exists() || userDoc.data().role !== 'parent') return;
+                if (!userDoc.exists()) return;
+                
+                const userData = userDoc.data();
+                setUserRole(userData.role);
+                
+                if (userData.role !== 'parent') return;
 
-                // Get connected children
-                const connectionsRef = collection(db, 'parent_student_connections');
+                // Get connected children from parentchildconnection collection
+                const connectionsRef = collection(db, 'parentchildconnection');
                 const q = query(
                     connectionsRef,
                     where('parentId', '==', currentUser.uid),
-                    where('status', 'in', ['approved', 'accepted', 'active'])
+                    where('status', '==', 'accept'),
+                    where('isActive', '==', true)
                 );
                 
                 const snapshot = await getDocs(q);
@@ -155,6 +165,7 @@ const ScholarshipProfile = () => {
                     if (studentDoc.exists()) {
                         children.push({
                             id: connection.studentId,
+                            connectionId: connectionDoc.id,
                             name: studentDoc.data().name || studentDoc.data().email,
                             email: studentDoc.data().email
                         });
@@ -172,14 +183,80 @@ const ScholarshipProfile = () => {
 
     // Handle share scholarship to child
     const handleShareToChild = async (child) => {
-        if (!scholarship || !currentUser) return;
+        if (!scholarship || !currentUser) {
+            console.error('❌ Missing required data:', { scholarship: !!scholarship, currentUser: !!currentUser });
+            return;
+        }
+
+        // Validate child object
+        if (!child || !child.id || !child.connectionId) {
+            console.error('❌ Invalid child object:', child);
+            alert('Error: Invalid child data. Please try again.');
+            return;
+        }
+
+        // Validate scholarship object
+        if (!scholarship.id || !scholarship.name) {
+            console.error('❌ Invalid scholarship object:', scholarship);
+            alert('Error: Invalid scholarship data. Please try again.');
+            return;
+        }
         
         try {
             setShareLoading(true);
+            console.log('🔄 Starting share process...', {
+                scholarshipId: scholarship.id,
+                scholarshipName: scholarship.name,
+                childId: child.id,
+                childName: child.name,
+                connectionId: child.connectionId,
+                parentId: currentUser.uid
+            });
+            
+            // Update the parentchildconnection document to add this scholarship to scholarshipsSharing array
+            const connectionRef = doc(db, 'parentchildconnection', child.connectionId);
+            const connectionDoc = await getDoc(connectionRef);
+            
+            if (connectionDoc.exists()) {
+                const connectionData = connectionDoc.data();
+                const currentSharing = connectionData.scholarshipsSharing || [];
+                
+                // Check if scholarship is already shared
+                if (!currentSharing.includes(scholarship.id)) {
+                    const updatedSharing = [...currentSharing, scholarship.id];
+                    
+                    await updateDoc(connectionRef, {
+                        scholarshipsSharing: updatedSharing,
+                        updatedAt: serverTimestamp()
+                    });
+                    
+                    console.log('✅ Scholarship added to sharing list:', scholarship.id);
+                } else {
+                    console.log('ℹ️ Scholarship already shared with this child');
+                    setShowSuccessMessage(`📚 Scholarship "${scholarship.name}" is already shared with ${child.name}`);
+                    setShowShareModal(false);
+                    setTimeout(() => setShowSuccessMessage(''), 4000);
+                    return;
+                }
+            } else {
+                console.error('❌ Connection document not found:', child.connectionId);
+                throw new Error('Connection not found');
+            }
             
             // Get parent name
             const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
             const parentName = userDoc.exists() ? (userDoc.data().name || userDoc.data().email) : 'Parent';
+            
+            console.log('📤 Sending notification...', {
+                parentId: currentUser.uid,
+                studentId: child.id,
+                parentName: parentName,
+                scholarship: {
+                    id: scholarship.id,
+                    name: scholarship.name,
+                    amount: scholarship.amount
+                }
+            });
             
             // Send notification to child
             await sendScholarshipShareNotification(
@@ -189,12 +266,20 @@ const ScholarshipProfile = () => {
                 scholarship
             );
             
-            alert('Scholarship shared successfully with ' + child.name);
+            console.log('✅ Scholarship notification sent successfully');
+            setShowSuccessMessage(`🎓 Scholarship "${scholarship.name}" shared successfully with ${child.name}!`);
             setShowShareModal(false);
+            setTimeout(() => setShowSuccessMessage(''), 4000);
             
         } catch (error) {
-            console.error('Error sharing scholarship:', error);
-            alert('Failed to share scholarship. Please try again.');
+            console.error('❌ Error sharing scholarship:', error);
+            console.error('❌ Error details:', {
+                message: error.message,
+                code: error.code,
+                stack: error.stack
+            });
+            setShowErrorMessage('Failed to share scholarship. Please try again. Error: ' + error.message);
+            setTimeout(() => setShowErrorMessage(''), 4000);
         } finally {
             setShareLoading(false);
         }
@@ -304,6 +389,34 @@ const ScholarshipProfile = () => {
 
     return (
         <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+            {/* Success Toast Notification */}
+            {showSuccessMessage && (
+                <div className="fixed top-20 right-6 z-50 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-pulse">
+                    <FiCheck className="w-5 h-5" />
+                    <span className="font-medium">{showSuccessMessage}</span>
+                    <button 
+                        onClick={() => setShowSuccessMessage('')}
+                        className="ml-2 text-white hover:text-gray-200"
+                    >
+                        <FiX className="w-4 h-4" />
+                    </button>
+                </div>
+            )}
+            
+            {/* Error Toast Notification */}
+            {showErrorMessage && (
+                <div className="fixed top-20 right-6 z-50 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-pulse">
+                    <FiX className="w-5 h-5" />
+                    <span className="font-medium">{showErrorMessage}</span>
+                    <button 
+                        onClick={() => setShowErrorMessage('')}
+                        className="ml-2 text-white hover:text-gray-200"
+                    >
+                        <FiX className="w-4 h-4" />
+                    </button>
+                </div>
+            )}
+
             {/* Breadcrumb */}
             <div className="bg-white shadow-sm">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-4">
@@ -370,7 +483,8 @@ const ScholarshipProfile = () => {
                                 </p>
 
                                 <div className="flex flex-wrap gap-4 pt-4">
-                                    {scholarship.link && (
+                                    {/* Show Apply button only for students */}
+                                    {(!userRole || userRole === 'student') && scholarship.link && (
                                         <a
                                             href={scholarship.link}
                                             target="_blank"
@@ -401,7 +515,7 @@ const ScholarshipProfile = () => {
                                         }
                                     </button>
                                     {/* Share Button - Only show for parents with connected children */}
-                                    {connectedChildren.length > 0 && (
+                                    {userRole === 'parent' && connectedChildren.length > 0 && (
                                         <button 
                                             onClick={() => setShowShareModal(true)}
                                             className="border-2 border-secondary text-secondary px-6 py-3 cursor-pointer rounded-lg font-bold hover:bg-primary hover:border-primary transition-colors ease duration-500 flex items-center gap-2"
@@ -634,7 +748,8 @@ const ScholarshipProfile = () => {
                         Don't miss this opportunity to advance your education. Take the first step towards securing your scholarship today.
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                        {scholarship.link && (
+                        {/* Show Apply button only for students */}
+                        {(!userRole || userRole === 'student') && scholarship.link && (
                             <a
                                 href={scholarship.link}
                                 target="_blank"
@@ -643,6 +758,17 @@ const ScholarshipProfile = () => {
                             >
                                 Apply Now
                             </a>
+                        )}
+                        
+                        {/* Share button for parents */}
+                        {userRole === 'parent' && connectedChildren.length > 0 && (
+                            <button 
+                                onClick={() => setShowShareModal(true)}
+                                className="bg-secondary text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-white hover:text-secondary cursor-pointer transition-colors ease duration-500 flex items-center gap-2 justify-center"
+                            >
+                                <FaShare className="w-5 h-5" />
+                                Share to Child
+                            </button>
                         )}
                         <button
                             onClick={() => navigate('/explore-scholarships')}
