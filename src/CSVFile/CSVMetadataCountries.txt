@@ -1,21 +1,6 @@
 name,subItems
-United States,"New York|California|Texas|Florida|Washington"
-United Kingdom,"England|Scotland|Wales|Northern Ireland"
-Canada,"Ontario|British Columbia|Quebec|Alberta|Manitoba"
-Australia,"New South Wales|Victoria|Queensland|Western Australia|South Australia"
-Germany,"Bavaria|Berlin|Hamburg|Hesse|North Rhine-Westphalia"
-France,"Île-de-France|Provence-Alpes-Côte d'Azur|Auvergne-Rhône-Alpes|Occitanie|Nouvelle-Aquitaine"
-Japan,"Tokyo|Osaka|Kyoto|Kanagawa|Aichi"
-Singapore,""
-Switzerland,"Zurich|Geneva|Basel|Bern|Vaud"
-Netherlands,"North Holland|South Holland|Utrecht|North Brabant|Gelderland"
-Sweden,"Stockholm|Gothenburg|Malmö|Uppsala|Västerås"
-Norway,"Oslo|Bergen|Trondheim|Stavanger|Kristiansand"
-Denmark,"Copenhagen|Aarhus|Odense|Aalborg|Esbjerg"
-Finland,"Helsinki|Espoo|Tampere|Turku|Oulu"
-Italy,"Lombardy|Lazio|Campania|Sicily|Veneto"
-Spain,"Madrid|Catalonia|Andalusia|Valencia|Galicia"
-South Korea,"Seoul|Busan|Incheon|Daegu|Daejeon"
-China,"Beijing|Shanghai|Guangdong|Zhejiang|Jiangsu"
-India,"Maharashtra|Delhi|Karnataka|Tamil Nadu|Telangana"
-Brazil,"São Paulo|Rio de Janeiro|Minas Gerais|Bahia|Paraná"
+Australia,
+Germany,
+France,
+Switzerland,
+Netherlands,

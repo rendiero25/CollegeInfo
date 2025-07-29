@@ -401,12 +401,23 @@ const ManageMetadata = () => {
 
     const handleEditItem = (item) => {
         setEditingItem(item);
-        setItemForm(item);
+        // Handle both string items and object items (from CSV)
+        let itemValue = '';
+        if (typeof item === 'string') {
+            itemValue = item;
+        } else if (typeof item === 'object' && item !== null) {
+            // For CSV-imported objects, try different property names
+            itemValue = item.value || item.name || item.title || '';
+        }
+        setItemForm(itemValue);
         setIsItemModalOpen(true);
     };
 
     const handleSaveItem = async () => {
-        if (!itemForm.trim()) {
+        // Ensure itemForm is a string and has content
+        const itemValue = typeof itemForm === 'string' ? itemForm.trim() : String(itemForm || '').trim();
+        
+        if (!itemValue) {
             setError('Item value is required');
             return;
         }
@@ -419,10 +430,10 @@ const ManageMetadata = () => {
         try {
             if (editingItem) {
                 // Update existing item
-                await updateMetadataItem(selectedMetadata.name, editingItem, itemForm.trim());
+                await updateMetadataItem(selectedMetadata.name, editingItem, itemValue);
             } else {
                 // Add new item
-                await addMetadataItem(selectedMetadata.name, itemForm.trim());
+                await addMetadataItem(selectedMetadata.name, itemValue);
             }
 
             setIsItemModalOpen(false);
@@ -571,6 +582,7 @@ const ManageMetadata = () => {
                 minute: '2-digit'
             });
         } catch (error) {
+            console.error('Date formatting error:', error);
             return 'Invalid Date';
         }
     };

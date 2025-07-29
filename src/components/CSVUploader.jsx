@@ -64,12 +64,21 @@ const CSVUploader = ({
         Papa.parse(file, {
             header: true,
             skipEmptyLines: true,
+            delimiter: ',', // Explicitly set delimiter to comma
             complete: (results) => {
                 console.log('CSV Parsing Results:', results);
                 
                 if (results.errors && results.errors.length > 0) {
-                    setErrors(results.errors.map(err => `Row ${err.row}: ${err.message}`));
-                    return;
+                    // Filter out delimiter auto-detection warnings
+                    const criticalErrors = results.errors.filter(err => 
+                        !err.message.includes('auto-detect delimiting character') &&
+                        !err.message.includes('defaulted to')
+                    );
+                    
+                    if (criticalErrors.length > 0) {
+                        setErrors(criticalErrors.map(err => `Row ${err.row || 'unknown'}: ${err.message}`));
+                        return;
+                    }
                 }
 
                 const data = results.data;
@@ -108,11 +117,17 @@ const CSVUploader = ({
         // Check for empty required fields in each row
         data.forEach((row, index) => {
             const emptyFields = Object.entries(row)
-                .filter(([, value]) => !value || value.toString().trim() === '')
+                .filter(([key, value]) => {
+                    // For metadata, only 'name' is required, subItems is optional
+                    if (collectionName === 'metadata' && key === 'subItems') {
+                        return false; // subItems can be empty
+                    }
+                    return !value || value.toString().trim() === '';
+                })
                 .map(([key]) => key);
             
             if (emptyFields.length > 0) {
-                validationErrors.push(`Row ${index + 1}: Empty fields - ${emptyFields.join(', ')}`);
+                validationErrors.push(`Row ${index + 1}: Empty required fields - ${emptyFields.join(', ')}`);
             }
         });
 
@@ -247,12 +262,24 @@ const CSVUploader = ({
                 if (!processedData.subItems) {
                     processedData.subItems = [];
                 }
+                
+                // For metadata, the main item is stored in 'name' field
+                // If name is not provided but value exists, use value as name
+                if (!processedData.name && processedData.value) {
+                    processedData.name = processedData.value;
+                }
                 break;
         }
         
-        // Add common fields
-        processedData.createdAt = serverTimestamp();
-        processedData.updatedAt = serverTimestamp();
+        // Add common fields - but not for metadata items as they go into arrayUnion
+        if (collectionName !== 'metadata') {
+            processedData.createdAt = serverTimestamp();
+            processedData.updatedAt = serverTimestamp();
+        } else {
+            // For metadata items, use regular Date objects instead of serverTimestamp
+            processedData.createdAt = new Date();
+            processedData.updatedAt = new Date();
+        }
         
         return processedData;
     };
@@ -327,6 +354,7 @@ const CSVUploader = ({
                 for (let i = 0; i < csvData.length; i++) {
                     try {
                         const processedData = processDataForFirestore(csvData[i]);
+                        // processDataForFirestore already handles Date objects for metadata
                         newItems.push(processedData);
                         successCount++;
                     } catch (error) {
