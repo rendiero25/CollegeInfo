@@ -363,11 +363,19 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                 });
             }
 
+            console.log('=== ELIGIBILITY DEBUG ===');
+            console.log('scholarship.eligibility:', scholarship.eligibility);
+            console.log('Type of scholarship.eligibility:', typeof scholarship.eligibility);
+            console.log('Is array:', Array.isArray(scholarship.eligibility));
+            
+            const processedEligibility = Array.isArray(scholarship.eligibility) ? scholarship.eligibility : (scholarship.eligibility ? [scholarship.eligibility] : []);
+            console.log('Processed eligibility:', processedEligibility);
+            
             setFormData({
                 name: scholarship.name || '',
                 country: scholarship.country || '',
                 description: scholarship.description || '',
-                eligibility: scholarship.eligibility || [],
+                eligibility: processedEligibility,
                 link: scholarship.link || '',
                 type: scholarship.type || '',
                 universities: universityArray
@@ -402,7 +410,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
         if (!formData.name.trim()) newErrors.name = 'Scholarship name is required';
         if (!formData.country.trim()) newErrors.country = 'Country is required';
         if (!formData.description.trim()) newErrors.description = 'Description is required';
-        if (formData.eligibility.length === 0) newErrors.eligibility = 'At least one eligibility requirement is required';
+        if (!Array.isArray(formData.eligibility) || formData.eligibility.length === 0) newErrors.eligibility = 'At least one eligibility requirement is required';
         if (!formData.type.trim()) newErrors.type = 'Scholarship type is required';
         if (formData.universities.length === 0) newErrors.universities = 'At least one university is required';
 
@@ -647,7 +655,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
         if (newEligibility.trim()) {
             setFormData(prev => ({
                 ...prev,
-                eligibility: [...prev.eligibility, newEligibility.trim()]
+                eligibility: [...(Array.isArray(prev.eligibility) ? prev.eligibility : []), newEligibility.trim()]
             }));
             setNewEligibility('');
 
@@ -665,7 +673,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
     const removeEligibility = (index) => {
         setFormData(prev => ({
             ...prev,
-            eligibility: prev.eligibility.filter((_, i) => i !== index)
+            eligibility: Array.isArray(prev.eligibility) ? prev.eligibility.filter((_, i) => i !== index) : []
         }));
     };
 
@@ -1218,10 +1226,10 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                             </div>
 
                             {/* List eligibility yang sudah ditambahkan */}
-                            {formData.eligibility.length > 0 && (
+                            {Array.isArray(formData.eligibility) && formData.eligibility.length > 0 && (
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-medium text-gray-700">Added Requirements:</h4>
-                                    {formData.eligibility.map((eligibility, index) => (
+                                    {(Array.isArray(formData.eligibility) ? formData.eligibility : []).map((eligibility, index) => (
                                         <div key={index} className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg">
                                             <span className="text-sm text-gray-900">{eligibility}</span>
                                             <button

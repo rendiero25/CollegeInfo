@@ -943,7 +943,7 @@ const ManageScholarships = () => {
                 expectedFields={['name', 'country']}
                 onUploadComplete={() => {
                     setIsCSVModalOpen(false);
-                    loadScholarships(); // Reload the scholarships list
+                    loadData(); // Reload the scholarships list
                 }}
             />
         </div>

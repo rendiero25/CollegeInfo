@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
 import Papa from 'papaparse';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, getDocs, doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FaUpload, FaFile, FaTimes, FaCheck, FaExclamationTriangle, FaDownload, FaEye } from 'react-icons/fa';
+import CSVUnivSample from '../CSVFile/CSVUniversity.txt';
+import CSVSchoSample from '../CSVFile/CSVScholarship.txt';
+import CSVMetadataCountries from '../CSVFile/CSVMetadataCountries.txt';
+import CSVMetadataMajors from '../CSVFile/CSVMetadataMajors.txt';
+import CSVMetadataPrograms from '../CSVFile/CSVMetadataPrograms.txt';
+import CSVMetadataRequirements from '../CSVFile/CSVMetadataRequirements.txt';
+import CSVMetadataScholarshipsType from '../CSVFile/CSVMetadataScholarshipsType.txt';
 
 const CSVUploader = ({ 
     isOpen, 
     onClose, 
     collectionName, 
+    specificCollection = null, // For metadata collections like 'countries', 'majors', etc.
     title = "CSV Upload",
     expectedFields = [],
     onUploadComplete
@@ -136,7 +144,20 @@ const CSVUploader = ({
                 
                 // Convert array fields (comma-separated strings to arrays)
                 if (processedData.majors && typeof processedData.majors === 'string') {
-                    processedData.majors = processedData.majors.split(',').map(m => m.trim());
+                    // Check if it's JSON format (starts with '[' and ends with ']')
+                    if (processedData.majors.startsWith('[') && processedData.majors.endsWith(']')) {
+                        try {
+                            // Parse JSON format for majors with ranking and requirements
+                            processedData.majors = JSON.parse(processedData.majors);
+                        } catch (error) {
+                            console.error('Error parsing majors JSON:', error);
+                            // Fallback to simple array format
+                            processedData.majors = processedData.majors.split(',').map(m => m.trim());
+                        }
+                    } else {
+                        // Simple comma-separated format
+                        processedData.majors = processedData.majors.split(',').map(m => m.trim());
+                    }
                 }
                 if (processedData.programs && typeof processedData.programs === 'string') {
                     processedData.programs = processedData.programs.split(',').map(p => p.trim());
@@ -161,7 +182,47 @@ const CSVUploader = ({
                 
                 // Convert array fields
                 if (processedData.universities && typeof processedData.universities === 'string') {
-                    processedData.universities = processedData.universities.split(',').map(u => u.trim());
+                    // Check if it's the new format: "UniversityName:Major1|Major2|Major3;AnotherUniversity:Major4|Major5"
+                    if (processedData.universities.includes(':')) {
+                        try {
+                            const universitiesArray = [];
+                            const universityPairs = processedData.universities.split(';');
+                            
+                            for (const pair of universityPairs) {
+                                const [universityName, majorsString] = pair.split(':');
+                                if (universityName && majorsString) {
+                                    const majors = majorsString.split('|').map(m => m.trim());
+                                    universitiesArray.push({
+                                        universityId: '', // Will be resolved by the system based on name
+                                        universityName: universityName.trim(),
+                                        majors: majors
+                                    });
+                                }
+                            }
+                            
+                            processedData.universities = universitiesArray;
+                            console.log('Processed universities from new format:', processedData.universities);
+                        } catch (error) {
+                            console.error('Error parsing universities new format:', error);
+                            // Fallback to old format
+                            processedData.universities = processedData.universities.split(',').map(u => u.trim());
+                        }
+                    } else {
+                        // Old format: simple comma-separated list or JSON
+                        if (processedData.universities.startsWith('[') && processedData.universities.endsWith(']')) {
+                            try {
+                                processedData.universities = JSON.parse(processedData.universities);
+                            } catch (error) {
+                                console.error('Error parsing universities JSON:', error);
+                                processedData.universities = processedData.universities.split(',').map(u => u.trim());
+                            }
+                        } else {
+                            processedData.universities = processedData.universities.split(',').map(u => u.trim());
+                        }
+                    }
+                }
+                if (processedData.eligibility && typeof processedData.eligibility === 'string') {
+                    processedData.eligibility = processedData.eligibility.split(',').map(e => e.trim());
                 }
                 if (processedData.coverage && typeof processedData.coverage === 'string') {
                     processedData.coverage = processedData.coverage.split(',').map(c => c.trim());
@@ -169,7 +230,23 @@ const CSVUploader = ({
                 break;
                 
             case 'metadata':
-                // Metadata might have different structure, keep as is for now
+                // Process metadata items with potential sub-items
+                if (processedData.subItems && typeof processedData.subItems === 'string') {
+                    if (processedData.subItems.trim() === '') {
+                        // No sub-items
+                        processedData.subItems = [];
+                    } else {
+                        // Convert pipe-separated sub-items to array of objects
+                        processedData.subItems = processedData.subItems.split('|')
+                            .map(subItem => ({ name: subItem.trim() }))
+                            .filter(subItem => subItem.name !== '');
+                    }
+                }
+                
+                // If no sub-items field or empty, ensure it's an empty array
+                if (!processedData.subItems) {
+                    processedData.subItems = [];
+                }
                 break;
         }
         
@@ -178,6 +255,47 @@ const CSVUploader = ({
         processedData.updatedAt = serverTimestamp();
         
         return processedData;
+    };
+
+    const resolveUniversityIds = async (universities) => {
+        if (!universities || !Array.isArray(universities)) {
+            return universities;
+        }
+
+        try {
+            // Fetch all universities from Firestore
+            const universitiesSnapshot = await getDocs(collection(db, 'universities'));
+            const universityMap = new Map();
+            
+            universitiesSnapshot.docs.forEach(doc => {
+                const data = doc.data();
+                if (data.name) {
+                    universityMap.set(data.name.toLowerCase(), doc.id);
+                }
+            });
+
+            // Resolve university names to IDs
+            const resolvedUniversities = universities.map(uni => {
+                if (typeof uni === 'object' && uni.universityName && !uni.universityId) {
+                    const universityId = universityMap.get(uni.universityName.toLowerCase());
+                    if (universityId) {
+                        return {
+                            ...uni,
+                            universityId: universityId
+                        };
+                    } else {
+                        console.warn(`University not found: ${uni.universityName}`);
+                        return uni; // Keep original if not found
+                    }
+                }
+                return uni;
+            });
+
+            return resolvedUniversities;
+        } catch (error) {
+            console.error('Error resolving university IDs:', error);
+            return universities; // Return original on error
+        }
     };
 
     const handleUpload = async () => {
@@ -200,17 +318,51 @@ const CSVUploader = ({
         const failureDetails = [];
 
         try {
-            const collectionRef = collection(db, collectionName);
-            
-            for (let i = 0; i < csvData.length; i++) {
-                try {
-                    const processedData = processDataForFirestore(csvData[i]);
-                    await addDoc(collectionRef, processedData);
-                    successCount++;
-                } catch (error) {
-                    failureCount++;
-                    failureDetails.push(`Row ${i + 1}: ${error.message}`);
-                    console.error(`Failed to upload row ${i + 1}:`, error);
+            if (collectionName === 'metadata' && specificCollection) {
+                // For metadata collections, we need to update the specific document's list field
+                const metadataDocRef = doc(db, 'metadata', specificCollection);
+                
+                // Process all CSV rows into metadata items
+                const newItems = [];
+                for (let i = 0; i < csvData.length; i++) {
+                    try {
+                        const processedData = processDataForFirestore(csvData[i]);
+                        newItems.push(processedData);
+                        successCount++;
+                    } catch (error) {
+                        failureCount++;
+                        failureDetails.push(`Row ${i + 1}: ${error.message}`);
+                        console.error(`Failed to process row ${i + 1}:`, error);
+                    }
+                }
+                
+                // Update the metadata document with new items
+                if (newItems.length > 0) {
+                    await updateDoc(metadataDocRef, {
+                        list: arrayUnion(...newItems),
+                        updatedAt: serverTimestamp()
+                    });
+                }
+            } else {
+                // Regular collection upload
+                const collectionRef = collection(db, collectionName);
+                
+                for (let i = 0; i < csvData.length; i++) {
+                    try {
+                        const processedData = processDataForFirestore(csvData[i]);
+                        
+                        // For scholarships, resolve university names to IDs
+                        if (collectionName === 'scholarships' && processedData.universities) {
+                            processedData.universities = await resolveUniversityIds(processedData.universities);
+                        }
+                        
+                        await addDoc(collectionRef, processedData);
+                        successCount++;
+                    } catch (error) {
+                        failureCount++;
+                        failureDetails.push(`Row ${i + 1}: ${error.message}`);
+                        console.error(`Failed to upload row ${i + 1}:`, error);
+                    }
                 }
             }
 
@@ -235,71 +387,121 @@ const CSVUploader = ({
         }
     };
 
-    const downloadSampleCSV = () => {
-        let sampleData = [];
-        
-        switch (collectionName) {
-            case 'universities':
-                sampleData = [
-                    {
-                        name: 'Harvard University',
-                        country: 'United States',
-                        city: 'Cambridge',
-                        ranking: '1',
-                        tuitionFee: '50000',
-                        majors: 'Computer Science, Medicine, Law',
-                        programs: 'Undergraduate, Graduate, PhD',
-                        scholarships: 'Merit Scholarship, Need-based Aid',
-                        webAddress: 'https://harvard.edu',
-                        description: 'Prestigious Ivy League university',
-                        requirements: 'High GPA, SAT scores, Essays'
+    const downloadSampleCSV = async () => {
+        try {
+            let csvContent = '';
+            let fileName = `sample_${collectionName}.csv`;
+            
+            switch (collectionName) {
+                case 'universities': {
+                    // Fetch the actual CSV file content
+                    const response = await fetch(CSVUnivSample);
+                    csvContent = await response.text();
+                    fileName = 'CSVUniversity_sample.csv';
+                    break;
+                }
+                case 'scholarships': {
+                    // Fetch the actual CSV file content  
+                    const response = await fetch(CSVSchoSample);
+                    csvContent = await response.text();
+                    fileName = 'CSVScholarship_sample.csv';
+                    break;
+                }
+                case 'metadata': {
+                    // Check if we have specific metadata CSV files based on specificCollection
+                    let csvFileImport = null;
+                    const metadataType = specificCollection || 'generic';
+                    
+                    switch (metadataType) {
+                        case 'countries':
+                            csvFileImport = CSVMetadataCountries;
+                            fileName = 'CSVMetadataCountries_sample.csv';
+                            break;
+                        case 'majors':
+                            csvFileImport = CSVMetadataMajors;
+                            fileName = 'CSVMetadataMajors_sample.csv';
+                            break;
+                        case 'programs':
+                            csvFileImport = CSVMetadataPrograms;
+                            fileName = 'CSVMetadataPrograms_sample.csv';
+                            break;
+                        case 'requirements':
+                            csvFileImport = CSVMetadataRequirements;
+                            fileName = 'CSVMetadataRequirements_sample.csv';
+                            break;
+                        case 'scholarshipsType':
+                            csvFileImport = CSVMetadataScholarshipsType;
+                            fileName = 'CSVMetadataScholarshipsType_sample.csv';
+                            break;
+                        default: {
+                            // Generate generic sample data for metadata
+                            const metadataData = [
+                                {
+                                    name: 'Sample Item 1',
+                                    subItems: 'Sub Item 1|Sub Item 2|Sub Item 3'
+                                },
+                                {
+                                    name: 'Sample Item 2',
+                                    subItems: 'Sub Item A|Sub Item B'
+                                },
+                                {
+                                    name: 'Sample Item 3',
+                                    subItems: ''
+                                }
+                            ];
+                            csvContent = Papa.unparse(metadataData);
+                            fileName = 'metadata_sample.csv';
+                            break;
+                        }
                     }
-                ];
-                break;
-            case 'scholarships':
-                sampleData = [
-                    {
-                        name: 'Gates Millennium Scholarship',
-                        country: 'United States',
-                        amount: '25000',
-                        type: 'Merit-based',
-                        major: 'Any',
-                        deadline: '2024-12-31',
-                        universities: 'Harvard, MIT, Stanford',
-                        coverage: 'Tuition, Living expenses',
-                        description: 'Full scholarship for outstanding students',
-                        link: 'https://example.com/apply'
+                    
+                    // If we have a specific CSV file, fetch it
+                    if (csvFileImport) {
+                        try {
+                            const response = await fetch(csvFileImport);
+                            csvContent = await response.text();
+                        } catch (error) {
+                            console.error(`Error fetching metadata CSV:`, error);
+                            // Fallback to generic sample
+                            const metadataData = [
+                                {
+                                    name: 'Sample Item 1',
+                                    subItems: 'Sub Item 1|Sub Item 2|Sub Item 3'
+                                },
+                                {
+                                    name: 'Sample Item 2',
+                                    subItems: 'Sub Item A|Sub Item B'
+                                }
+                            ];
+                            csvContent = Papa.unparse(metadataData);
+                        }
                     }
-                ];
-                break;
-            case 'metadata':
-                sampleData = [
-                    {
-                        category: 'countries',
-                        value: 'United States',
-                        displayName: 'United States',
-                        code: 'US'
-                    }
-                ];
-                break;
-        }
+                    break;
+                }
+                default:
+                    csvContent = 'No sample data available for this collection type.';
+            }
 
-        const csv = Papa.unparse(sampleData);
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        link.setAttribute('download', `sample_${collectionName}.csv`);
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', fileName);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Error downloading sample CSV:', error);
+            setErrors(['Failed to download sample CSV file.']);
+        }
     };
 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-gray-200">

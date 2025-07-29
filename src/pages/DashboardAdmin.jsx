@@ -3,7 +3,7 @@ import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearSca
 import { Pie, Bar } from 'react-chartjs-2';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaRobot, FaDatabase, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaDatabase, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import {FaUser} from "react-icons/fa6";
 import ManageUniversities from '../components/ManageUniversities';
 import ManageScholarships from '../components/ManageScholarships';
@@ -63,14 +63,6 @@ const DashboardAdmin = () => {
             path: '/admin/users',
             icon: FaUsers,
             component: 'manage-users'
-        },
-
-        {
-            id: 'recommendation-engine',
-            title: 'Recommendation Engine',
-            path: '/admin/recommendations',
-            icon: FaRobot,
-            component: 'recommendation-engine'
         },
         {
             id: 'metadata-management',

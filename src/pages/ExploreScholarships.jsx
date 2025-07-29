@@ -95,6 +95,13 @@ const ExploreScholarships = () => {
             const scholarshipsData = querySnapshot.docs.map(doc => {
                 const data = { id: doc.id, ...doc.data() };
 
+                // Ensure eligibility is always an array
+                if (data.eligibility && !Array.isArray(data.eligibility)) {
+                    data.eligibility = [data.eligibility];
+                } else if (!data.eligibility) {
+                    data.eligibility = [];
+                }
+
                 // Build filter options
                 if (data.country) countries.add(data.country);
                 if (data.type) types.add(data.type);
@@ -451,72 +458,88 @@ const ExploreScholarships = () => {
     };
 
     // Scholarship Card Component
-    const ScholarshipCard = ({ scholarship }) => (
-        <div className="bg-white rounded-2xl border border-gray2nd overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02] flex flex-col">
-            <div className="p-6 flex-1">
-                <div className="flex items-start justify-between mb-4">
-                    <h3 className="font-bold text-xl text-gray-900 line-clamp-2 flex-1">
-                        {scholarship.name}
-                    </h3>
-                    <div className="ml-4 flex-shrink-0">
-                        <span className="px-3 py-1 bg-secondary text-white text-sm rounded-full">
-                            {scholarship.type}
-                        </span>
-                    </div>
-                </div>
+    const ScholarshipCard = ({ scholarship }) => {
+        try {
+            // Safety checks for scholarship data
+            if (!scholarship || !scholarship.name) {
+                return null;
+            }
 
-                <div className="flex items-center gap-2 mb-3">
-                    <FiMapPin className="text-gray-500 w-4 h-4" />
-                    <span className="text-gray-700 font-medium">{scholarship.country}</span>
-                </div>
-
-                <p className="text-gray-600 text-sm mb-4 line-clamp-3">
-                    {scholarship.description}
-                </p>
-
-                {scholarship.eligibility && scholarship.eligibility.length > 0 && (
-                    <div className="mb-4">
-                        <p className="text-sm font-medium text-gray-700 mb-2">Eligibility:</p>
-                        <div className="flex flex-col gap-2">
-                            {scholarship.eligibility.slice(0, 3).map((item, index) => (
-                                <span key={index} className="px-3 py-2 bg-gray-100 text-black text-xs rounded-xl">
-                                    {item}
-                                </span>
-                            ))}
-                            {scholarship.eligibility.length > 3 && (
-                                <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
-                                    +{scholarship.eligibility.length - 3} more
-                                </span>
-                            )}
+            return (
+            <div className="bg-white rounded-2xl border border-gray2nd overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02] flex flex-col">
+                <div className="p-6 flex-1">
+                    <div className="flex items-start justify-between mb-4">
+                        <h3 className="font-bold text-xl text-gray-900 line-clamp-2 flex-1">
+                            {scholarship.name || 'Untitled Scholarship'}
+                        </h3>
+                        <div className="ml-4 flex-shrink-0">
+                            <span className="px-3 py-1 bg-secondary text-white text-sm rounded-full">
+                                {scholarship.type || 'N/A'}
+                            </span>
                         </div>
                     </div>
-                )}
 
-                {scholarship.deadline && (
-                    <div className="flex items-center gap-2 mb-4">
-                        <FiCalendar className="text-gray-500 w-4 h-4" />
-                        <span className="text-gray-600 text-sm">
-                            Deadline: {new Date(scholarship.deadline).toLocaleDateString()}
-                        </span>
+                    <div className="flex items-center gap-2 mb-3">
+                        <FiMapPin className="text-gray-500 w-4 h-4" />
+                        <span className="text-gray-700 font-medium">{scholarship.country || 'N/A'}</span>
                     </div>
-                )}
-            </div>
 
-            <div className="p-6 pt-0">
-                <button
-                    onClick={() => {
-                        // Log scholarship profile view
-                        logProfileView(scholarship.id, 'scholarship');
-                        navigate(`/scholarship/${scholarship.id}`);
-                    }}
-                    className="w-full bg-secondary cursor-pointer text-white py-3 px-4 rounded-lg font-medium hover:bg-primary transition-colors ease duration-300 flex items-center justify-center gap-2"
-                >
-                    View Details
-                    <FiExternalLink className="w-4 h-4" />
-                </button>
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                        {scholarship.description || 'No description available.'}
+                    </p>
+
+                    {scholarship.eligibility && Array.isArray(scholarship.eligibility) && scholarship.eligibility.length > 0 && (
+                        <div className="mb-4">
+                            <p className="text-sm font-medium text-gray-700 mb-2">Eligibility:</p>
+                            <div className="flex flex-col gap-2">
+                                {(Array.isArray(scholarship.eligibility) ? scholarship.eligibility : []).slice(0, 3).map((item, index) => (
+                                    <span key={index} className="px-3 py-2 bg-gray-100 text-black text-xs rounded-xl">
+                                        {typeof item === 'string' ? item : String(item || '')}
+                                    </span>
+                                ))}
+                                {(Array.isArray(scholarship.eligibility) ? scholarship.eligibility : []).length > 3 && (
+                                    <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
+                                        +{(Array.isArray(scholarship.eligibility) ? scholarship.eligibility : []).length - 3} more
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {scholarship.deadline && (
+                        <div className="flex items-center gap-2 mb-4">
+                            <FiCalendar className="text-gray-500 w-4 h-4" />
+                            <span className="text-gray-600 text-sm">
+                                Deadline: {new Date(scholarship.deadline).toLocaleDateString()}
+                            </span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="p-6 pt-0">
+                    <button
+                        onClick={() => {
+                            // Log scholarship profile view
+                            logProfileView(scholarship.id, 'scholarship');
+                            navigate(`/scholarship/${scholarship.id}`);
+                        }}
+                        className="w-full bg-secondary cursor-pointer text-white py-3 px-4 rounded-lg font-medium hover:bg-primary transition-colors ease duration-300 flex items-center justify-center gap-2"
+                    >
+                        View Details
+                        <FiExternalLink className="w-4 h-4" />
+                    </button>
+                </div>
             </div>
-        </div>
-    );
+            );
+        } catch (error) {
+            console.error('Error rendering ScholarshipCard:', error, scholarship);
+            return (
+                <div className="bg-red-50 rounded-2xl border border-red-200 p-6">
+                    <p className="text-red-600 text-sm">Error displaying scholarship data</p>
+                </div>
+            );
+        }
+    };
 
     // Get available options for dropdown
     const getAvailableOptions = useMemo(() => {

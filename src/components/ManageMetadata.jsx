@@ -54,6 +54,7 @@ const ManageMetadata = () => {
     const [isItemModalOpen, setIsItemModalOpen] = useState(false);
     const [isSubItemModalOpen, setIsSubItemModalOpen] = useState(false);
     const [isCSVModalOpen, setIsCSVModalOpen] = useState(false);
+    const [csvTargetCollection, setCsvTargetCollection] = useState(null);
     const [editingCollection, setEditingCollection] = useState(null);
     const [editingItem, setEditingItem] = useState(null);
     const [editingSubItem, setEditingSubItem] = useState(null);
@@ -574,6 +575,19 @@ const ManageMetadata = () => {
         }
     };
 
+    // CSV handler functions
+    const handleCSVUploadComplete = () => {
+        setIsCSVModalOpen(false);
+        const targetCollection = csvTargetCollection;
+        setCsvTargetCollection(null);
+        // Reload the collections list
+        loadMetadataCollections();
+        // If we were viewing the target collection, reload its details
+        if (targetCollection && selectedMetadata?.name === targetCollection.name) {
+            loadMetadataDetails(targetCollection.name);
+        }
+    };
+
     // Pagination functions for collections
     const totalPages = Math.ceil(filteredCollections.length / ITEMS_PER_PAGE);
 
@@ -675,13 +689,6 @@ const ManageMetadata = () => {
                         >
                             <FaPlus />
                             New Collection
-                        </button>
-                        <button
-                            onClick={() => setIsCSVModalOpen(true)}
-                            className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-                        >
-                            <FaUpload />
-                            Add with CSV
                         </button>
                     </div>
                 </div>
@@ -857,7 +864,7 @@ const ManageMetadata = () => {
                                                         )}
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-1 ml-2">
+                                                <div className="flex items-center gap-2 ml-2">
                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
@@ -972,13 +979,25 @@ const ManageMetadata = () => {
                                         )}
                                     </div>
                                 </div>
-                                <button
-                                    onClick={handleAddItem}
-                                    className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-                                >
-                                    <FaPlus />
-                                    Add Item
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => {
+                                            setCsvTargetCollection(selectedMetadata);
+                                            setIsCSVModalOpen(true);
+                                        }}
+                                        className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                                    >
+                                        <FaUpload />
+                                        Add with CSV
+                                    </button>
+                                    <button
+                                        onClick={handleAddItem}
+                                        className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                                    >
+                                        <FaPlus />
+                                        Add Item
+                                    </button>
+                                </div>
                             </div>
 
                             {/* Item Search and Sorting */}
@@ -1407,14 +1426,15 @@ const ManageMetadata = () => {
             {/* CSV Upload Modal */}
             <CSVUploader
                 isOpen={isCSVModalOpen}
-                onClose={() => setIsCSVModalOpen(false)}
-                collectionName="metadata"
-                title="Upload Metadata CSV"
-                expectedFields={['category', 'value', 'displayName']}
-                onUploadComplete={() => {
+                onClose={() => {
                     setIsCSVModalOpen(false);
-                    loadMetadataCollections();
+                    setCsvTargetCollection(null);
                 }}
+                collectionName="metadata"
+                specificCollection={csvTargetCollection?.name}
+                title={csvTargetCollection ? `Upload CSV to ${csvTargetCollection.name}` : "Upload Metadata CSV"}
+                expectedFields={['name']}
+                onUploadComplete={handleCSVUploadComplete}
             />
         </div>
     );

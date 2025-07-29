@@ -1,0 +1,11 @@
+name,subItems
+Bachelor,"Bachelor of Arts|Bachelor of Science|Bachelor of Engineering|Bachelor of Business Administration|Bachelor of Fine Arts|Bachelor of Music"
+Master,"Master of Arts|Master of Science|Master of Engineering|Master of Business Administration|Master of Fine Arts|Master of Music|Master of Education"
+PhD,"Doctor of Philosophy|Doctor of Science|Doctor of Engineering|Doctor of Medicine|Doctor of Education|Doctor of Psychology"
+Certificate,"Professional Certificate|Graduate Certificate|Undergraduate Certificate|Industry Certificate|Technical Certificate|Digital Certificate"
+Diploma,"Associate Diploma|Advanced Diploma|Graduate Diploma|Professional Diploma|Technical Diploma|Specialized Diploma"
+Professional,"Medical Degree|Law Degree|Dental Degree|Veterinary Degree|Pharmacy Degree|Nursing Degree"
+Associate,"Associate of Arts|Associate of Science|Associate of Applied Science|Associate of Business|Associate of Engineering|Associate of Fine Arts"
+Foundation,"Foundation Year|Preparatory Program|Bridge Program|Pathway Program|Pre-University|Access Program"
+Exchange,"Semester Exchange|Year Abroad|Summer Program|Research Exchange|Language Immersion|Cultural Exchange"
+Online,"Online Bachelor|Online Master|Online Certificate|Distance Learning|Hybrid Program|Virtual Classroom"
