@@ -151,7 +151,7 @@ const NotificationDropdown = () => {
     const handleParentRequestResponse = async (notification, accepted) => {
         try {
             setLoading(true);
-            const { parentId, parentName } = notification.data;
+            const { parentId, parentName, connectionId } = notification.data;
             
             if (accepted) {
                 // Method 1: Update student's user document (existing system)
@@ -166,8 +166,39 @@ const NotificationDropdown = () => {
                     updatedAt: new Date()
                 });
 
-                // Method 2: Create entry in parent_student_connections collection (new system)
+                // Method 2: Update connection record in parentchildconnection collection (UNIFIED SYSTEM)
                 try {
+                    if (connectionId) {
+                        // Update existing connection record
+                        const connectionRef = doc(db, 'parentchildconnection', connectionId);
+                        await updateDoc(connectionRef, {
+                            status: 'accept',
+                            isActive: true,
+                            studentName: currentUser.displayName || currentUser.email || 'Student',
+                            updatedAt: serverTimestamp(),
+                            acceptedAt: serverTimestamp()
+                        });
+                        console.log('✅ Connection updated in parentchildconnection collection');
+                    } else {
+                        // Create new connection record if no connectionId provided (fallback)
+                        await addDoc(collection(db, 'parentchildconnection'), {
+                            parentId: parentId,
+                            parentName: parentName,
+                            studentId: currentUser.uid,
+                            studentName: currentUser.displayName || currentUser.email || 'Student',
+                            status: 'accept',
+                            isActive: true,
+                            connectionType: 'parent_student',
+                            requestMessage: `Connection accepted by ${currentUser.displayName || 'Student'}`,
+                            createdAt: serverTimestamp(),
+                            updatedAt: serverTimestamp(),
+                            acceptedAt: serverTimestamp()
+                        });
+                        console.log('✅ New connection record created in parentchildconnection');
+                    }
+                } catch (collectionError) {
+                    console.error('❌ Failed to update parentchildconnection:', collectionError);
+                    // Keep legacy fallback for compatibility
                     await addDoc(collection(db, 'parent_student_connections'), {
                         parentId: parentId,
                         parentName: parentName,
@@ -177,9 +208,23 @@ const NotificationDropdown = () => {
                         createdAt: serverTimestamp(),
                         updatedAt: serverTimestamp()
                     });
-                    console.log('✅ Connection record created in parent_student_connections');
-                } catch (collectionError) {
-                    console.warn('⚠️ Failed to create connection record, but user document updated:', collectionError);
+                    console.log('✅ Fallback: Connection record created in parent_student_connections');
+                }
+            } else {
+                // Handle rejection - update connection status if exists
+                if (connectionId) {
+                    try {
+                        const connectionRef = doc(db, 'parentchildconnection', connectionId);
+                        await updateDoc(connectionRef, {
+                            status: 'reject',
+                            isActive: false,
+                            updatedAt: serverTimestamp(),
+                            rejectedAt: serverTimestamp()
+                        });
+                        console.log('✅ Connection rejected in parentchildconnection collection');
+                    } catch (connectionError) {
+                        console.error('❌ Failed to update rejection status:', connectionError);
+                    }
                 }
             }
 

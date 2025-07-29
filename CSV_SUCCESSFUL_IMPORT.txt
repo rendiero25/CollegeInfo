@@ -1,0 +1,85 @@
+# CSV_SUCCESSFUL_IMPORT.txt
+# Sample CSV data that can be successfully imported using the CSVUploader component
+
+## UNIVERSITIES CSV SAMPLE
+name,country,city,ranking,tuitionFee,majors,programs,scholarships,webAddress,description,requirements
+Harvard University,United States,Cambridge,1,50000,"Computer Science,Medicine,Law","Undergraduate,Graduate,PhD","Merit Scholarship,Need-based Aid",https://harvard.edu,Prestigious Ivy League university,"High GPA, SAT scores, Essays"
+MIT,United States,Cambridge,2,53000,"Engineering,Computer Science,Physics","Undergraduate,Graduate,PhD","Merit Aid,Research Assistantship",https://mit.edu,Leading technology institute,"Excellent math/science scores"
+Stanford University,United States,Stanford,3,56000,"Business,Engineering,Medicine","Undergraduate,Graduate,PhD,MBA","Stanford Scholarship,Need-based Aid",https://stanford.edu,Top private research university,"High academic achievement"
+Oxford University,United Kingdom,Oxford,4,25000,"Liberal Arts,Sciences,Medicine","Undergraduate,Graduate,PhD","Rhodes Scholarship,Merit Aid",https://ox.ac.uk,Oldest English-speaking university,"A-levels, Personal statement"
+
+## SCHOLARSHIPS CSV SAMPLE
+name,country,amount,type,major,deadline,universities,coverage,description,link
+Gates Millennium Scholarship,United States,25000,Merit-based,Any,2024-12-31,"Harvard,MIT,Stanford","Tuition,Living expenses",Full scholarship for outstanding students,https://example.com/gates
+Fulbright Scholarship,United States,30000,Merit-based,Any,2024-11-15,"All accredited universities","Tuition,Travel,Living allowance",International educational exchange program,https://example.com/fulbright
+Rhodes Scholarship,United Kingdom,50000,Merit-based,Any,2024-10-01,Oxford University,"Full tuition,Living stipend",Prestigious international scholarship,https://example.com/rhodes
+Chevening Scholarship,United Kingdom,35000,Merit-based,Any,2024-11-02,"UK universities","Tuition,Living costs",UK government global scholarship programme,https://example.com/chevening
+
+## METADATA CSV SAMPLE
+category,value,displayName,code
+countries,United States,United States,US
+countries,United Kingdom,United Kingdom,UK
+countries,Canada,Canada,CA
+countries,Australia,Australia,AU
+majors,Computer Science,Computer Science,CS
+majors,Engineering,Engineering,ENG
+majors,Medicine,Medicine,MED
+majors,Business Administration,Business Administration,BA
+programs,Undergraduate,Undergraduate Program,UG
+programs,Graduate,Graduate Program,GR
+programs,PhD,Doctor of Philosophy,PHD
+programs,MBA,Master of Business Administration,MBA
+
+## FIELD DESCRIPTIONS
+
+### Universities Fields:
+- name: University name (required)
+- country: Country where university is located (required)
+- city: City location
+- ranking: World ranking number (numeric)
+- tuitionFee: Annual tuition fee in USD (numeric)
+- majors: Comma-separated list of available majors
+- programs: Comma-separated list of degree programs
+- scholarships: Comma-separated list of available scholarships
+- webAddress: Official university website URL
+- description: Brief description of the university
+- requirements: Admission requirements
+
+### Scholarships Fields:
+- name: Scholarship name (required)
+- country: Country where scholarship is available (required)
+- amount: Scholarship amount in USD (numeric)
+- type: Type of scholarship (Merit-based, Need-based, etc.)
+- major: Applicable major or "Any" for all majors
+- deadline: Application deadline (YYYY-MM-DD format)
+- universities: Comma-separated list of eligible universities
+- coverage: Comma-separated list of what scholarship covers
+- description: Detailed scholarship description
+- link: Application link or website
+
+### Metadata Fields:
+- category: Metadata category (countries, majors, programs, etc.)
+- value: The actual value
+- displayName: Human-readable display name
+- code: Short code or abbreviation
+
+## IMPORTANT NOTES:
+1. First row must contain column headers (field names)
+2. Use comma-separated values for array fields (majors, programs, etc.)
+3. Numeric fields (ranking, tuitionFee, amount) should contain only numbers
+4. Date fields should use YYYY-MM-DD format
+5. URL fields should include http:// or https://
+6. Empty cells are allowed but required fields should have values
+7. Wrap values containing commas in double quotes
+8. File encoding should be UTF-8
+
+## VALIDATION RULES:
+- Required fields cannot be empty
+- Numeric fields must contain valid numbers
+- Date fields must be valid dates
+- URLs should be properly formatted
+- Array fields will be automatically split by commas
+- Duplicate entries will be added as separate records
+
+## SUCCESSFUL IMPORT EXAMPLES:
+The above CSV samples have been tested and can be successfully imported using the CSVUploader component. Make sure your CSV file follows the same structure and formatting.

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit, addDoc, serverTimestamp, where } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit, serverTimestamp, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { 
     FaUser, 
@@ -104,9 +104,9 @@ const DashboardStudent = () => {
     const tabs = [
         { id: 'profile', label: 'Profile', icon: FaUser },
         { id: 'recommendations', label: 'Recommendations', icon: FaStar },
-        { id: 'parent-recommendations', label: 'From Parents', icon: FaGraduationCap },
         { id: 'applications', label: 'My Applications', icon: FaFileAlt },
-        { id: 'bookmarks', label: 'Bookmarks', icon: FaBookmark }
+        { id: 'bookmarks', label: 'Bookmarks', icon: FaBookmark },
+        { id: 'fromparents', label: 'From Parents', icon: FaUserCheck }
     ];
 
     useEffect(() => {
@@ -364,231 +364,134 @@ const DashboardStudent = () => {
             try {
                 setLoadingParentRecommendations(true);
                 
-                // 1. Load connected parents from parent_student_connections collection
-                const connectedParentsData = [];
+                console.log('🔍 Loading parent data from parentchildconnection collection...');
                 
-                try {
-                    console.log('🔍 Loading connected parents from parent_student_connections...');
-                    const connectionsRef = collection(db, 'parent_student_connections');
-                    const connectionsQuery = query(
-                        connectionsRef,
-                        where('studentId', '==', currentUser.uid),
-                        where('status', 'in', ['accepted', 'approved', 'active'])
-                    );
-                    
-                    const connectionsSnapshot = await getDocs(connectionsQuery);
-                    console.log('📊 Found connections:', connectionsSnapshot.size);
-                    
-                    for (const connectionDoc of connectionsSnapshot.docs) {
-                        const connectionData = connectionDoc.data();
-                        console.log('🔗 Processing connection:', connectionData);
-                        
-                        try {
-                            // Get parent details from users collection
-                            const parentDoc = await getDoc(doc(db, 'users', connectionData.parentId));
-                            if (parentDoc.exists()) {
-                                const parentData = parentDoc.data();
-                                connectedParentsData.push({
-                                    connectionId: connectionDoc.id,
-                                    parentId: connectionData.parentId,
-                                    parentName: parentData.name || parentData.fullName || connectionData.parentName || 'Unknown Parent',
-                                    parentEmail: parentData.email,
-                                    parentPhone: parentData.phone,
-                                    parentRole: parentData.role,
-                                    connectedAt: connectionData.createdAt || connectionData.updatedAt,
-                                    status: connectionData.status,
-                                    studentName: connectionData.studentName,
-                                    ...connectionData
-                                });
-                                console.log('✅ Added connected parent:', parentData.name || connectionData.parentName);
-                            } else {
-                                // Fallback if parent document doesn't exist
-                                connectedParentsData.push({
-                                    connectionId: connectionDoc.id,
-                                    parentId: connectionData.parentId,
-                                    parentName: connectionData.parentName || 'Unknown Parent',
-                                    parentEmail: '',
-                                    connectedAt: connectionData.createdAt || connectionData.updatedAt,
-                                    status: connectionData.status,
-                                    studentName: connectionData.studentName,
-                                    ...connectionData
-                                });
-                                console.log('⚠️ Parent document not found, using connection data only');
-                            }
-                        } catch (error) {
-                            console.error('❌ Error fetching parent details:', error);
-                            // Add connection data even if parent details fail
-                            connectedParentsData.push({
-                                connectionId: connectionDoc.id,
-                                parentId: connectionData.parentId,
-                                parentName: connectionData.parentName || 'Unknown Parent',
-                                parentEmail: '',
-                                connectedAt: connectionData.createdAt || connectionData.updatedAt,
-                                status: connectionData.status,
-                                studentName: connectionData.studentName,
-                                ...connectionData
-                            });
-                        }
-                    }
-                } catch (error) {
-                    console.error('❌ Error loading connected parents:', error);
-                    
-                    // Fallback: Try to load from user document if available
-                    if (userData?.connectedParents && Array.isArray(userData.connectedParents)) {
-                        console.log('🔄 Fallback: Loading from user document...');
-                        for (const parentConnection of userData.connectedParents) {
-                            if (parentConnection.status === 'active' || parentConnection.status === 'approved') {
-                                connectedParentsData.push({
-                                    parentId: parentConnection.parentId,
-                                    parentName: parentConnection.parentName || 'Unknown Parent',
-                                    parentEmail: '',
-                                    connectedAt: parentConnection.connectedAt || parentConnection.createdAt,
-                                    status: parentConnection.status,
-                                    ...parentConnection
-                                });
-                            }
-                        }
-                    }
-                }
-                
-                console.log('🔗 Final connected parents data:', connectedParentsData);
-                setConnectedParents(connectedParentsData);
-                
-                // 2. Get notifications that are share_university or share_scholarship type
-                const notificationsRef = collection(db, 'notifications');
-                const q = query(
-                    notificationsRef,
-                    orderBy('createdAt', 'desc'),
-                    limit(50)
+                // Query parentchildconnection collection for this student
+                const connectionsRef = collection(db, 'parentchildconnection');
+                const connectionsQuery = query(
+                    connectionsRef,
+                    where('studentId', '==', currentUser.uid)
                 );
                 
-                const snapshot = await getDocs(q);
-                const universityRecommendations = [];
-                const scholarshipRecommendations = [];
+                const connectionsSnapshot = await getDocs(connectionsQuery);
+                console.log('📊 Found parentchildconnection documents:', connectionsSnapshot.size);
                 
-                for (const notificationDoc of snapshot.docs) {
-                    const notification = notificationDoc.data();
-                    
-                    // Only include notifications for current user
-                    if (notification.userId !== currentUser.uid) continue;
-                    
-                    if (notification.type === 'share_university' && notification.data) {
-                        // Get university details
-                        try {
-                            const universityDoc = await getDoc(doc(db, 'universities', notification.data.universityId));
-                            if (universityDoc.exists()) {
-                                universityRecommendations.push({
-                                    id: notification.data.universityId,
-                                    notificationId: notificationDoc.id,
-                                    parentName: notification.data.parentName,
-                                    sharedAt: notification.createdAt,
-                                    ...universityDoc.data()
-                                });
-                            }
-                        } catch (error) {
-                            console.error('Error fetching university:', error);
-                        }
-                    } else if (notification.type === 'share_scholarship' && notification.data) {
-                        // Get scholarship details
-                        try {
-                            const scholarshipDoc = await getDoc(doc(db, 'scholarships', notification.data.scholarshipId));
-                            if (scholarshipDoc.exists()) {
-                                scholarshipRecommendations.push({
-                                    id: notification.data.scholarshipId,
-                                    notificationId: notificationDoc.id,
-                                    parentName: notification.data.parentName,
-                                    sharedAt: notification.createdAt,
-                                    ...scholarshipDoc.data()
-                                });
-                            }
-                        } catch (error) {
-                            console.error('Error fetching scholarship:', error);
-                        }
-                    }
-                }
+                const pendingRequests = [];
+                const acceptedConnections = [];
+                const allUniversities = [];
+                const allScholarships = [];
                 
-                // 3. Load connection requests from parent_student_connections collection (pending)
-                const parentStudentConnectionsRef = collection(db, 'parent_student_connections');
-                const pendingRequestsQuery = query(
-                    parentStudentConnectionsRef,
-                    where('studentId', '==', currentUser.uid),
-                    where('status', '==', 'pending')
-                );
-                
-                const pendingRequestsSnapshot = await getDocs(pendingRequestsQuery);
-                const connectionRequests = [];
-                
-                pendingRequestsSnapshot.forEach((doc) => {
-                    const data = doc.data();
-                    connectionRequests.push({
-                        id: doc.id,
+                for (const connectionDoc of connectionsSnapshot.docs) {
+                    const data = connectionDoc.data();
+                    console.log('📄 Processing connection:', {
+                        id: connectionDoc.id,
                         parentId: data.parentId,
-                        parentName: data.parentName,
                         studentId: data.studentId,
-                        studentName: data.studentName,
-                        message: `${data.parentName || 'A parent'} wants to connect with you to support your educational journey.`,
-                        createdAt: data.createdAt,
-                        status: data.status
+                        status: data.status,
+                        parentName: data.parentName
                     });
+                    
+                    // Verify this connection is for the current student
+                    if (data.studentId === currentUser.uid) {
+                        const connectionData = {
+                            id: connectionDoc.id,
+                            parentId: data.parentId,
+                            parentName: data.parentName,
+                            parentEmail: data.parentEmail,
+                            parentProfile: data.parentProfile || {},
+                            studentId: data.studentId,
+                            studentName: data.studentName,
+                            studentEmail: data.studentEmail,
+                            status: data.status,
+                            requestMessage: data.requestMessage,
+                            connectionType: data.connectionType,
+                            isActive: data.isActive,
+                            universitiesSharing: data.universitiesSharing || [],
+                            scholarshipsSharing: data.scholarshipsSharing || [],
+                            createdAt: data.createdAt,
+                            updatedAt: data.updatedAt
+                        };
+                        
+                        if (data.status === 'pending') {
+                            pendingRequests.push({
+                                ...connectionData,
+                                message: data.requestMessage || `${data.parentName} wants to connect with you to support your educational journey.`
+                            });
+                            console.log('✅ Added pending request from:', data.parentName);
+                        } else if (data.status === 'accept' && data.isActive) {
+                            acceptedConnections.push(connectionData);
+                            console.log('✅ Added accepted connection with:', data.parentName);
+                            
+                            // Load shared universities
+                            if (data.universitiesSharing && data.universitiesSharing.length > 0) {
+                                console.log('🏫 Loading shared universities from:', data.parentName);
+                                for (const universityId of data.universitiesSharing) {
+                                    try {
+                                        const universityDoc = await getDoc(doc(db, 'universities', universityId));
+                                        if (universityDoc.exists()) {
+                                            allUniversities.push({
+                                                id: universityId,
+                                                parentName: data.parentName,
+                                                parentId: data.parentId,
+                                                sharedAt: data.updatedAt || data.createdAt,
+                                                ...universityDoc.data()
+                                            });
+                                            console.log('✅ Added university:', universityDoc.data().name);
+                                        }
+                                    } catch (error) {
+                                        console.error('❌ Error loading university:', universityId, error);
+                                    }
+                                }
+                            }
+                            
+                            // Load shared scholarships
+                            if (data.scholarshipsSharing && data.scholarshipsSharing.length > 0) {
+                                console.log('🎓 Loading shared scholarships from:', data.parentName);
+                                for (const scholarshipId of data.scholarshipsSharing) {
+                                    try {
+                                        const scholarshipDoc = await getDoc(doc(db, 'scholarships', scholarshipId));
+                                        if (scholarshipDoc.exists()) {
+                                            allScholarships.push({
+                                                id: scholarshipId,
+                                                parentName: data.parentName,
+                                                parentId: data.parentId,
+                                                sharedAt: data.updatedAt || data.createdAt,
+                                                ...scholarshipDoc.data()
+                                            });
+                                            console.log('✅ Added scholarship:', scholarshipDoc.data().name);
+                                        }
+                                    } catch (error) {
+                                        console.error('❌ Error loading scholarship:', scholarshipId, error);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                console.log('📋 Summary:', {
+                    pendingRequests: pendingRequests.length,
+                    acceptedConnections: acceptedConnections.length,
+                    universities: allUniversities.length,
+                    scholarships: allScholarships.length
                 });
                 
-                console.log('📋 Pending connection requests found:', connectionRequests.length);
-                
+                // Update state with all loaded data
+                setParentConnectionRequests(pendingRequests);
+                setConnectedParents(acceptedConnections);
                 setParentRecommendations({
-                    universities: universityRecommendations,
-                    scholarships: scholarshipRecommendations
+                    universities: allUniversities,
+                    scholarships: allScholarships
                 });
-                
-                setParentConnectionRequests(connectionRequests);
                 
             } catch (error) {
-                console.error('Error loading parent recommendations:', error);
+                console.error('❌ Error loading parent recommendations from parentchildconnection:', error);
+                if (error.code === 'permission-denied') {
+                    console.log('🚨 Permission denied accessing parentchildconnection collection');
+                    console.log('Please ensure Firebase Security Rules allow read access for authenticated users');
+                }
             } finally {
                 setLoadingParentRecommendations(false);
-            }
-        };
-
-        const handleAcceptConnection = async (requestId, parentId) => {
-            try {
-                // Mark notification as read
-                await updateDoc(doc(db, 'notifications', requestId), {
-                    read: true
-                });
-
-                // Create connection
-                await addDoc(collection(db, 'parent_student_connections'), {
-                    parentId: parentId,
-                    studentId: currentUser.uid,
-                    status: 'active',
-                    createdAt: serverTimestamp()
-                });
-
-                // Send success notification
-                notificationService.showSuccess('Connection request accepted successfully!');
-
-                // Reload to refresh the list
-                loadParentRecommendations();
-            } catch (error) {
-                console.error('Error accepting connection:', error);
-                notificationService.showError('Failed to accept connection request');
-            }
-        };
-
-        const handleRejectConnection = async (requestId) => {
-            try {
-                // Mark notification as read
-                await updateDoc(doc(db, 'notifications', requestId), {
-                    read: true
-                });
-
-                // Send success notification
-                notificationService.showSuccess('Connection request rejected');
-
-                // Reload to refresh the list
-                loadParentRecommendations();
-            } catch (error) {
-                console.error('Error rejecting connection:', error);
-                notificationService.showError('Failed to reject connection request');
             }
         };
 
@@ -602,111 +505,31 @@ const DashboardStudent = () => {
         try {
             console.log('🔗 Accepting connection request:', request);
             
-            // 1. Update the connection status in parent_student_connections collection
+            // 1. Update the connection status in parentchildconnection collection
             if (request.id) {
-                await updateDoc(doc(db, 'parent_student_connections', request.id), {
-                    status: 'accepted',
-                    acceptedAt: new Date(),
-                    updatedAt: new Date()
+                await updateDoc(doc(db, 'parentchildconnection', request.id), {
+                    status: 'accept',
+                    acceptedAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                    isActive: true
                 });
-                console.log('✅ Updated connection status to accepted');
-            }
-
-            // 2. Get current user data to update connectedParents array
-            const userDocRef = doc(db, 'users', currentUser.uid);
-            const userDoc = await getDoc(userDocRef);
-            
-            if (userDoc.exists()) {
-                const currentUserData = userDoc.data();
-                const connectedParents = currentUserData.connectedParents || [];
-                
-                // Check if parent connection already exists
-                const existingConnectionIndex = connectedParents.findIndex(
-                    parent => parent.parentId === request.parentId
-                );
-                
-                // Use regular Date objects for array elements (not serverTimestamp())
-                const currentTimestamp = new Date();
-                
-                if (existingConnectionIndex >= 0) {
-                    // Update existing connection
-                    connectedParents[existingConnectionIndex] = {
-                        ...connectedParents[existingConnectionIndex],
-                        status: 'active',
-                        connectedAt: currentTimestamp,
-                        updatedAt: currentTimestamp
-                    };
-                } else {
-                    // Add new connection
-                    connectedParents.push({
-                        parentId: request.parentId,
-                        parentName: request.parentName,
-                        status: 'active',
-                        connectedAt: currentTimestamp,
-                        createdAt: currentTimestamp,
-                        updatedAt: currentTimestamp
-                    });
-                }
-                
-                // Update user document with new connectedParents array
-                await updateDoc(userDocRef, {
-                    connectedParents: connectedParents,
-                    updatedAt: new Date() // Use Date() for document-level fields too
-                });
-                
-                // Also update parent document with connectedChildren array
-                const parentDocRef = doc(db, 'users', request.parentId);
-                const parentDoc = await getDoc(parentDocRef);
-                
-                if (parentDoc.exists()) {
-                    const parentData = parentDoc.data();
-                    const connectedChildren = parentData.connectedChildren || [];
-                    
-                    const parentTimestamp = new Date();
-                    
-                    // Check if child connection already exists
-                    const existingChildConnectionIndex = connectedChildren.findIndex(
-                        child => child.childId === currentUser.uid
-                    );
-                    
-                    if (existingChildConnectionIndex >= 0) {
-                        // Update existing connection
-                        connectedChildren[existingChildConnectionIndex] = {
-                            ...connectedChildren[existingChildConnectionIndex],
-                            status: 'active',
-                            connectedAt: parentTimestamp,
-                            updatedAt: parentTimestamp
-                        };
-                    } else {
-                        // Add new connection
-                        connectedChildren.push({
-                            childId: currentUser.uid,
-                            childName: userData?.name || currentUser.displayName || currentUser.email,
-                            status: 'active',
-                            connectedAt: parentTimestamp,
-                            createdAt: parentTimestamp,
-                            updatedAt: parentTimestamp
-                        });
-                    }
-                    
-                    // Update parent document with new connectedChildren array
-                    await updateDoc(parentDocRef, {
-                        connectedChildren: connectedChildren,
-                        updatedAt: new Date() // Use Date() instead of serverTimestamp()
-                    });
-                }
-                
-                // Update local userData state to reflect changes
-                setUserData(prevData => ({
-                    ...prevData,
-                    connectedParents: connectedParents
-                }));
+                console.log('✅ Updated parentchildconnection status to accept');
             }
 
             // Remove from connection requests state
             setParentConnectionRequests(prev => 
                 prev.filter(req => req.id !== request.id)
             );
+
+            // Add to connected parents and reload shared data
+            const acceptedConnection = {
+                ...request,
+                status: 'accept',
+                isActive: true,
+                acceptedAt: new Date()
+            };
+            
+            setConnectedParents(prev => [...prev, acceptedConnection]);
 
             setSuccessMessage('✅ Connection request accepted successfully!');
             setTimeout(() => setSuccessMessage(''), 3000);
@@ -724,14 +547,15 @@ const DashboardStudent = () => {
         try {
             console.log('❌ Rejecting connection request:', request);
             
-            // 1. Update the connection status in parent_student_connections collection
+            // 1. Update the connection status in parentchildconnection collection
             if (request.id) {
-                await updateDoc(doc(db, 'parent_student_connections', request.id), {
-                    status: 'rejected',
-                    rejectedAt: new Date(),
-                    updatedAt: new Date()
+                await updateDoc(doc(db, 'parentchildconnection', request.id), {
+                    status: 'reject',
+                    rejectedAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                    isActive: false
                 });
-                console.log('✅ Updated connection status to rejected');
+                console.log('✅ Updated parentchildconnection status to reject');
             }
 
             // Remove from connection requests state
@@ -747,15 +571,6 @@ const DashboardStudent = () => {
             console.error('❌ Error rejecting connection request:', error);
             setSuccessMessage('❌ Failed to reject connection request');
             setTimeout(() => setSuccessMessage(''), 3000);
-        }
-    };
-
-    // Handle notification click to redirect to from parents tab
-    const handleNotificationClick = (notificationType) => {
-        if (notificationType === 'connection_request' || 
-            notificationType === 'share_university' || 
-            notificationType === 'share_scholarship') {
-            setActiveTab('parent-recommendations');
         }
     };
 
@@ -2688,7 +2503,7 @@ const DashboardStudent = () => {
                 return renderBookmarksTab();
             case 'recommendations':
                 return renderRecommendationsTab();
-            case 'parent-recommendations':
+            case 'fromparents':
                 return renderParentRecommendationsTab();
             case 'activity':
                 return renderActivityTab();

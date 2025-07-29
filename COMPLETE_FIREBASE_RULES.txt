@@ -123,6 +123,32 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
     
+    // NEW: Parent-Child Connection collection (Enhanced version)
+    match /parentchildconnection/{connectionId} {
+      // Allow reading connections where user is parent or student
+      allow read: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid || 
+        resource.data.studentId == request.auth.uid
+      );
+      
+      // Allow writing connections where user is parent or student
+      allow write: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid || 
+        resource.data.studentId == request.auth.uid ||
+        request.resource.data.parentId == request.auth.uid || 
+        request.resource.data.studentId == request.auth.uid
+      );
+      
+      // Allow creation for authenticated users (no ownership check on create)
+      allow create: if isAuthenticated();
+      
+      // Allow listing/querying connections for authenticated users
+      allow list: if isAuthenticated();
+      
+      // Admins can do everything
+      allow read, write, create, list: if isAdmin();
+    }
+    
     // ============================================================================
     // NOTIFICATION SYSTEM
     // ============================================================================
@@ -199,6 +225,31 @@ service cloud.firestore {
     }
     
     // ============================================================================
+    // EDUCATION AND GOAL TRACKING COLLECTIONS
+    // ============================================================================
+    
+    // College Goals collection
+    match /college_goals/{goalId} {
+      allow read, write: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.data.userId == request.auth.uid;
+      allow read, write: if isAdmin();
+    }
+    
+    // Major Requirements collection
+    match /major_requirements/{requirementId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated(); // Allow updates for requirements
+      allow read, write: if isAdmin();
+    }
+    
+    // User Activities collection
+    match /user_activities/{activityId} {
+      allow read, write: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.data.userId == request.auth.uid;
+      allow read, write: if isAdmin();
+    }
+    
+    // ============================================================================
     // SYNC AND MAINTENANCE COLLECTIONS
     // ============================================================================
     
@@ -220,6 +271,16 @@ service cloud.firestore {
     // System statistics and analytics
     match /system_stats/{statId} {
       allow read, write: if isAdmin();
+    }
+    
+    // ============================================================================
+    // METADATA AND REFERENCE COLLECTIONS
+    // ============================================================================
+    
+    // Metadata collections - read access for all authenticated users
+    match /metadata/{document=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
     
     // ============================================================================

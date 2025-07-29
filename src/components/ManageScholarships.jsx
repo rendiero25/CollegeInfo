@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import ScholarshipModal from './ScholarshipsModal.jsx';
+import CSVUploader from './CSVUploader';
 import {
     FaPlus,
     FaEdit,
@@ -26,7 +27,8 @@ import {
     FaChevronRight,
     FaSort,
     FaSortUp,
-    FaSortDown
+    FaSortDown,
+    FaUpload
 } from 'react-icons/fa';
 
 const ManageScholarships = () => {
@@ -44,6 +46,7 @@ const ManageScholarships = () => {
     const [typeFilter, setTypeFilter] = useState('');
     const [universityFilter, setUniversityFilter] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState(null);
+    const [isCSVModalOpen, setIsCSVModalOpen] = useState(false);
 
     // Sorting states
     const [sortConfig, setSortConfig] = useState({
@@ -580,6 +583,13 @@ const ManageScholarships = () => {
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <button
+                            onClick={() => setIsCSVModalOpen(true)}
+                            className="cursor-pointer flex items-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors ease duration-500"
+                        >
+                            <FaUpload />
+                            Add with CSV
+                        </button>
+                        <button
                             onClick={() => {
                                 setSelectedScholarship(null);
                                 setIsModalOpen(true);
@@ -922,6 +932,19 @@ const ManageScholarships = () => {
                 scholarship={selectedScholarship}
                 onSave={handleSaveScholarship}
                 universities={universities}
+            />
+
+            {/* CSV Upload Modal */}
+            <CSVUploader
+                isOpen={isCSVModalOpen}
+                onClose={() => setIsCSVModalOpen(false)}
+                collectionName="scholarships"
+                title="Upload Scholarships CSV"
+                expectedFields={['name', 'country']}
+                onUploadComplete={() => {
+                    setIsCSVModalOpen(false);
+                    loadScholarships(); // Reload the scholarships list
+                }}
             />
         </div>
     );
