@@ -1,3 +1,4 @@
+
 # Mermaid Documentation
 
 This document provides comprehensive Mermaid diagrams for visualizing the CollegeInfoWebsite architecture, data flows, and component interactions.
@@ -291,6 +292,8 @@ graph TD
     J --> L[Visibility API]
     J --> M[Timer System]
 ```
+    F --> F3[Fallback UI]
+    end
 
 ### UniversityModal Component Architecture
 

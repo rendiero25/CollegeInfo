@@ -29,6 +29,55 @@ This document provides comprehensive documentation for all code files in the Col
 **Purpose**: Main HTML entry point
 **Key Elements**: Root div for React app, favicon, viewport meta tag, script tag for main.jsx
 
+### src/pages/SignUp.jsx
+**Purpose**: User registration page component for creating new user accounts with email/password or Google sign-in. Handles role selection (student or parent), email verification, and user document creation in Firestore.
+
+**State Variables**:
+- `email`: User email input state
+- `password`: User password input state
+- `role`: Selected user role ('student' or 'parent')
+- `emailUpdates`: Boolean for opting into email updates
+- `showPassword`: Boolean to toggle password visibility
+- `loading`: Boolean indicating loading state during sign-up
+- `error`: Error message string
+- `info`: Informational message string
+
+**Hooks Used**:
+- `useState`: For managing component state
+- `useEffect`: To handle side effects such as pre-filling email from location state
+- `useNavigate`: For programmatic navigation after sign-up
+- `useLocation`: To access location state for messages and pre-filled email
+
+**Core Functionality**:
+- `handleEmailSignUp`: Handles sign-up with email and password, sends email verification, creates user document in Firestore, signs out user, and navigates to verify email page
+- `handleGoogleSignUp`: Handles Google sign-in, sends email verification if needed, creates user document, and navigates to appropriate dashboard or verify email page
+- `createUserDocument`: Creates a Firestore document for the user with default profile fields and role
+
+**UI Structure**:
+- Role selection radio buttons for 'Student' and 'Parent'
+- Email input field
+- Password input field with show/hide toggle
+- Checkbox for email updates subscription
+- Terms and privacy policy links
+- Sign-up button with loading state
+- Divider with "or"
+- Google sign-up button
+- Link to sign-in page for existing users
+
+**Error Handling**:
+- Displays error messages for sign-up failures
+- Handles popup closure gracefully during Google sign-in
+
+**Navigation**:
+- Redirects to verify email page after successful sign-up
+- Redirects to appropriate dashboard based on role after Google sign-in and email verification
+
+**Dependencies**:
+- Firebase Authentication and Firestore
+- React Router for navigation
+- React Icons for UI elements
+- Tailwind CSS for styling
+
 ## JavaScript Utility Files (Root)
 
 ### add-requirements.js
