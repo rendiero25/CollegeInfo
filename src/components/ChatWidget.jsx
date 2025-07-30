@@ -12,6 +12,7 @@ import {
     setDoc,
     updateDoc,
     where,
+    limit,
     getDocs
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -25,15 +26,20 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
     const [chatId, setChatId] = useState(null);
     const messagesEndRef = useRef(null);
 
-    // Handle external open/close control
+    // Handle external open/close control - prevent loops
     useEffect(() => {
         setIsOpen(forceOpen);
     }, [forceOpen]);
 
-    // Notify parent component when open state changes
+    // Notify parent component when open state changes (with debouncing to prevent loops)
     useEffect(() => {
         if (onOpenChange) {
-            onOpenChange(isOpen);
+            // Use requestAnimationFrame to prevent immediate loops
+            const rafId = requestAnimationFrame(() => {
+                onOpenChange(isOpen);
+            });
+            
+            return () => cancelAnimationFrame(rafId);
         }
     }, [isOpen, onOpenChange]);
 
@@ -71,15 +77,27 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
                 });
 
                 if (existingChatId) {
+                    console.log('✅ ChatWidget: Found existing chat:', existingChatId);
                     setChatId(existingChatId);
                 } else {
-                    // Create new chat with first available admin
-                    const adminsRef = collection(db, 'admins');
-                    const adminSnapshot = await getDocs(adminsRef);
+                    // Create new chat with admin user
+                    console.log('🔥 ChatWidget: Creating new chat with admin...');
+                    
+                    // Find admin users from 'users' collection with role 'admin'
+                    const usersRef = collection(db, 'users');
+                    const adminQuery = query(usersRef, where('role', '==', 'admin'), limit(1));
+                    const adminSnapshot = await getDocs(adminQuery);
                     
                     if (!adminSnapshot.empty) {
                         const firstAdmin = adminSnapshot.docs[0];
                         const adminId = firstAdmin.id;
+                        const adminData = firstAdmin.data();
+                        
+                        console.log('🔥 ChatWidget: Found admin:', {
+                            id: adminId,
+                            email: adminData.email,
+                            role: adminData.role
+                        });
                         
                         const newChatRef = doc(collection(db, 'chats'));
                         await setDoc(newChatRef, {
@@ -91,6 +109,14 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
                         });
                         
                         setChatId(newChatRef.id);
+                        console.log('✅ ChatWidget: New chat created:', {
+                            chatId: newChatRef.id,
+                            participants: [currentUser.uid, adminId],
+                            participantRoles: [userRole || 'student', 'admin']
+                        });
+                    } else {
+                        console.error('❌ ChatWidget: No admin users found in database');
+                        console.log('💡 Make sure there is a user with role="admin" in /users collection');
                     }
                 }
             } catch (error) {
@@ -186,13 +212,17 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
         return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     };
 
-    if (!currentUser) return null;
+    // Don't show ChatWidget for admin users
+    if (!currentUser || userRole === 'admin') return null;
 
     return (
         <>
             {/* Chat Button */}
             <button
-                onClick={() => setIsOpen(!isOpen)}
+                onClick={() => {
+                    const newState = !isOpen;
+                    setIsOpen(newState);
+                }}
                 className="fixed bottom-6 right-6 z-50 bg-blue-500 hover:bg-blue-600 text-white p-4 rounded-full shadow-lg transition-all duration-300 transform hover:scale-110"
                 title="Chat with Admin"
             >
@@ -209,7 +239,9 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
                             <h3 className="font-semibold">Chat with Admin</h3>
                         </div>
                         <button
-                            onClick={() => setIsOpen(false)}
+                            onClick={() => {
+                                setIsOpen(false);
+                            }}
                             className="text-white hover:text-gray-200 transition-colors"
                         >
                             <FaTimes className="w-4 h-4" />

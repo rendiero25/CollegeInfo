@@ -1,0 +1,17 @@
+🔥 URGENT: DEPLOY FIREBASE RULES NOW!
+
+The error "Missing or insufficient permissions" occurs because the Firebase security rules are not deployed yet.
+
+QUICK FIX:
+1. Go to: https://console.firebase.google.com/project/college-info-943a6/firestore/rules
+2. Copy ALL content from COMPLETE_FIREBASE_RULES.txt
+3. Paste into Firebase Console (replace existing rules)
+4. Click "Publish"
+5. Wait 2-3 minutes
+
+THEN TEST:
+- Open browser console
+- Run: testChatPermissions()
+- Should see: "SUCCESS: Message marked as seen!"
+
+The chat rules exist in the file but need to be deployed to Firebase!

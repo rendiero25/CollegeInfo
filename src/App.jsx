@@ -47,7 +47,13 @@ const App = () => {
     };
 
     const handleChatOpenChange = (isOpen) => {
-        setChatOpen(isOpen);
+        // Only update state if it's actually different to prevent loops
+        setChatOpen(prevState => {
+            if (prevState !== isOpen) {
+                return isOpen;
+            }
+            return prevState;
+        });
     };
 
     return(

@@ -7,7 +7,9 @@ import {
     query, 
     where,
     orderBy,
-    limit
+    limit,
+    updateDoc,
+    doc
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
@@ -19,7 +21,10 @@ const HeaderNotificationUser = ({ onOpenChat }) => {
     useEffect(() => {
         if (!currentUser || userRole === 'admin') return;
 
+        console.log('🔔 HeaderNotificationUser: Setting up real-time listeners for user:', currentUser.uid);
+        
         let cleanup = [];
+        let messageListeners = new Map(); // Track individual message listeners
 
         // Listen to all chats where user is a participant
         const chatsRef = collection(db, 'chats');
@@ -29,35 +34,45 @@ const HeaderNotificationUser = ({ onOpenChat }) => {
         );
 
         const unsubscribeChats = onSnapshot(chatsQuery, (snapshot) => {
-            const chatPromises = [];
+            console.log(`🔔 HeaderNotificationUser: Found ${snapshot.size} chats for user`);
+            
+            // Clear existing message listeners first
+            messageListeners.forEach((unsubscribe, chatId) => {
+                console.log(`🧹 Cleaning up old listener for chat: ${chatId}`);
+                unsubscribe();
+            });
+            messageListeners.clear();
 
+            // Process each chat and set up message listeners
             snapshot.forEach((chatDoc) => {
                 const chatId = chatDoc.id;
+                console.log(`🔔 Setting up message listener for chat: ${chatId}`);
 
-                // Listen to messages in each chat from admin - simplified query to avoid composite index
+                // Listen to messages in this specific chat
                 const messagesRef = collection(db, 'chats', chatId, 'messages');
                 const messagesQuery = query(
                     messagesRef,
                     orderBy('timestamp', 'desc'),
-                    limit(10) // Get more messages to filter in application code
+                    limit(5) // Limit to recent messages for performance
                 );
 
-                const messagePromise = new Promise((resolve) => {
-                    const unsubscribeMessages = onSnapshot(messagesQuery, (messageSnapshot) => {
-                        // Filter messages in application code: unseen + not from user
-                        const adminMessages = messageSnapshot.docs.filter(doc => {
-                            const data = doc.data();
-                            return data.senderId !== currentUser.uid && data.seen === false;
-                        });
+                const unsubscribeMessages = onSnapshot(messagesQuery, (messageSnapshot) => {
+                    console.log(`🔔 Message update in chat ${chatId}: ${messageSnapshot.size} messages`);
+                    
+                    // Find unseen messages from admin (not from current user)
+                    const unseenAdminMessages = [];
+                    messageSnapshot.forEach((messageDoc) => {
+                        const messageData = messageDoc.data();
+                        const isFromAdmin = messageData.senderId !== currentUser.uid;
+                        const isUnseen = messageData.seen === false;
                         
-                        if (adminMessages.length > 0) {
-                            const latestMessage = adminMessages[0]; // Get the first (latest) admin message
-                            const messageData = latestMessage.data();
-                            
-                            resolve({
-                                id: `${chatId}_${latestMessage.id}`,
+                        console.log(`   Message ${messageDoc.id}: fromAdmin=${isFromAdmin}, unseen=${isUnseen}, content="${messageData.content?.substring(0, 20)}..."`);
+                        
+                        if (isFromAdmin && isUnseen) {
+                            unseenAdminMessages.push({
+                                id: `${chatId}_${messageDoc.id}`,
                                 chatId,
-                                messageId: latestMessage.id,
+                                messageId: messageDoc.id,
                                 type: 'chat',
                                 title: 'New message from Admin',
                                 message: messageData.content.length > 50 
@@ -65,38 +80,119 @@ const HeaderNotificationUser = ({ onOpenChat }) => {
                                     : messageData.content,
                                 senderName: messageData.senderName || 'Admin',
                                 timestamp: messageData.timestamp,
-                                unsubscribe: unsubscribeMessages
+                                fullContent: messageData.content
                             });
-                        } else {
-                            resolve(null);
                         }
                     });
-                    
-                    cleanup.push(unsubscribeMessages);
+
+                    console.log(`   Found ${unseenAdminMessages.length} unseen admin messages in chat ${chatId}`);
+
+                    // Update notifications state immediately with current chat's messages
+                    setChatNotifications(prevNotifications => {
+                        // Remove old notifications from this chat
+                        const filteredNotifications = prevNotifications.filter(
+                            notification => notification.chatId !== chatId
+                        );
+                        
+                        // Add new notifications from this chat
+                        const updatedNotifications = [...filteredNotifications, ...unseenAdminMessages];
+                        
+                        console.log(`🔔 Updated notifications: ${updatedNotifications.length} total (${unseenAdminMessages.length} from chat ${chatId})`);
+                        
+                        return updatedNotifications;
+                    });
+                }, (error) => {
+                    console.error(`❌ Error in message listener for chat ${chatId}:`, error);
                 });
 
-                chatPromises.push(messagePromise);
+                // Store the listener for cleanup
+                messageListeners.set(chatId, unsubscribeMessages);
+                cleanup.push(unsubscribeMessages);
             });
-
-            // Resolve all promises and filter out null values
-            Promise.all(chatPromises).then((notifications) => {
-                const validNotifications = notifications.filter(n => n !== null);
-                setChatNotifications(validNotifications);
-            });
+        }, (error) => {
+            console.error('❌ Error in chat listener for user notifications:', error);
         });
 
         cleanup.push(unsubscribeChats);
 
         return () => {
+            console.log('🧹 HeaderNotificationUser: Cleaning up all listeners');
             cleanup.forEach(unsub => unsub());
+            messageListeners.clear();
         };
     }, [currentUser, userRole]);
 
-    const handleNotificationClick = (notification) => {
-        // Open chat widget and close notification dropdown
-        setIsOpen(false);
-        if (onOpenChat) {
-            onOpenChat(notification.chatId);
+    const handleNotificationClick = async (notification) => {
+        console.log('🔔 HeaderNotificationUser: Notification clicked:', notification.id);
+        
+        try {
+            // Mark the message as seen in Firestore immediately
+            const messageRef = doc(db, 'chats', notification.chatId, 'messages', notification.messageId);
+            await updateDoc(messageRef, { seen: true });
+            
+            console.log('✅ Message marked as seen:', notification.messageId);
+            
+            // Remove this specific notification from local state immediately
+            setChatNotifications(prev => {
+                const updated = prev.filter(n => n.id !== notification.id);
+                console.log(`🔔 Removed notification ${notification.id}, ${updated.length} remaining`);
+                return updated;
+            });
+            
+            // Close notification dropdown first
+            setIsOpen(false);
+            
+            // Open chat widget with a small delay to prevent conflicts
+            setTimeout(() => {
+                console.log('🔔 Opening chat widget for chat:', notification.chatId);
+                if (onOpenChat) {
+                    onOpenChat(notification.chatId);
+                }
+            }, 150); // Slightly longer delay to ensure state updates complete
+            
+        } catch (error) {
+            console.error('❌ Error handling notification click:', error);
+            
+            // Still remove from local state and proceed with opening chat
+            setChatNotifications(prev => prev.filter(n => n.id !== notification.id));
+            setIsOpen(false);
+            
+            setTimeout(() => {
+                if (onOpenChat) {
+                    onOpenChat(notification.chatId);
+                }
+            }, 150);
+        }
+    };
+
+    const handleRemoveNotification = async (e, notification) => {
+        e.stopPropagation(); // Prevent triggering the notification click
+        
+        console.log('🔔 HeaderNotificationUser: Removing notification:', notification.id);
+        
+        try {
+            // Mark the message as seen in Firestore
+            const messageRef = doc(db, 'chats', notification.chatId, 'messages', notification.messageId);
+            await updateDoc(messageRef, { seen: true });
+            
+            console.log('✅ Message marked as seen via remove:', notification.messageId);
+            
+            // Remove this notification from local state immediately
+            setChatNotifications(prev => {
+                const updated = prev.filter(n => n.id !== notification.id);
+                console.log(`🔔 Removed notification ${notification.id} via close button, ${updated.length} remaining`);
+                return updated;
+            });
+            
+        } catch (error) {
+            console.error('❌ Error removing notification:', error);
+            
+            // Still remove from local state even if Firestore update fails
+            setChatNotifications(prev => {
+                const updated = prev.filter(n => n.id !== notification.id);
+                console.log(`🔔 Force removed notification ${notification.id} due to error, ${updated.length} remaining`);
+                return updated;
+            });
         }
     };
 
@@ -188,8 +284,15 @@ const HeaderNotificationUser = ({ onOpenChat }) => {
                                             </p>
                                         </div>
 
-                                        <div className="flex-shrink-0">
+                                        <div className="flex-shrink-0 flex items-center gap-2">
                                             <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                                            <button
+                                                onClick={(e) => handleRemoveNotification(e, notification)}
+                                                className="text-gray-400 hover:text-red-500 transition-colors p-1"
+                                                title="Mark as read"
+                                            >
+                                                <FaTimes className="w-3 h-3" />
+                                            </button>
                                         </div>
                                     </div>
                                 </div>

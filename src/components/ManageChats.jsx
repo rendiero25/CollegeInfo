@@ -214,81 +214,185 @@ const ManageChats = () => {
     const [isPopupOpen, setIsPopupOpen] = useState(false);
     const [usersData, setUsersData] = useState({}); // Cache for user data
 
-    // Load all chats with admin participation
-    const loadChats = useCallback(async () => {
-        if (!currentUser) return;
+    // Load all chats with admin participation - fixed to prevent loops
+    const loadChats = useCallback(() => {
+        if (!currentUser) {
+            console.log('❌ No current user, skipping chat load');
+            setLoading(false);
+            return () => {}; // Return empty cleanup function
+        }
 
+        console.log('🔍 ManageChats: Starting to load chats for admin:', currentUser.uid);
         setLoading(true);
+        setError(''); // Clear any previous errors
+        
         try {
             const chatsRef = collection(db, 'chats');
+            
+            // Query chats where current admin is participant
             const q = query(
                 chatsRef,
                 where('participants', 'array-contains', currentUser.uid)
             );
 
+            console.log('🔍 ManageChats: Created query for chats collection');
+
             const unsubscribe = onSnapshot(q, async (snapshot) => {
+                console.log('🔍 ManageChats: onSnapshot triggered, total chats found:', snapshot.size);
+                
+                if (snapshot.size === 0) {
+                    console.log('📭 No chats found for admin');
+                    console.log('💡 Troubleshooting steps:');
+                    console.log('   1. Check if any chats exist in database');
+                    console.log('   2. Verify admin ID matches participants array');
+                    console.log('   3. Check Firestore security rules');
+                    console.log('   4. Use browser debug script to create test chat');
+                    
+                    // Additional debugging - check if ANY chats exist at all
+                    try {
+                        console.log('🔍 Checking if ANY chats exist in database...');
+                        const allChatsSnapshot = await getDocs(collection(db, 'chats'));
+                        console.log('🔍 Total chats in entire database:', allChatsSnapshot.size);
+                        
+                        if (allChatsSnapshot.size > 0) {
+                            console.log('🔍 Sample chat data (first 3):');
+                            allChatsSnapshot.docs.slice(0, 3).forEach((doc, index) => {
+                                const data = doc.data();
+                                console.log(`   Chat ${index + 1}: ${doc.id}`, {
+                                    participants: data.participants,
+                                    participantRoles: data.participantRoles,
+                                    lastMessage: data.lastMessage
+                                });
+                                
+                                // Check if current admin should be in this chat
+                                const adminInParticipants = data.participants?.includes(currentUser.uid);
+                                const hasAdminRole = data.participantRoles?.includes('admin');
+                                console.log(`     Should admin see this chat? Admin in participants: ${adminInParticipants}, Has admin role: ${hasAdminRole}`);
+                            });
+                        } else {
+                            console.log('🔍 Database is completely empty - no chats exist at all');
+                            console.log('💡 Users need to create chats first via ChatWidget');
+                        }
+                    } catch (debugError) {
+                        console.error('❌ Error checking total chats:', debugError);
+                    }
+                    
+                    setChats([]);
+                    setLoading(false);
+                    return;
+                }
+
                 const chatsData = [];
                 const userPromises = [];
                 const unseenPromises = [];
 
                 snapshot.forEach((chatDoc) => {
                     const chatData = { id: chatDoc.id, ...chatDoc.data() };
+                    console.log('\n🔍 ManageChats: Processing chat:', chatDoc.id);
+                    console.log('   Raw chat data:', {
+                        participants: chatData.participants,
+                        participantRoles: chatData.participantRoles,
+                        lastMessage: chatData.lastMessage,
+                        lastTimestamp: chatData.lastTimestamp?.toDate?.()
+                    });
                     
-                    // Find the other participant (user)
-                    const otherUserId = chatData.participants.find(id => id !== currentUser.uid);
-                    if (otherUserId) {
-                        chatData.userId = otherUserId;
-                        chatsData.push(chatData);
+                    // EXPLICIT ADMIN DETECTION WITH DETAILED LOGGING:
+                    const adminIsParticipant = chatData.participants?.includes(currentUser.uid);
+                    const hasAdminRole = chatData.participantRoles?.includes('admin');
+                    const isAdminChat = adminIsParticipant && hasAdminRole;
+                    
+                    console.log('   Analysis:', {
+                        currentAdminId: currentUser.uid,
+                        participantsArray: chatData.participants,
+                        adminIsParticipant,
+                        participantRolesArray: chatData.participantRoles,
+                        hasAdminRole,
+                        finalResult: isAdminChat ? '✅ INCLUDE' : '❌ EXCLUDE'
+                    });
+                    
+                    if (isAdminChat) {
+                        // Find the other participant (user - not current admin)
+                        const otherUserId = chatData.participants?.find(id => id !== currentUser.uid);
+                        
+                        console.log('   Other participant found:', otherUserId);
+                        
+                        if (otherUserId) {
+                            chatData.userId = otherUserId;
+                            chatsData.push(chatData);
+                            console.log('   ✅ Chat added to results');
 
-                        // Fetch user data if not cached
-                        if (!usersData[otherUserId]) {
+                            // Always fetch user data to ensure fresh data
+                            console.log('   📋 Fetching user data for:', otherUserId);
                             userPromises.push(
                                 getDoc(doc(db, 'users', otherUserId)).then(userDoc => ({
                                     userId: otherUserId,
                                     userData: userDoc.exists() ? userDoc.data() : null
                                 }))
                             );
-                        }
 
-                        // Check for unseen messages from this user
-                        const messagesRef = collection(db, 'chats', chatDoc.id, 'messages');
-                        const unseenQuery = query(
-                            messagesRef,
-                            where('senderId', '==', otherUserId),
-                            where('seen', '==', false),
-                            limit(1)
-                        );
-                        
-                        unseenPromises.push(
-                            getDocs(unseenQuery).then(unseenSnapshot => ({
-                                chatId: chatDoc.id,
-                                hasUnseen: !unseenSnapshot.empty
-                            }))
-                        );
+                            // Check for unseen messages from this user
+                            console.log('   📝 Checking messages in subcollection: /chats/' + chatDoc.id + '/messages');
+                            const messagesRef = collection(db, 'chats', chatDoc.id, 'messages');
+                            const unseenQuery = query(
+                                messagesRef,
+                                where('senderId', '==', otherUserId),
+                                where('seen', '==', false),
+                                limit(1)
+                            );
+                            
+                            unseenPromises.push(
+                                getDocs(unseenQuery).then(unseenSnapshot => {
+                                    console.log('   📝 Unseen messages from user ' + otherUserId + ':', unseenSnapshot.size);
+                                    return {
+                                        chatId: chatDoc.id,
+                                        hasUnseen: !unseenSnapshot.empty
+                                    };
+                                })
+                            );
+                        } else {
+                            console.log('   ❌ No other participant found, skipping chat');
+                        }
                     }
                 });
 
+                console.log('\n🔍 ManageChats: Processing results...');
+                console.log('   Total valid chats found:', chatsData.length);
+                console.log('   User data promises:', userPromises.length);
+                console.log('   Unseen message promises:', unseenPromises.length);
+
                 // Resolve user data promises
                 if (userPromises.length > 0) {
+                    console.log('📋 Fetching user data...');
                     const userResults = await Promise.all(userPromises);
-                    const newUsersData = { ...usersData };
-                    userResults.forEach(({ userId, userData }) => {
-                        newUsersData[userId] = userData;
+                    
+                    // Update usersData state with new user data
+                    setUsersData(prevUsersData => {
+                        const newUsersData = { ...prevUsersData };
+                        userResults.forEach(({ userId, userData }) => {
+                            if (userData) {
+                                newUsersData[userId] = userData;
+                                console.log('   ✅ User data loaded for:', userId, userData?.email);
+                            }
+                        });
+                        return newUsersData;
                     });
-                    setUsersData(newUsersData);
                 }
 
                 // Resolve unseen messages promises
-                const unseenResults = await Promise.all(unseenPromises);
-                const unseenMap = {};
-                unseenResults.forEach(({ chatId, hasUnseen }) => {
-                    unseenMap[chatId] = hasUnseen;
-                });
+                if (unseenPromises.length > 0) {
+                    console.log('📝 Checking unseen messages...');
+                    const unseenResults = await Promise.all(unseenPromises);
+                    const unseenMap = {};
+                    unseenResults.forEach(({ chatId, hasUnseen }) => {
+                        unseenMap[chatId] = hasUnseen;
+                        console.log('   📝 Chat', chatId, 'has unseen:', hasUnseen);
+                    });
 
-                // Add unseen status to chats
-                chatsData.forEach(chat => {
-                    chat.hasUnseen = unseenMap[chat.id] || false;
-                });
+                    // Add unseen status to chats
+                    chatsData.forEach(chat => {
+                        chat.hasUnseen = unseenMap[chat.id] || false;
+                    });
+                }
 
                 // Sort by last timestamp (newest first)
                 chatsData.sort((a, b) => {
@@ -297,17 +401,36 @@ const ManageChats = () => {
                     return bTime - aTime;
                 });
 
+                console.log('✅ ManageChats: Final results:', {
+                    totalProcessed: chatsData.length,
+                    sampleData: chatsData.slice(0, 2).map(chat => ({
+                        id: chat.id,
+                        userId: chat.userId,
+                        lastMessage: chat.lastMessage,
+                        hasUnseen: chat.hasUnseen
+                    }))
+                });
+                
                 setChats(chatsData);
+                setLoading(false);
+                
+                if (chatsData.length === 0) {
+                    console.log('⚠️ WARNING: No valid chats found after processing');
+                    console.log('💡 Check if chats have proper structure with admin role');
+                }
+            }, (error) => {
+                console.error('❌ ManageChats onSnapshot error:', error);
+                setError('Error loading chats: ' + error.message);
                 setLoading(false);
             });
 
             return unsubscribe;
         } catch (error) {
-            console.error('❌ Error loading chats:', error);
-            setError('Failed to load chats');
+            console.error('❌ Error setting up ManageChats listener:', error);
+            setError('Failed to load chats: ' + error.message);
             setLoading(false);
         }
-    }, [currentUser, usersData]);
+    }, [currentUser]); // Only depend on currentUser
 
     // Filter chats based on search and status
     useEffect(() => {
@@ -333,10 +456,24 @@ const ManageChats = () => {
         setFilteredChats(filtered);
     }, [chats, searchTerm, filterStatus, usersData]);
 
-    // Load chats on component mount
+    // Mount effect - setup listener once
     useEffect(() => {
-        loadChats();
-    }, [loadChats]);
+        if (!currentUser) {
+            setLoading(false);
+            return;
+        }
+        
+        console.log('🚀 ManageChats: Setting up chat listener for admin:', currentUser.uid);
+        const unsubscribe = loadChats();
+
+        // Cleanup function
+        return () => {
+            console.log('🧹 ManageChats: Cleaning up chat listener');
+            if (typeof unsubscribe === 'function') {
+                unsubscribe();
+            }
+        };
+    }, [currentUser]); // FIXED: Only depend on currentUser to prevent loops
 
     // Handle chat selection
     const handleChatClick = (chat) => {
@@ -380,17 +517,18 @@ const ManageChats = () => {
     }
 
     return (
-        <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-                <div>
-                    <h2 className="text-2xl font-bold text-gray-800 mb-2">Manage Chats</h2>
-                    <p className="text-gray-600">View and respond to user messages</p>
+        <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
+            <div className="p-6">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <div>
+                        <h2 className="text-2xl font-bold text-gray-800 mb-2">Manage Chats</h2>
+                        <p className="text-gray-600">View and respond to user messages</p>
+                    </div>
+                    <div className="text-sm text-gray-500">
+                        Total: {filteredChats.length} chat{filteredChats.length !== 1 ? 's' : ''}
+                    </div>
                 </div>
-                <div className="text-sm text-gray-500">
-                    Total: {filteredChats.length} chat{filteredChats.length !== 1 ? 's' : ''}
-                </div>
-            </div>
 
             {/* Search and Filter */}
             <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -493,6 +631,7 @@ const ManageChats = () => {
                     userName={getUserName(selectedChat.userId)}
                 />
             )}
+            </div>
         </div>
     );
 };
