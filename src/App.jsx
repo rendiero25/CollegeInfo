@@ -1,9 +1,11 @@
 import {BrowserRouter as Router, Routes, Route, BrowserRouter} from "react-router-dom"
+import { useState } from "react"
 import AuthProvider from "./context/AuthContext.jsx"
 import ProtectedRoute from "./components/ProtectedRoutes.jsx";
 
 import Header from "./components/Header.jsx"
 import Footer from "./components/Footer.jsx"
+import ChatWidget from "./components/ChatWidget.jsx"
 import Index from "./pages/index.jsx"
 import SignIn from "./pages/SignIn.jsx"
 import SignUp from "./pages/SignUp.jsx"
@@ -38,10 +40,20 @@ if (import.meta.env.DEV) {
 }
 
 const App = () => {
+    const [chatOpen, setChatOpen] = useState(false);
+
+    const handleOpenChat = () => {
+        setChatOpen(true);
+    };
+
+    const handleChatOpenChange = (isOpen) => {
+        setChatOpen(isOpen);
+    };
+
     return(
         <AuthProvider>
             <BrowserRouter>
-                <Header />
+                <Header onOpenChat={handleOpenChat} />
                 <AuthDebugPanel />
                 <Routes>
                     <Route path="/" element={<Index />} />
@@ -86,6 +98,7 @@ const App = () => {
                     <Route path="/contact" element={<Contact />} />
                 </Routes>
                 <Footer />
+                <ChatWidget forceOpen={chatOpen} onOpenChange={handleChatOpenChange} />
             </BrowserRouter>
         </AuthProvider>
     )

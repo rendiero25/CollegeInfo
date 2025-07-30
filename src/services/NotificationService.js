@@ -3,7 +3,8 @@ import {
     addDoc, 
     getDocs, 
     doc, 
-    updateDoc, 
+    updateDoc,
+    deleteDoc, 
     query, 
     where, 
     orderBy, 
@@ -347,6 +348,25 @@ export const sendParentConnectionResponse = async (studentId, parentId, studentN
         return await createNotification(parentId, 'parent_response', title, message, data);
     } catch (error) {
         console.error('❌ Error sending parent connection response:', error);
+        throw error;
+    }
+};
+
+/**
+ * Delete a notification
+ * @param {string} notificationId - Notification ID to delete
+ */
+export const deleteNotification = async (notificationId) => {
+    try {
+        console.log('🗑️ Deleting notification:', notificationId);
+        
+        const notificationRef = doc(db, 'notifications', notificationId);
+        await deleteDoc(notificationRef);
+        
+        console.log('✅ Notification deleted successfully:', notificationId);
+        return true;
+    } catch (error) {
+        console.error('❌ Error deleting notification:', error);
         throw error;
     }
 };

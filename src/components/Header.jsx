@@ -3,6 +3,8 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase/config.js";
 import NotificationDropdown from "./NotificationDropdown.jsx";
+import HeaderNotification from "./HeaderNotification.jsx";
+import HeaderNotificationUser from "./HeaderNotificationUser.jsx";
 
 import LogoPear from "../assets/pear/PEAR_LOGO.png"
 import { CgMenuGridO } from "react-icons/cg";
@@ -13,7 +15,7 @@ import {useNavigate} from "react-router-dom";
 import { BiLogOut } from "react-icons/bi";
 import { FaUserShield } from "react-icons/fa";
 
-const Header = () => {
+const Header = ({ onOpenChat }) => {
 
     const [isOpen, setIsOpen] = useState(false);
     const [userData, setUserData] = useState(null);
@@ -120,11 +122,11 @@ const Header = () => {
                     <img src={LogoPear} alt="logopear" className="w-25 cursor-pointer" onClick={() => navigate("/")}/>
 
                     <div className="hidden xl:flex">
-                        <ul className="flex flex-row w-full justify-between items-center gap-6 2xl:gap-12 font-medium text-black text-lg">
+                        <ul className="flex flex-row w-full justify-between items-center gap-6 2xl:gap-8 font-medium text-black text-lg">
                             <li onClick={() => navigate("/")} className="cursor-pointer">Home</li>
-                            <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">Explore Colleges</li>
-                            <li onClick={() => navigate("/explore-majors")} className="cursor-pointer">Explore Majors</li>
-                            <li onClick={() => navigate("/explore-scholarships")} className="cursor-pointer">Explore Scholarships</li>
+                            <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">Colleges</li>
+                            <li onClick={() => navigate("/explore-majors")} className="cursor-pointer">Majors</li>
+                            <li onClick={() => navigate("/explore-scholarships")} className="cursor-pointer">Scholarships</li>
                             <li onClick={() => navigate("/about")} className="cursor-pointer">About</li>
                             <li onClick={() => navigate("/contact")} className="cursor-pointer">Contact</li>
                         </ul>
@@ -137,6 +139,12 @@ const Header = () => {
                     <div className="hidden lg:flex flex-row justify-between items-center w-full lg:w-auto gap-4">
                         {/* Notification Dropdown - Only show for authenticated users */}
                         {currentUser && <NotificationDropdown />}
+                        
+                        {/* Chat Notification for Admin */}
+                        {currentUser && userRole === 'admin' && <HeaderNotification />}
+                        
+                        {/* Chat Notification for Users */}
+                        {currentUser && userRole !== 'admin' && <HeaderNotificationUser onOpenChat={onOpenChat} />}
 
                         <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 hover:text-blue-600 transition-colors">
                             {userRole === 'admin' ? (
@@ -174,9 +182,9 @@ const Header = () => {
 
                         <ul className="flex flex-col justify-between items-start text-white font-light text-5xl gap-8">
                             <li onClick={() => navigate("/")}>Home</li>
-                            <li onClick={() => navigate("/explore-colleges")}>Explore Colleges</li>
-                            <li onClick={() => navigate("/explore-majors")}>Explore Majors</li>
-                            <li onClick={() => navigate("/explore-scholarships")}>Explore Scholarships</li>
+                            <li onClick={() => navigate("/explore-colleges")}>Colleges</li>
+                            <li onClick={() => navigate("/explore-majors")}>Majors</li>
+                            <li onClick={() => navigate("/explore-scholarships")}>Scholarships</li>
                             <li onClick={() => navigate("/about")}>About</li>
                             <li onClick={() => navigate("/contact")}>Contact</li>
                         </ul>

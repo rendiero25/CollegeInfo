@@ -1,0 +1,500 @@
+import { useState, useEffect, useCallback } from 'react';
+import { 
+    collection, 
+    query, 
+    getDocs, 
+    doc, 
+    getDoc, 
+    onSnapshot, 
+    orderBy, 
+    addDoc, 
+    updateDoc, 
+    serverTimestamp,
+    where,
+    limit
+} from 'firebase/firestore';
+import { db } from '../firebase/config';
+import { useAuth } from '../context/AuthContext';
+import { 
+    FaComments, 
+    FaTimes, 
+    FaPaperPlane, 
+    FaFilter, 
+    FaSearch,
+    FaUser,
+    FaClock,
+    FaEye,
+    FaEyeSlash
+} from 'react-icons/fa';
+
+// ChatPopup Modal Component
+const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
+    const { currentUser } = useAuth();
+    const [messages, setMessages] = useState([]);
+    const [newMessage, setNewMessage] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    // Listen to messages in real-time
+    useEffect(() => {
+        if (!chatId || !isOpen) return;
+
+        const messagesRef = collection(db, 'chats', chatId, 'messages');
+        const q = query(messagesRef, orderBy('timestamp', 'asc'));
+
+        const unsubscribe = onSnapshot(q, async (snapshot) => {
+            const messagesData = [];
+            const updatePromises = [];
+
+            snapshot.forEach((doc) => {
+                const messageData = { id: doc.id, ...doc.data() };
+                messagesData.push(messageData);
+
+                // Mark unseen messages from user as seen
+                if (messageData.senderId !== currentUser.uid && !messageData.seen) {
+                    const messageRef = doc.ref;
+                    updatePromises.push(updateDoc(messageRef, { seen: true }));
+                }
+            });
+
+            // Update all unseen messages
+            if (updatePromises.length > 0) {
+                try {
+                    await Promise.all(updatePromises);
+                } catch (error) {
+                    console.error('❌ Error marking messages as seen:', error);
+                }
+            }
+
+            setMessages(messagesData);
+        });
+
+        return () => unsubscribe();
+    }, [chatId, isOpen, currentUser.uid]);
+
+    // Send message
+    const handleSendMessage = async (e) => {
+        e.preventDefault();
+        if (!newMessage.trim() || !currentUser || !chatId) return;
+
+        setLoading(true);
+        try {
+            const messagesRef = collection(db, 'chats', chatId, 'messages');
+            await addDoc(messagesRef, {
+                senderId: currentUser.uid,
+                senderName: 'Admin',
+                senderRole: 'admin',
+                content: newMessage.trim(),
+                timestamp: serverTimestamp(),
+                seen: false
+            });
+
+            // Update last message in chat document
+            const chatRef = doc(db, 'chats', chatId);
+            await updateDoc(chatRef, {
+                lastMessage: newMessage.trim(),
+                lastTimestamp: serverTimestamp()
+            });
+
+            setNewMessage('');
+        } catch (error) {
+            console.error('❌ Error sending message:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Format timestamp
+    const formatTime = (timestamp) => {
+        if (!timestamp) return '';
+        const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+            <div className="bg-white w-full max-w-2xl h-96 rounded-lg shadow-xl border border-gray-200 flex flex-col">
+                {/* Header */}
+                <div className="flex items-center justify-between p-4 bg-blue-500 text-white rounded-t-lg">
+                    <div className="flex items-center gap-2">
+                        <FaComments className="w-5 h-5" />
+                        <h3 className="font-semibold">Chat with {userName}</h3>
+                    </div>
+                    <button
+                        onClick={onClose}
+                        className="text-white hover:text-gray-200 transition-colors"
+                    >
+                        <FaTimes className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {/* Messages Area */}
+                <div className="flex-1 p-4 overflow-y-auto bg-gray-50">
+                    {messages.length === 0 ? (
+                        <div className="text-center text-gray-500 py-8">
+                            <FaComments className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                            <p>No messages yet</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {messages.map((message) => (
+                                <div
+                                    key={message.id}
+                                    className={`flex ${
+                                        message.senderId === currentUser.uid
+                                            ? 'justify-end'
+                                            : 'justify-start'
+                                    }`}
+                                >
+                                    <div
+                                        className={`max-w-xs px-3 py-2 rounded-lg ${
+                                            message.senderId === currentUser.uid
+                                                ? 'bg-blue-500 text-white'
+                                                : 'bg-white text-gray-800 border'
+                                        }`}
+                                    >
+                                        <p className="text-sm">{message.content}</p>
+                                        <p
+                                            className={`text-xs mt-1 ${
+                                                message.senderId === currentUser.uid
+                                                    ? 'text-blue-100'
+                                                    : 'text-gray-500'
+                                            }`}
+                                        >
+                                            {formatTime(message.timestamp)}
+                                            {message.senderId === currentUser.uid && (
+                                                <span className="ml-1">
+                                                    {message.seen ? '✓✓' : '✓'}
+                                                </span>
+                                            )}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                {/* Input Area */}
+                <form onSubmit={handleSendMessage} className="p-4 border-t">
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            value={newMessage}
+                            onChange={(e) => setNewMessage(e.target.value)}
+                            placeholder="Type your message..."
+                            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            disabled={loading}
+                        />
+                        <button
+                            type="submit"
+                            disabled={loading || !newMessage.trim()}
+                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
+                            <FaPaperPlane className="w-4 h-4" />
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+// Main ManageChats Component
+const ManageChats = () => {
+    const { currentUser } = useAuth();
+    const [chats, setChats] = useState([]);
+    const [filteredChats, setFilteredChats] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filterStatus, setFilterStatus] = useState('all'); // all, unread, read
+    const [selectedChat, setSelectedChat] = useState(null);
+    const [isPopupOpen, setIsPopupOpen] = useState(false);
+    const [usersData, setUsersData] = useState({}); // Cache for user data
+
+    // Load all chats with admin participation
+    const loadChats = useCallback(async () => {
+        if (!currentUser) return;
+
+        setLoading(true);
+        try {
+            const chatsRef = collection(db, 'chats');
+            const q = query(
+                chatsRef,
+                where('participants', 'array-contains', currentUser.uid)
+            );
+
+            const unsubscribe = onSnapshot(q, async (snapshot) => {
+                const chatsData = [];
+                const userPromises = [];
+                const unseenPromises = [];
+
+                snapshot.forEach((chatDoc) => {
+                    const chatData = { id: chatDoc.id, ...chatDoc.data() };
+                    
+                    // Find the other participant (user)
+                    const otherUserId = chatData.participants.find(id => id !== currentUser.uid);
+                    if (otherUserId) {
+                        chatData.userId = otherUserId;
+                        chatsData.push(chatData);
+
+                        // Fetch user data if not cached
+                        if (!usersData[otherUserId]) {
+                            userPromises.push(
+                                getDoc(doc(db, 'users', otherUserId)).then(userDoc => ({
+                                    userId: otherUserId,
+                                    userData: userDoc.exists() ? userDoc.data() : null
+                                }))
+                            );
+                        }
+
+                        // Check for unseen messages from this user
+                        const messagesRef = collection(db, 'chats', chatDoc.id, 'messages');
+                        const unseenQuery = query(
+                            messagesRef,
+                            where('senderId', '==', otherUserId),
+                            where('seen', '==', false),
+                            limit(1)
+                        );
+                        
+                        unseenPromises.push(
+                            getDocs(unseenQuery).then(unseenSnapshot => ({
+                                chatId: chatDoc.id,
+                                hasUnseen: !unseenSnapshot.empty
+                            }))
+                        );
+                    }
+                });
+
+                // Resolve user data promises
+                if (userPromises.length > 0) {
+                    const userResults = await Promise.all(userPromises);
+                    const newUsersData = { ...usersData };
+                    userResults.forEach(({ userId, userData }) => {
+                        newUsersData[userId] = userData;
+                    });
+                    setUsersData(newUsersData);
+                }
+
+                // Resolve unseen messages promises
+                const unseenResults = await Promise.all(unseenPromises);
+                const unseenMap = {};
+                unseenResults.forEach(({ chatId, hasUnseen }) => {
+                    unseenMap[chatId] = hasUnseen;
+                });
+
+                // Add unseen status to chats
+                chatsData.forEach(chat => {
+                    chat.hasUnseen = unseenMap[chat.id] || false;
+                });
+
+                // Sort by last timestamp (newest first)
+                chatsData.sort((a, b) => {
+                    const aTime = a.lastTimestamp?.toDate() || new Date(0);
+                    const bTime = b.lastTimestamp?.toDate() || new Date(0);
+                    return bTime - aTime;
+                });
+
+                setChats(chatsData);
+                setLoading(false);
+            });
+
+            return unsubscribe;
+        } catch (error) {
+            console.error('❌ Error loading chats:', error);
+            setError('Failed to load chats');
+            setLoading(false);
+        }
+    }, [currentUser, usersData]);
+
+    // Filter chats based on search and status
+    useEffect(() => {
+        let filtered = [...chats];
+
+        // Search filter
+        if (searchTerm) {
+            filtered = filtered.filter(chat => {
+                const userData = usersData[chat.userId];
+                const userName = userData?.displayName || userData?.email || 'Unknown User';
+                return userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                       chat.lastMessage?.toLowerCase().includes(searchTerm.toLowerCase());
+            });
+        }
+
+        // Status filter
+        if (filterStatus === 'unread') {
+            filtered = filtered.filter(chat => chat.hasUnseen);
+        } else if (filterStatus === 'read') {
+            filtered = filtered.filter(chat => !chat.hasUnseen);
+        }
+
+        setFilteredChats(filtered);
+    }, [chats, searchTerm, filterStatus, usersData]);
+
+    // Load chats on component mount
+    useEffect(() => {
+        loadChats();
+    }, [loadChats]);
+
+    // Handle chat selection
+    const handleChatClick = (chat) => {
+        setSelectedChat(chat);
+        setIsPopupOpen(true);
+    };
+
+    // Close popup
+    const handleClosePopup = () => {
+        setIsPopupOpen(false);
+        setSelectedChat(null);
+    };
+
+    // Format timestamp
+    const formatTimestamp = (timestamp) => {
+        if (!timestamp) return '';
+        const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+        const now = new Date();
+        const diff = now - date;
+        
+        if (diff < 60000) return 'Just now';
+        if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+        if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+        return date.toLocaleDateString();
+    };
+
+    // Get user name
+    const getUserName = (userId) => {
+        const userData = usersData[userId];
+        return userData?.displayName || userData?.email || 'Unknown User';
+    };
+
+    if (loading) {
+        return (
+            <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                <div className="flex justify-center items-center h-64">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <div>
+                    <h2 className="text-2xl font-bold text-gray-800 mb-2">Manage Chats</h2>
+                    <p className="text-gray-600">View and respond to user messages</p>
+                </div>
+                <div className="text-sm text-gray-500">
+                    Total: {filteredChats.length} chat{filteredChats.length !== 1 ? 's' : ''}
+                </div>
+            </div>
+
+            {/* Search and Filter */}
+            <div className="flex flex-col sm:flex-row gap-4 mb-6">
+                <div className="relative flex-1">
+                    <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <input
+                        type="text"
+                        placeholder="Search users or messages..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                </div>
+                <div className="relative">
+                    <FaFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <select
+                        value={filterStatus}
+                        onChange={(e) => setFilterStatus(e.target.value)}
+                        className="pl-10 pr-8 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                    >
+                        <option value="all">All Chats</option>
+                        <option value="unread">Unread</option>
+                        <option value="read">Read</option>
+                    </select>
+                </div>
+            </div>
+
+            {/* Error Message */}
+            {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+                    {error}
+                </div>
+            )}
+
+            {/* Chats List */}
+            <div className="space-y-3">
+                {filteredChats.length === 0 ? (
+                    <div className="text-center py-12">
+                        <FaComments className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                        <p className="text-gray-500">
+                            {searchTerm || filterStatus !== 'all' 
+                                ? 'No chats found matching your criteria' 
+                                : 'No chats available'}
+                        </p>
+                    </div>
+                ) : (
+                    filteredChats.map((chat) => (
+                        <div
+                            key={chat.id}
+                            onClick={() => handleChatClick(chat)}
+                            className="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                        >
+                            {/* User Avatar */}
+                            <div className="flex-shrink-0 w-12 h-12 bg-gray-300 rounded-full flex items-center justify-center mr-4">
+                                <FaUser className="w-6 h-6 text-gray-600" />
+                            </div>
+
+                            {/* Chat Info */}
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between mb-1">
+                                    <h3 className="text-sm font-semibold text-gray-900 truncate">
+                                        {getUserName(chat.userId)}
+                                    </h3>
+                                    <div className="flex items-center gap-2">
+                                        {chat.hasUnseen && (
+                                            <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
+                                                UNREAD
+                                            </span>
+                                        )}
+                                        <span className="text-xs text-gray-500 flex items-center gap-1">
+                                            <FaClock className="w-3 h-3" />
+                                            {formatTimestamp(chat.lastTimestamp)}
+                                        </span>
+                                    </div>
+                                </div>
+                                <p className="text-sm text-gray-600 truncate">
+                                    {chat.lastMessage || 'No messages yet'}
+                                </p>
+                            </div>
+
+                            {/* Status Icon */}
+                            <div className="flex-shrink-0 ml-2">
+                                {chat.hasUnseen ? (
+                                    <FaEyeSlash className="w-4 h-4 text-red-500" />
+                                ) : (
+                                    <FaEye className="w-4 h-4 text-green-500" />
+                                )}
+                            </div>
+                        </div>
+                    ))
+                )}
+            </div>
+
+            {/* Chat Popup */}
+            {selectedChat && (
+                <ChatPopup
+                    isOpen={isPopupOpen}
+                    onClose={handleClosePopup}
+                    chatId={selectedChat.id}
+                    userName={getUserName(selectedChat.userId)}
+                />
+            )}
+        </div>
+    );
+};
+
+export default ManageChats;

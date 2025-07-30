@@ -3,12 +3,13 @@ import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearSca
 import { Pie, Bar } from 'react-chartjs-2';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaDatabase, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaDatabase, FaChevronLeft, FaChevronRight, FaComments } from 'react-icons/fa';
 import {FaUser} from "react-icons/fa6";
 import ManageUniversities from '../components/ManageUniversities';
 import ManageScholarships from '../components/ManageScholarships';
 import ManageUsers from '../components/ManageUsers';
 import ManageMetadata from '../components/ManageMetadata';
+import ManageChats from '../components/ManageChats';
 
 // Register Chart.js components
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
@@ -63,6 +64,13 @@ const DashboardAdmin = () => {
             path: '/admin/users',
             icon: FaUsers,
             component: 'manage-users'
+        },
+        {
+            id: 'manage-chats',
+            title: 'Manage Chats',
+            path: '/admin/chats',
+            icon: FaComments,
+            component: 'manage-chats'
         },
         {
             id: 'metadata-management',
@@ -821,6 +829,9 @@ const DashboardAdmin = () => {
 
             case 'manage-users':
                 return <ManageUsers />;
+
+            case 'manage-chats':
+                return <ManageChats />;
 
             case 'recommendation-engine':
                 return (

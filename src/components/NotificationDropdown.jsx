@@ -7,12 +7,12 @@ import {
     getUnreadNotificationCount,
     sendParentConnectionResponse 
 } from '../services/NotificationService';
-import { doc, updateDoc, arrayUnion, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion, addDoc, collection, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useNavigate } from 'react-router-dom';
 
 const NotificationDropdown = () => {
-    const { currentUser } = useAuth();
+    const { currentUser, userRole } = useAuth();
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
@@ -92,6 +92,16 @@ const NotificationDropdown = () => {
         }
     };
 
+    // Get filtered unread count based on user role
+    const getFilteredUnreadCount = () => {
+        if (!userRole) return unreadCount;
+        
+        const filteredNotifications = notifications.filter(notification => 
+            !notification.read && shouldShowNotification(notification)
+        );
+        return filteredNotifications.length;
+    };
+
     const handleNotificationClick = async (notification) => {
         try {
             // Mark as read if not already read
@@ -124,6 +134,10 @@ const NotificationDropdown = () => {
                 if (data.universityId) {
                     setIsOpen(false);
                     navigate(`/university/${data.universityId}`);
+                } else {
+                    // Fallback to explore colleges page
+                    setIsOpen(false);
+                    navigate('/explore-colleges');
                 }
                 break;
                 
@@ -131,20 +145,97 @@ const NotificationDropdown = () => {
                 if (data.scholarshipId) {
                     setIsOpen(false);
                     navigate(`/scholarship/${data.scholarshipId}`);
+                } else {
+                    // Fallback to explore scholarships page
+                    setIsOpen(false);
+                    navigate('/explore-scholarships');
                 }
                 break;
                 
             case 'parent_response':
                 setIsOpen(false);
-                navigate('/dashboard-parent');
+                // Navigate based on current user role
+                if (userRole === 'parent') {
+                    navigate('/dashboard-parent');
+                } else {
+                    navigate('/dashboard-student');
+                }
                 break;
                 
             case 'parent_request':
-                // This is handled by accept/reject buttons, not by clicking the notification
+                // This is handled by accept/reject buttons, but clicking can show more details
+                setIsOpen(false);
+                navigate('/dashboard-student');
                 break;
                 
             default:
                 console.log('Unknown notification type:', type);
+                // Default action - navigate to appropriate dashboard based on user role
+                setIsOpen(false);
+                if (userRole === 'parent') {
+                    navigate('/dashboard-parent');
+                } else if (userRole === 'admin') {
+                    navigate('/dashboard-admin');
+                } else {
+                    navigate('/dashboard-student');
+                }
+        }
+    };
+
+    // Function to check if notification should be displayed for current user role
+    const shouldShowNotification = (notification) => {
+        const { type } = notification;
+        
+        // Admin can see all notifications
+        if (userRole === 'admin') {
+            return true;
+        }
+        
+        // Role-based notification filtering
+        switch (type) {
+            case 'parent_request':
+                // Only students should see parent connection requests
+                return userRole === 'student';
+                
+            case 'parent_response':
+                // Only parents should see responses to their connection requests
+                return userRole === 'parent';
+                
+            case 'share_university':
+            case 'share_scholarship':
+                // Both students and parents can see shared content
+                return userRole === 'student' || userRole === 'parent';
+                
+            default:
+                // Default: show to all users
+                return true;
+        }
+    };
+
+    const handleDeleteNotification = async (notificationId, event) => {
+        // Prevent triggering the notification click event
+        event.stopPropagation();
+        
+        try {
+            setLoading(true);
+            
+            // Delete notification from Firestore
+            await deleteDoc(doc(db, 'notifications', notificationId));
+            
+            // Update local state
+            setNotifications(prev => prev.filter(n => n.id !== notificationId));
+            
+            // Update unread count if the deleted notification was unread
+            const deletedNotification = notifications.find(n => n.id === notificationId);
+            if (deletedNotification && !deletedNotification.read) {
+                setUnreadCount(prev => Math.max(0, prev - 1));
+            }
+            
+            console.log('✅ Notification deleted successfully:', notificationId);
+        } catch (error) {
+            console.error('❌ Error deleting notification:', error);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -294,9 +385,9 @@ const NotificationDropdown = () => {
                 className="relative p-2 text-gray-600 hover:text-gray-800 transition-colors"
             >
                 <FaBell className="w-6 h-6" />
-                {unreadCount > 0 && (
+                {getFilteredUnreadCount() > 0 && (
                     <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                        {unreadCount > 9 ? '9+' : unreadCount}
+                        {getFilteredUnreadCount() > 9 ? '9+' : getFilteredUnreadCount()}
                     </span>
                 )}
             </button>
@@ -319,18 +410,31 @@ const NotificationDropdown = () => {
 
                     {/* Notifications List */}
                     <div className="max-h-80 overflow-y-auto">
-                        {notifications.length === 0 ? (
+                        {notifications.filter(notification => shouldShowNotification(notification)).length === 0 ? (
                             <div className="px-4 py-8 text-center text-gray-500">
                                 <FaBell className="w-8 h-8 mx-auto mb-2 text-gray-300" />
                                 <p>No notifications yet</p>
+                                {userRole === 'student' && (
+                                    <p className="text-xs mt-1">
+                                        Connect with parents to receive shared universities and scholarships
+                                    </p>
+                                )}
+                                {userRole === 'parent' && (
+                                    <p className="text-xs mt-1">
+                                        Send connection requests to students to share recommendations
+                                    </p>
+                                )}
                             </div>
                         ) : (
-                            notifications.map((notification) => (
+                            notifications
+                                .filter(notification => shouldShowNotification(notification))
+                                .map((notification) => (
                                 <div
                                     key={notification.id}
-                                    className={`px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors ${
+                                    className={`px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer ${
                                         !notification.read ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
                                     }`}
+                                    onClick={() => handleNotificationClick(notification)}
                                 >
                                     <div className="flex items-start gap-3">
                                         <div className="flex-shrink-0 mt-1">
@@ -338,19 +442,34 @@ const NotificationDropdown = () => {
                                         </div>
                                         
                                         <div className="flex-1 min-w-0">
-                                            <h4 className="text-sm font-medium text-gray-800 truncate">
-                                                {notification.title}
-                                            </h4>
-                                            <p className="text-sm text-gray-600 mt-1 line-clamp-2">
-                                                {notification.message}
-                                            </p>
-                                            <p className="text-xs text-gray-400 mt-1">
-                                                {formatTimeAgo(notification.createdAt)}
-                                            </p>
+                                            <div className="flex items-start justify-between">
+                                                <div className="flex-1 min-w-0">
+                                                    <h4 className="text-sm font-medium text-gray-800 truncate">
+                                                        {notification.title}
+                                                    </h4>
+                                                    <p className="text-sm text-gray-600 mt-1 line-clamp-2">
+                                                        {notification.message}
+                                                    </p>
+                                                    <p className="text-xs text-gray-400 mt-1">
+                                                        {formatTimeAgo(notification.createdAt)}
+                                                    </p>
+                                                </div>
+                                                
+                                                {/* Delete button */}
+                                                <button
+                                                    onClick={(e) => handleDeleteNotification(notification.id, e)}
+                                                    disabled={loading}
+                                                    className="flex-shrink-0 ml-2 p-1 text-gray-400 hover:text-red-500 transition-colors disabled:opacity-50"
+                                                    title="Delete notification"
+                                                    aria-label="Delete notification"
+                                                >
+                                                    <FaTimes className="w-3 h-3" />
+                                                </button>
+                                            </div>
 
                                             {/* Parent Request Actions */}
                                             {notification.type === 'parent_request' && !notification.read && (
-                                                <div className="flex gap-2 mt-2">
+                                                <div className="flex gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
                                                     <button
                                                         onClick={() => handleParentRequestResponse(notification, true)}
                                                         disabled={loading}
@@ -372,13 +491,15 @@ const NotificationDropdown = () => {
 
                                             {/* Action buttons for other types */}
                                             {(notification.type === 'share_university' || notification.type === 'share_scholarship') && (
-                                                <button
-                                                    onClick={() => handleNotificationClick(notification)}
-                                                    className="flex items-center gap-1 text-blue-500 hover:text-blue-700 text-xs mt-1"
-                                                >
-                                                    <FaExternalLinkAlt className="w-3 h-3" />
-                                                    View
-                                                </button>
+                                                <div className="mt-1" onClick={(e) => e.stopPropagation()}>
+                                                    <button
+                                                        onClick={() => handleNotificationClick(notification)}
+                                                        className="flex items-center gap-1 text-blue-500 hover:text-blue-700 text-xs"
+                                                    >
+                                                        <FaExternalLinkAlt className="w-3 h-3" />
+                                                        View Details
+                                                    </button>
+                                                </div>
                                             )}
                                         </div>
 

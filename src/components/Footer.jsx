@@ -48,9 +48,9 @@ const Footer = () => {
                         <div className="w-full xl:pl-15">
                             <ul className="flex flex-col lg:flex-row w-full justify-center items-center gap-10 font-bold text-black text-xl cursor-pointer text-center">
                                 <li onClick={() => navigate("/")}>Home</li>
-                                <li onClick={() => navigate("/explore-colleges")}>Explore Colleges</li>
-                                <li onClick={() => navigate("/explore-majors")}>Explore Majors</li>
-                                <li onClick={() => navigate("/explore-scholarships")}>Explore Scholarships</li>
+                                <li onClick={() => navigate("/explore-colleges")}>Colleges</li>
+                                <li onClick={() => navigate("/explore-majors")}>Majors</li>
+                                <li onClick={() => navigate("/explore-scholarships")}>Scholarships</li>
                                 <li onClick={() => navigate("/about")}>About</li>
                                 <li onClick={() => navigate("/contact")}>Contact</li>
                             </ul>

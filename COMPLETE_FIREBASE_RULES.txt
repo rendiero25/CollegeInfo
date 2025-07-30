@@ -304,6 +304,53 @@ service cloud.firestore {
     }
     
     // ============================================================================
+    // CHAT SYSTEM COLLECTIONS
+    // ============================================================================
+    
+    // Chat documents - conversations between users and admins
+    match /chats/{chatId} {
+      // Only participants can read/write chat documents
+      allow read, write: if isAuthenticated() && 
+        request.auth.uid in resource.data.participants;
+      
+      // Allow creating new chats if user is one of the participants
+      allow create: if isAuthenticated() && 
+        request.auth.uid in request.resource.data.participants;
+      
+      // Admin can read/write all chats
+      allow read, write: if isAdmin();
+      
+      // Messages subcollection within chats
+      match /messages/{messageId} {
+        // Only chat participants can read messages
+        allow read: if isAuthenticated() && 
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        
+        // Only authenticated users who are participants can create messages
+        allow create: if isAuthenticated() && 
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
+          request.auth.uid == request.resource.data.senderId;
+        
+        // Users can update their own messages (for editing, seen status, etc.)
+        allow update: if isAuthenticated() && (
+          // Sender can update their own message
+          (request.auth.uid == resource.data.senderId) ||
+          // Recipient can mark message as seen
+          (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
+           request.auth.uid != resource.data.senderId &&
+           request.resource.data.keys().hasOnly(['seen']) &&
+           request.resource.data.seen == true)
+        );
+        
+        // Prevent deletion of messages by default
+        allow delete: if false;
+        
+        // Admin can read/write/delete all messages
+        allow read, write, delete: if isAdmin();
+      }
+    }
+    
+    // ============================================================================
     // CATCH-ALL RULE
     // ============================================================================
     
