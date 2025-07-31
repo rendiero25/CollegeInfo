@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { FaBell, FaEye, FaTimes, FaUser, FaUniversity, FaGraduationCap, FaCheck, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaBell, FaEye, FaTimes, FaUser, FaUniversity, FaGraduationCap, FaCheck, FaExternalLinkAlt, FaComments } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import { 
     getUserNotifications, 
@@ -7,15 +7,16 @@ import {
     getUnreadNotificationCount,
     sendParentConnectionResponse 
 } from '../services/NotificationService';
-import { doc, updateDoc, arrayUnion, addDoc, collection, serverTimestamp, deleteDoc } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion, addDoc, collection, serverTimestamp, deleteDoc, onSnapshot, query, where, limit } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useNavigate } from 'react-router-dom';
 
-const NotificationDropdown = () => {
+const NotificationDropdown = ({ onOpenChat }) => {
     const { currentUser, userRole } = useAuth();
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
+    const [chatNotifications, setChatNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [loading, setLoading] = useState(false);
     const dropdownRef = useRef(null);
@@ -70,6 +71,98 @@ const NotificationDropdown = () => {
         }
     }, [currentUser]);
 
+    // Chat notifications listener
+    useEffect(() => {
+        if (!currentUser) return;
+
+        let cleanup = [];
+
+        // Listen to all chats where user is a participant
+        const chatsRef = collection(db, 'chats');
+        const chatsQuery = query(
+            chatsRef,
+            where('participants', 'array-contains', currentUser.uid),
+            limit(20) // Get more chats and sort in memory to avoid composite index
+        );
+
+        const unsubscribeChats = onSnapshot(chatsQuery, (snapshot) => {
+            console.log('🔔 NotificationDropdown: Chat listener triggered, total chats:', snapshot.size);
+            const chatNotifs = [];
+            
+            // Convert to array and sort by timestamp in memory
+            const chatsArray = [];
+            snapshot.forEach((doc) => {
+                chatsArray.push({ id: doc.id, ...doc.data() });
+            });
+            
+            // Sort by lastTimestamp in descending order (newest first)
+            chatsArray.sort((a, b) => {
+                const timeA = a.lastTimestamp?.toDate?.() || new Date(0);
+                const timeB = b.lastTimestamp?.toDate?.() || new Date(0);
+                return timeB - timeA;
+            });
+            
+            chatsArray.forEach((chatData) => {
+                const lastMessage = chatData.lastMessage;
+                
+                console.log('🔍 Analyzing chat:', chatData.id, {
+                    lastMessage: lastMessage,
+                    senderId: lastMessage?.senderId,
+                    currentUserId: currentUser.uid,
+                    userRole: userRole
+                });
+                
+                // Only show as notification if last message is not from current user and is unread
+                if (lastMessage && 
+                    lastMessage.senderId !== currentUser.uid &&
+                    !lastMessage.readBy?.includes(currentUser.uid)) {
+                    
+                    console.log('✅ Adding chat notification for:', chatData.id);
+                    chatNotifs.push({
+                        id: `chat_${chatData.id}`,
+                        type: 'chat_message',
+                        title: userRole === 'admin' ? 
+                            `New message from ${chatData.userDisplayName || lastMessage.senderName || 'User'}` :
+                            'New message from Admin',
+                        message: lastMessage.text || 'New message received',
+                        createdAt: lastMessage.timestamp,
+                        read: false,
+                        data: {
+                            chatId: chatData.id,
+                            senderId: lastMessage.senderId,
+                            messageId: lastMessage.id
+                        }
+                    });
+                } else {
+                    console.log('⏭️ Skipping chat notification for:', chatData.id, {
+                        reason: !lastMessage ? 'No last message' : 
+                               lastMessage.senderId === currentUser.uid ? 'Message from current user' :
+                               lastMessage.readBy?.includes(currentUser.uid) ? 'Already read' : 'Unknown'
+                    });
+                }
+            });
+            
+            console.log('🔔 NotificationDropdown: Final chat notifications:', chatNotifs.length);
+            setChatNotifications(chatNotifs);
+        }, (error) => {
+            console.error('🚨 NotificationDropdown: Chat listener error:', error);
+            if (error.code === 'failed-precondition') {
+                console.warn('⚠️ Firebase index required for chat query. Using fallback approach...');
+                // Fallback: clear chat notifications to prevent crashes
+                setChatNotifications([]);
+            } else {
+                console.error('🚨 Unexpected chat listener error:', error);
+                setChatNotifications([]);
+            }
+        });
+
+        cleanup.push(unsubscribeChats);
+
+        return () => {
+            cleanup.forEach(unsub => unsub());
+        };
+    }, [currentUser, userRole]);
+
     const fetchNotifications = async () => {
         if (!currentUser) return;
         
@@ -92,19 +185,30 @@ const NotificationDropdown = () => {
         }
     };
 
-    // Get filtered unread count based on user role
+    // Get filtered unread count based on user role (including chat notifications)
     const getFilteredUnreadCount = () => {
         if (!userRole) return unreadCount;
         
-        const filteredNotifications = notifications.filter(notification => 
+        const regularNotifications = notifications.filter(notification => 
             !notification.read && shouldShowNotification(notification)
         );
-        return filteredNotifications.length;
+        
+        const chatUnreadCount = chatNotifications.length;
+        
+        return regularNotifications.length + chatUnreadCount;
     };
 
     const handleNotificationClick = async (notification) => {
         try {
-            // Mark as read if not already read
+            // Handle chat notifications differently (they're not stored in DB)
+            if (notification.type === 'chat_message') {
+                // Remove from local chat notifications when clicked
+                setChatNotifications(prev => prev.filter(n => n.id !== notification.id));
+                handleNotificationAction(notification);
+                return;
+            }
+
+            // Mark regular notifications as read if not already read
             if (!notification.read) {
                 await markNotificationAsRead(notification.id);
                 setUnreadCount(prev => Math.max(0, prev - 1));
@@ -130,6 +234,22 @@ const NotificationDropdown = () => {
         const { type, data } = notification;
         
         switch (type) {
+            case 'chat_message':
+                // Handle chat notification click
+                if (onOpenChat && data.chatId) {
+                    setIsOpen(false);
+                    onOpenChat(data.chatId);
+                } else {
+                    // Fallback - navigate to appropriate dashboard
+                    setIsOpen(false);
+                    if (userRole === 'admin') {
+                        navigate('/dashboard-admin');
+                    } else {
+                        navigate('/dashboard-student');
+                    }
+                }
+                break;
+                
             case 'share_university':
                 if (data.universityId) {
                     setIsOpen(false);
@@ -219,7 +339,15 @@ const NotificationDropdown = () => {
         try {
             setLoading(true);
             
-            // Delete notification from Firestore
+            // Check if it's a chat notification (temporary, not stored in DB)
+            if (notificationId.startsWith('chat_')) {
+                // For chat notifications, just remove from local state
+                setChatNotifications(prev => prev.filter(n => n.id !== notificationId));
+                console.log('✅ Chat notification removed from local state:', notificationId);
+                return;
+            }
+            
+            // Delete regular notification from Firestore
             await deleteDoc(doc(db, 'notifications', notificationId));
             
             // Update local state
@@ -370,6 +498,8 @@ const NotificationDropdown = () => {
                 return <FaUniversity className="text-blue-500" />;
             case 'share_scholarship':
                 return <FaGraduationCap className="text-green-500" />;
+            case 'chat_message':
+                return <FaComments className="text-orange-500" />;
             default:
                 return <FaBell className="text-gray-500" />;
         }
@@ -410,32 +540,38 @@ const NotificationDropdown = () => {
 
                     {/* Notifications List */}
                     <div className="max-h-80 overflow-y-auto">
-                        {notifications.filter(notification => shouldShowNotification(notification)).length === 0 ? (
-                            <div className="px-4 py-8 text-center text-gray-500">
-                                <FaBell className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                                <p>No notifications yet</p>
-                                {userRole === 'student' && (
-                                    <p className="text-xs mt-1">
-                                        Connect with parents to receive shared universities and scholarships
-                                    </p>
-                                )}
-                                {userRole === 'parent' && (
-                                    <p className="text-xs mt-1">
-                                        Send connection requests to students to share recommendations
-                                    </p>
-                                )}
-                            </div>
-                        ) : (
-                            notifications
-                                .filter(notification => shouldShowNotification(notification))
-                                .map((notification) => (
-                                <div
-                                    key={notification.id}
-                                    className={`px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer ${
-                                        !notification.read ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
-                                    }`}
-                                    onClick={() => handleNotificationClick(notification)}
-                                >
+                        {(() => {
+                            const regularNotifications = notifications.filter(notification => shouldShowNotification(notification));
+                            const allNotifications = [...chatNotifications, ...regularNotifications].sort((a, b) => {
+                                const timeA = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt);
+                                const timeB = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(b.createdAt);
+                                return timeB - timeA; // Sort by newest first
+                            });
+                            
+                            return allNotifications.length === 0 ? (
+                                <div className="px-4 py-8 text-center text-gray-500">
+                                    <FaBell className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                                    <p>No notifications yet</p>
+                                    {userRole === 'student' && (
+                                        <p className="text-xs mt-1">
+                                            Connect with parents to receive shared universities and scholarships
+                                        </p>
+                                    )}
+                                    {userRole === 'parent' && (
+                                        <p className="text-xs mt-1">
+                                            Send connection requests to students to share recommendations
+                                        </p>
+                                    )}
+                                </div>
+                            ) : (
+                                allNotifications.map((notification) => (
+                                    <div
+                                        key={notification.id}
+                                        className={`px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer ${
+                                            !notification.read ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
+                                        }`}
+                                        onClick={() => handleNotificationClick(notification)}
+                                    >
                                     <div className="flex items-start gap-3">
                                         <div className="flex-shrink-0 mt-1">
                                             {getNotificationIcon(notification.type)}
@@ -501,6 +637,19 @@ const NotificationDropdown = () => {
                                                     </button>
                                                 </div>
                                             )}
+
+                                            {/* Chat message action button */}
+                                            {notification.type === 'chat_message' && (
+                                                <div className="mt-1" onClick={(e) => e.stopPropagation()}>
+                                                    <button
+                                                        onClick={() => handleNotificationClick(notification)}
+                                                        className="flex items-center gap-1 text-orange-500 hover:text-orange-700 text-xs"
+                                                    >
+                                                        <FaComments className="w-3 h-3" />
+                                                        Open Chat
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
 
                                         {!notification.read && (
@@ -511,8 +660,9 @@ const NotificationDropdown = () => {
                                     </div>
                                 </div>
                             ))
-                        )}
-                    </div>
+                        );
+                    })()}
+                </div>
 
                     {/* Footer */}
                     {notifications.length > 0 && (

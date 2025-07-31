@@ -311,7 +311,7 @@ service cloud.firestore {
     }
     
     // ============================================================================
-    // CHAT SYSTEM COLLECTIONS
+    // ENHANCED CHAT SYSTEM COLLECTIONS - FIXED PERMISSIONS
     // ============================================================================
     
     // Chat documents - conversations between users and admins
@@ -324,13 +324,20 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
         request.auth.uid in request.resource.data.participants;
       
+      // Allow listing/querying chats for authenticated users
+      allow list: if isAuthenticated();
+      
       // Admin can read/write all chats
       allow read, write: if isAdmin();
       
-      // Messages subcollection within chats
+      // Messages subcollection within chats - ENHANCED PERMISSIONS
       match /messages/{messageId} {
         // Only chat participants can read messages
         allow read: if isAuthenticated() && 
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        
+        // Allow listing/querying messages for chat participants
+        allow list: if isAuthenticated() && 
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
         
         // Only authenticated users who are participants can create messages
@@ -338,16 +345,16 @@ service cloud.firestore {
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
           request.auth.uid == request.resource.data.senderId;
         
-        // Users can update their own messages (for editing, seen status, etc.)
-        allow update: if isAuthenticated() && (
-          // Sender can update their own message
-          (request.auth.uid == resource.data.senderId) ||
-          // Recipient can mark message as seen
-          (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
-           request.auth.uid != resource.data.senderId &&
-           request.resource.data.keys().hasOnly(['seen']) &&
-           request.resource.data.seen == true)
-        );
+        // CRITICAL FIX: Enhanced update permissions for seen status
+        allow update: if isAuthenticated() && 
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants && (
+            // Sender can update their own message (for editing)
+            (request.auth.uid == resource.data.senderId) ||
+            // ANY PARTICIPANT can mark any message as seen (CRITICAL FIX)
+            (request.resource.data.keys().hasOnly(['seen']) && request.resource.data.seen == true) ||
+            // Allow updating seen field specifically
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']))
+          );
         
         // Prevent deletion of messages by default
         allow delete: if false;
@@ -355,6 +362,26 @@ service cloud.firestore {
         // Admin can read/write/delete all messages
         allow read, write, delete: if isAdmin();
       }
+    }
+    
+    // ============================================================================
+    // CHAT NOTIFICATION SYSTEM - NEW PERMISSIONS
+    // ============================================================================
+    
+    // Chat notifications collection - for real-time chat notifications
+    match /chat_notifications/{notificationId} {
+      // Users can read/write their own chat notifications
+      allow read, write: if isAuthenticated() && 
+        request.auth.uid == resource.data.userId;
+      
+      // Allow creation of chat notifications
+      allow create: if isAuthenticated();
+      
+      // Allow querying chat notifications for authenticated users
+      allow list: if isAuthenticated();
+      
+      // Admins can read/write all chat notifications
+      allow read, write: if isAdmin();
     }
     
     // ============================================================================

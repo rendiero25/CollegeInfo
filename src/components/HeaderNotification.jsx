@@ -7,9 +7,7 @@ import {
     query, 
     where,
     orderBy,
-    limit,
-    updateDoc,
-    doc
+    limit
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 
@@ -94,54 +92,15 @@ const HeaderNotification = () => {
         };
     }, [currentUser, userRole]);
 
-    const handleNotificationClick = async (notification) => {
-        try {
-            // Mark the message as seen in Firestore
-            const messageRef = doc(db, 'chats', notification.chatId, 'messages', notification.messageId);
-            await updateDoc(messageRef, { seen: true });
-            
-            // Remove this notification from local state
-            setChatNotifications(prev => 
-                prev.filter(n => n.id !== notification.id)
-            );
-            
-            // Close notification dropdown
-            setIsOpen(false);
-            
-            // You can implement navigation to admin chat panel here
-            console.log('Opening chat:', notification.chatId);
-            
-            // For now, we'll just log the action
-            // In a real implementation, you might navigate to:
-            // navigate(`/admin/chat/${notification.chatId}`);
-        } catch (error) {
-            console.error('❌ Error marking message as seen:', error);
-            
-            // Still proceed with closing dropdown
-            setIsOpen(false);
-        }
-    };
-
-    const handleRemoveNotification = async (e, notification) => {
-        e.stopPropagation(); // Prevent triggering the notification click
+    const handleNotificationClick = (notification) => {
+        // Navigate to admin chat panel or open chat widget
+        setIsOpen(false);
+        // You can implement navigation to admin chat panel here
+        console.log('Opening chat:', notification.chatId);
         
-        try {
-            // Mark the message as seen in Firestore
-            const messageRef = doc(db, 'chats', notification.chatId, 'messages', notification.messageId);
-            await updateDoc(messageRef, { seen: true });
-            
-            // Remove this notification from local state
-            setChatNotifications(prev => 
-                prev.filter(n => n.id !== notification.id)
-            );
-        } catch (error) {
-            console.error('❌ Error removing notification:', error);
-            
-            // Still remove from local state even if Firestore update fails
-            setChatNotifications(prev => 
-                prev.filter(n => n.id !== notification.id)
-            );
-        }
+        // For now, we'll just log the action
+        // In a real implementation, you might navigate to:
+        // navigate(`/admin/chat/${notification.chatId}`);
     };
 
     const formatTimeAgo = (timestamp) => {
@@ -232,15 +191,8 @@ const HeaderNotification = () => {
                                             </p>
                                         </div>
 
-                                        <div className="flex-shrink-0 flex items-center gap-2">
+                                        <div className="flex-shrink-0">
                                             <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                                            <button
-                                                onClick={(e) => handleRemoveNotification(e, notification)}
-                                                className="text-gray-400 hover:text-red-500 transition-colors p-1"
-                                                title="Mark as read"
-                                            >
-                                                <FaTimes className="w-3 h-3" />
-                                            </button>
                                         </div>
                                     </div>
                                 </div>

@@ -441,8 +441,14 @@ const ManageChats = () => {
             filtered = filtered.filter(chat => {
                 const userData = usersData[chat.userId];
                 const userName = userData?.displayName || userData?.email || 'Unknown User';
+                
+                // Handle lastMessage properly - it could be an object or string
+                const lastMessageText = typeof chat.lastMessage === 'object' 
+                    ? (chat.lastMessage?.text || '')
+                    : (chat.lastMessage || '');
+                
                 return userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                       chat.lastMessage?.toLowerCase().includes(searchTerm.toLowerCase());
+                       lastMessageText.toLowerCase().includes(searchTerm.toLowerCase());
             });
         }
 
@@ -473,7 +479,7 @@ const ManageChats = () => {
                 unsubscribe();
             }
         };
-    }, [currentUser]); // FIXED: Only depend on currentUser to prevent loops
+    }, [currentUser, loadChats]); // Include loadChats dependency
 
     // Handle chat selection
     const handleChatClick = (chat) => {
@@ -605,7 +611,10 @@ const ManageChats = () => {
                                     </div>
                                 </div>
                                 <p className="text-sm text-gray-600 truncate">
-                                    {chat.lastMessage || 'No messages yet'}
+                                    {typeof chat.lastMessage === 'object' 
+                                        ? (chat.lastMessage?.text || 'No messages yet')
+                                        : (chat.lastMessage || 'No messages yet')
+                                    }
                                 </p>
                             </div>
 

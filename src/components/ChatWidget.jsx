@@ -181,20 +181,29 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
         setLoading(true);
         try {
             const messagesRef = collection(db, 'chats', chatId, 'messages');
-            await addDoc(messagesRef, {
+            const messageData = {
                 senderId: currentUser.uid,
                 senderName: currentUser.displayName || currentUser.email,
                 senderRole: userRole || 'student',
                 content: newMessage.trim(),
                 timestamp: serverTimestamp(),
                 seen: false
-            });
+            };
+            
+            await addDoc(messagesRef, messageData);
 
-            // Update last message in chat document
+            // Update last message in chat document with complete message object
             const chatRef = doc(db, 'chats', chatId);
             await updateDoc(chatRef, {
-                lastMessage: newMessage.trim(),
-                lastTimestamp: serverTimestamp()
+                lastMessage: {
+                    senderId: currentUser.uid,
+                    senderName: currentUser.displayName || currentUser.email,
+                    text: newMessage.trim(),
+                    timestamp: serverTimestamp(),
+                    readBy: [] // Initialize as empty array
+                },
+                lastTimestamp: serverTimestamp(),
+                updatedAt: serverTimestamp()
             });
 
             setNewMessage('');

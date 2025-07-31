@@ -3,8 +3,6 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase/config.js";
 import NotificationDropdown from "./NotificationDropdown.jsx";
-import HeaderNotification from "./HeaderNotification.jsx";
-import HeaderNotificationUser from "./HeaderNotificationUser.jsx";
 
 import LogoPear from "../assets/pear/PEAR_LOGO.png"
 import { CgMenuGridO } from "react-icons/cg";
@@ -137,14 +135,8 @@ const Header = ({ onOpenChat }) => {
                     </div>
 
                     <div className="hidden lg:flex flex-row justify-between items-center w-full lg:w-auto gap-4">
-                        {/* Notification Dropdown - Only show for authenticated users */}
-                        {currentUser && <NotificationDropdown />}
-                        
-                        {/* Chat Notification for Admin */}
-                        {currentUser && userRole === 'admin' && <HeaderNotification />}
-                        
-                        {/* Chat Notification for Users */}
-                        {currentUser && userRole !== 'admin' && <HeaderNotificationUser onOpenChat={onOpenChat} />}
+                        {/* Unified Notification Dropdown - Shows both regular and chat notifications */}
+                        {currentUser && <NotificationDropdown onOpenChat={onOpenChat} />}
 
                         <div onClick={handleAuthClick} className="flex flex-row justify-between items-center gap-2 hover:text-blue-600 transition-colors">
                             {userRole === 'admin' ? (
