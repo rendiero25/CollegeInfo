@@ -83,11 +83,15 @@ const UniversityTableRow = ({
                             disabled={isLoading}
                         >
                             <option value="">Select major...</option>
-                            {availableMajors.map((major, index) => (
-                                <option key={`${universityIndex}-available-${index}`} value={major}>
-                                    {major}
-                                </option>
-                            ))}
+                            {availableMajors.map((major, index) => {
+                                // Handle both string and object formats with null safety
+                                const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+                                return (
+                                    <option key={`${universityIndex}-available-${index}`} value={majorName}>
+                                        {majorName}
+                                    </option>
+                                );
+                            })}
                         </select>
                         <button
                             type="button"
@@ -130,7 +134,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
 
     const [errors, setErrors] = useState({});
     const [successMessage, setSuccessMessage] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, _setIsLoading] = useState(false);
 
     // Data from metadata collections
     const [countries, setCountries] = useState([]);
@@ -692,10 +696,10 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
             return;
         }
 
-        setIsLoading(true);
+        // Remove loading states for smoother experience
 
         const timeoutId = setTimeout(() => {
-            setIsLoading(false);
+            // Remove loading states for smoother experience
             setErrors({ general: 'Save operation timed out. Please try again.' });
         }, 30000);
 
@@ -764,7 +768,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                 setErrors({ general: error.message || 'Failed to save scholarship. Please try again.' });
             }
         } finally {
-            setIsLoading(false);
+            // Remove loading states for smoother experience
         }
     };
 
@@ -847,11 +851,15 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                 disabled={isLoading}
                             >
                                 <option value="">Select Country</option>
-                                {countries.map((country, index) => (
-                                    <option key={index} value={country}>
-                                        {country}
-                                    </option>
-                                ))}
+                                {countries.map((country, index) => {
+                                    // Handle both string and object formats with null safety
+                                    const countryName = typeof country === 'string' ? country : (country?.name || 'Unknown Country');
+                                    return (
+                                        <option key={index} value={countryName}>
+                                            {countryName}
+                                        </option>
+                                    );
+                                })}
                             </select>
                             {errors.country && (
                                 <p className="text-sm text-red-600 mt-1">{errors.country}</p>
@@ -869,11 +877,15 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                 disabled={isLoading}
                             >
                                 <option value="">Select Scholarship Type</option>
-                                {scholarshipTypes.map((type, index) => (
-                                    <option key={index} value={type}>
-                                        {type}
-                                    </option>
-                                ))}
+                                {scholarshipTypes.map((type, index) => {
+                                    // Handle both string and object formats with null safety
+                                    const typeName = typeof type === 'string' ? type : (type?.name || 'Unknown Type');
+                                    return (
+                                        <option key={index} value={typeName}>
+                                            {typeName}
+                                        </option>
+                                    );
+                                })}
                             </select>
                             {errors.type && (
                                 <p className="text-sm text-red-600 mt-1">{errors.type}</p>
@@ -991,11 +1003,15 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                                     );
                                                     return !existingUniversity || !existingUniversity.majors.includes(major);
                                                 })
-                                                .map((major, index) => (
-                                                    <option key={index} value={major}>
-                                                        {major}
-                                                    </option>
-                                                ))
+                                                .map((major, index) => {
+                                                    // Handle both string and object formats with null safety
+                                                    const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+                                                    return (
+                                                        <option key={index} value={majorName}>
+                                                            {majorName}
+                                                        </option>
+                                                    );
+                                                })
                                             }
                                         </select>
 
@@ -1256,20 +1272,15 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-                            disabled={isLoading}
+                            className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                            disabled={isLoading}
+                            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
                         >
-                            {isLoading && (
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                            )}
-                            {isLoading ? 'Saving...' : (scholarship ? 'Update Scholarship' : 'Add Scholarship')}
+                            {scholarship ? 'Update Scholarship' : 'Add Scholarship'}
                         </button>
                     </div>
                 </form>

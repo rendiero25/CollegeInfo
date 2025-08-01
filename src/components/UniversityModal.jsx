@@ -17,14 +17,14 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     });
 
     const [errors, setErrors] = useState({});
-    const [isLoading, setIsLoading] = useState(false);
+    const [_isLoading, _setIsLoading] = useState(false);
 
     // Data from metadata collections
     const [countries, setCountries] = useState([]);
     const [availableMajors, setAvailableMajors] = useState([]);
     const [availablePrograms, setAvailablePrograms] = useState([]);
     const [availableRequirements, setAvailableRequirements] = useState([]);
-    const [loadingMetadata, setLoadingMetadata] = useState(true);
+    const [_loadingMetadata, setLoadingMetadata] = useState(true);
 
     // State untuk requirement yang sedang dipilih
     const [currentRequirement, setCurrentRequirement] = useState('');
@@ -358,20 +358,24 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
     // Fungsi untuk menambahkan semua major yang tersedia sekaligus
     const handleAddAllMajors = () => {
-        const availableUnaddedMajors = availableMajors.filter(major => 
-            !formData.majors.some(m => m.majorName === major)
-        );
+        const availableUnaddedMajors = availableMajors.filter(major => {
+            const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+            return !formData.majors.some(m => m.majorName === majorName);
+        });
 
         if (availableUnaddedMajors.length === 0) {
             return;
         }
 
         // Add all majors with default ranking and empty requirements
-        const newMajors = availableUnaddedMajors.map(majorName => ({
-            majorName: majorName,
-            majorRanking: 1, // Default ranking
-            majorRequirements: []
-        }));
+        const newMajors = availableUnaddedMajors.map(major => {
+            const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+            return {
+                majorName: majorName,
+                majorRanking: 1, // Default ranking
+                majorRequirements: []
+            };
+        });
 
         setFormData(prev => ({
             ...prev,
@@ -613,10 +617,10 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             return;
         }
 
-        setIsLoading(true);
+        // Remove loading states for smoother experience
 
         const timeoutId = setTimeout(() => {
-            setIsLoading(false);
+            // Remove loading states for smoother experience
             setErrors({ general: 'Save operation timed out. Please try again.' });
         }, 30000);
 
@@ -721,7 +725,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 setErrors({ general: error.message || 'Failed to save university. Please try again.' });
             }
         } finally {
-            setIsLoading(false);
+            // Remove loading states for smoother experience
         }
     };
 
@@ -780,11 +784,15 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         >
                             <option value="">Select a country</option>
-                            {countries.map((country, index) => (
-                                <option key={index} value={country}>
-                                    {country}
-                                </option>
-                            ))}
+                            {countries.map((country, index) => {
+                                // Handle both string and object formats with null safety
+                                const countryName = typeof country === 'string' ? country : (country?.name || 'Unknown Country');
+                                return (
+                                    <option key={index} value={countryName}>
+                                        {countryName}
+                                    </option>
+                                );
+                            })}
                         </select>
                         {errors.country && (
                             <p className="text-sm text-red-600 mt-1">{errors.country}</p>
@@ -818,16 +826,25 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                             className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                         >
                                             <option value="">Select Major</option>
-                                            {availableMajors.filter(major => !formData.majors.some(m => m.majorName === major)).length > 1 && (
+                                            {availableMajors.filter(major => {
+                                                const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+                                                return !formData.majors.some(m => m.majorName === majorName);
+                                            }).length > 1 && (
                                                 <option value="ADD_ALL">Add All Available Majors</option>
                                             )}
                                             {availableMajors
-                                                .filter(major => !formData.majors.some(m => m.majorName === major))
-                                                .map((major, index) => (
-                                                    <option key={index} value={major}>
-                                                        {major}
-                                                    </option>
-                                                ))
+                                                .filter(major => {
+                                                    const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+                                                    return !formData.majors.some(m => m.majorName === majorName);
+                                                })
+                                                .map((major, index) => {
+                                                    const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+                                                    return (
+                                                        <option key={index} value={majorName}>
+                                                            {majorName}
+                                                        </option>
+                                                    );
+                                                })
                                             }
                                         </select>
 
@@ -871,7 +888,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                             return false;
                                                         })
                                                         .map((requirement, index) => {
-                                                            const reqName = typeof requirement === 'string' ? requirement : requirement.name;
+                                                            const reqName = typeof requirement === 'string' ? requirement : (requirement?.name || 'Unknown Requirement');
                                                             return (
                                                                 <option key={index} value={reqName}>
                                                                     {reqName}
@@ -897,8 +914,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                         
                                                         if (selectedReq && typeof selectedReq === 'object' && selectedReq.subItems) {
                                                             return selectedReq.subItems.map((subItem, index) => (
-                                                                <option key={index} value={subItem.name}>
-                                                                    {subItem.name}
+                                                                <option key={index} value={subItem?.name || 'Unknown SubItem'}>
+                                                                    {subItem?.name || 'Unknown SubItem'}
                                                                 </option>
                                                             ));
                                                         }
@@ -1115,11 +1132,11 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                                 <option value="">Select Requirement</option>
                                                                 {availableRequirements
                                                                     .filter(req => {
-                                                                        const reqName = typeof req === 'string' ? req : req.name;
+                                                                        const reqName = typeof req === 'string' ? req : (req?.name || 'Unknown Requirement');
                                                                         return !getUsedRequirementTypesForEdit().includes(reqName);
                                                                     })
                                                                     .map((requirement, reqIndex) => {
-                                                                        const reqName = typeof requirement === 'string' ? requirement : requirement.name;
+                                                                        const reqName = typeof requirement === 'string' ? requirement : (requirement?.name || 'Unknown Requirement');
                                                                         return (
                                                                             <option key={reqIndex} value={reqName}>
                                                                                 {reqName}
@@ -1144,8 +1161,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                                     
                                                                     if (selectedReq && typeof selectedReq === 'object' && selectedReq.subItems) {
                                                                         return selectedReq.subItems.map((subItem, index) => (
-                                                                            <option key={index} value={subItem.name}>
-                                                                                {subItem.name}
+                                                                            <option key={index} value={subItem?.name || 'Unknown SubItem'}>
+                                                                                {subItem?.name || 'Unknown SubItem'}
                                                                             </option>
                                                                         ));
                                                                     }
@@ -1244,12 +1261,18 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         >
                             <option value="">Select a program to add</option>
                             {availablePrograms
-                                .filter(program => !formData.programs.includes(program))
-                                .map((program, index) => (
-                                    <option key={index} value={program}>
-                                        {program}
-                                    </option>
-                                ))
+                                .filter(program => {
+                                    const programName = typeof program === 'string' ? program : program.name;
+                                    return !formData.programs.includes(programName);
+                                })
+                                .map((program, index) => {
+                                    const programName = typeof program === 'string' ? program : program.name;
+                                    return (
+                                        <option key={index} value={programName}>
+                                            {programName}
+                                        </option>
+                                    );
+                                })
                             }
                         </select>
 
@@ -1395,10 +1418,9 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         </button>
                         <button
                             type="submit"
-                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-                            disabled={isLoading}
+                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
                         >
-                            {isLoading ? 'Saving...' : (university ? 'Update University' : 'Add University')}
+                            {university ? 'Update University' : 'Add University'}
                         </button>
                     </div>
                 </form>

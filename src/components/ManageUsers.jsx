@@ -34,7 +34,7 @@ const ManageUsers = () => {
     const [filteredUsers, setFilteredUsers] = useState([]);
     const [displayedUsers, setDisplayedUsers] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
-    const [loading, setLoading] = useState(true);
+    const [_loading, _setLoading] = useState(false);
     const [error, setError] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
@@ -73,7 +73,7 @@ const ManageUsers = () => {
     };
 
     const loadUsers = async () => {
-        setLoading(true);
+        // Removed loading state for smoother experience
         setError('');
 
         try {
@@ -115,8 +115,6 @@ const ManageUsers = () => {
         } catch (err) {
             console.error('Error loading users:', err);
             setError('Failed to load users. Please try again.');
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -373,16 +371,6 @@ const ManageUsers = () => {
 
         return pages;
     };
-
-    if (loading) {
-        return (
-            <div className="bg-white p-6 rounded-3xl border border-gray-200">
-                <div className="flex justify-center items-center h-64">
-                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-500"></div>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div className="container mx-auto bg-white rounded-3xl border border-gray-200">

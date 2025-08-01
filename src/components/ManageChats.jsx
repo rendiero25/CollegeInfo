@@ -32,7 +32,7 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
     const { currentUser } = useAuth();
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
-    const [loading, setLoading] = useState(false);
+    const [_loading, _setLoading] = useState(false);
 
     // Listen to messages in real-time
     useEffect(() => {
@@ -76,7 +76,7 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
         e.preventDefault();
         if (!newMessage.trim() || !currentUser || !chatId) return;
 
-        setLoading(true);
+        // Removed loading state for smoother experience
         try {
             const messagesRef = collection(db, 'chats', chatId, 'messages');
             await addDoc(messagesRef, {
@@ -98,8 +98,6 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
             setNewMessage('');
         } catch (error) {
             console.error('❌ Error sending message:', error);
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -185,11 +183,10 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
                             onChange={(e) => setNewMessage(e.target.value)}
                             placeholder="Type your message..."
                             className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            disabled={loading}
                         />
                         <button
                             type="submit"
-                            disabled={loading || !newMessage.trim()}
+                            disabled={!newMessage.trim()}
                             className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
                             <FaPaperPlane className="w-4 h-4" />
@@ -206,7 +203,7 @@ const ManageChats = () => {
     const { currentUser } = useAuth();
     const [chats, setChats] = useState([]);
     const [filteredChats, setFilteredChats] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [_loading, _setLoading] = useState(false);
     const [error, setError] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('all'); // all, unread, read
@@ -218,12 +215,10 @@ const ManageChats = () => {
     const loadChats = useCallback(() => {
         if (!currentUser) {
             console.log('❌ No current user, skipping chat load');
-            setLoading(false);
             return () => {}; // Return empty cleanup function
         }
 
         console.log('🔍 ManageChats: Starting to load chats for admin:', currentUser.uid);
-        setLoading(true);
         setError(''); // Clear any previous errors
         
         try {
@@ -278,7 +273,7 @@ const ManageChats = () => {
                     }
                     
                     setChats([]);
-                    setLoading(false);
+                    // Silently remove loading states for smoother experience
                     return;
                 }
 
@@ -412,7 +407,7 @@ const ManageChats = () => {
                 });
                 
                 setChats(chatsData);
-                setLoading(false);
+                // Silently remove loading states for smoother experience
                 
                 if (chatsData.length === 0) {
                     console.log('⚠️ WARNING: No valid chats found after processing');
@@ -421,14 +416,14 @@ const ManageChats = () => {
             }, (error) => {
                 console.error('❌ ManageChats onSnapshot error:', error);
                 setError('Error loading chats: ' + error.message);
-                setLoading(false);
+                // Silently remove loading states for smoother experience
             });
 
             return unsubscribe;
         } catch (error) {
             console.error('❌ Error setting up ManageChats listener:', error);
             setError('Failed to load chats: ' + error.message);
-            setLoading(false);
+            // Silently remove loading states for smoother experience
         }
     }, [currentUser]); // Only depend on currentUser
 
@@ -511,16 +506,6 @@ const ManageChats = () => {
         const userData = usersData[userId];
         return userData?.displayName || userData?.email || 'Unknown User';
     };
-
-    if (loading) {
-        return (
-            <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                <div className="flex justify-center items-center h-64">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div className="container mx-auto bg-white rounded-3xl border border-gray-200">

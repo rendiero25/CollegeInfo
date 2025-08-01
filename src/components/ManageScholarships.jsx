@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import ScholarshipModal from './ScholarshipsModal.jsx';
+import ErrorBoundary from './ErrorBoundary';
 import CSVUploader from './CSVUploader';
 import {
     FaPlus,
@@ -37,7 +38,7 @@ const ManageScholarships = () => {
     const [displayedScholarships, setDisplayedScholarships] = useState([]);
     const [universities, setUniversities] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
-    const [loading, setLoading] = useState(true);
+    const [_loading, _setLoading] = useState(false);
     const [error, setError] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedScholarship, setSelectedScholarship] = useState(null);
@@ -99,7 +100,6 @@ const ManageScholarships = () => {
 
     // Define loadData with better dependency management
     const loadData = useCallback(async () => {
-        setLoading(true);
         setError('');
 
         try {
@@ -174,8 +174,6 @@ const ManageScholarships = () => {
         } catch (err) {
             console.error('Error loading data:', err);
             setError('Failed to load data. Please try again.');
-        } finally {
-            setLoading(false);
         }
     }, []); // Intentionally exclude universities to prevent render loop - names updated separately
 
@@ -554,16 +552,6 @@ const ManageScholarships = () => {
         return pages;
     };
 
-    if (loading) {
-        return (
-            <div className="bg-white p-6 rounded-3xl border border-gray-200">
-                <div className="flex justify-center items-center h-64">
-                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-500"></div>
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
             {/* Header */}
@@ -923,16 +911,18 @@ const ManageScholarships = () => {
             )}
 
             {/* Scholarship Modal */}
-            <ScholarshipModal
-                isOpen={isModalOpen}
-                onClose={() => {
-                    setIsModalOpen(false);
-                    setSelectedScholarship(null);
-                }}
-                scholarship={selectedScholarship}
-                onSave={handleSaveScholarship}
-                universities={universities}
-            />
+            <ErrorBoundary>
+                <ScholarshipModal
+                    isOpen={isModalOpen}
+                    onClose={() => {
+                        setIsModalOpen(false);
+                        setSelectedScholarship(null);
+                    }}
+                    scholarship={selectedScholarship}
+                    onSave={handleSaveScholarship}
+                    universities={universities}
+                />
+            </ErrorBoundary>
 
             {/* CSV Upload Modal */}
             <CSVUploader

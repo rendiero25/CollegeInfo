@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import UniversityModal from './UniversityModal';
+import ErrorBoundary from './ErrorBoundary';
 import CSVUploader from './CSVUploader';
 import {
     FaPlus,
@@ -36,7 +37,7 @@ const ManageUniversities = () => {
     const [filteredUniversities, setFilteredUniversities] = useState([]);
     const [displayedUniversities, setDisplayedUniversities] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
-    const [loading, setLoading] = useState(true);
+    const [_loading, _setLoading] = useState(false);
     const [error, setError] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedUniversity, setSelectedUniversity] = useState(null);
@@ -73,7 +74,6 @@ const ManageUniversities = () => {
     };
 
     const loadUniversities = async () => {
-        setLoading(true);
         setError('');
 
         try {
@@ -105,8 +105,6 @@ const ManageUniversities = () => {
         } catch (err) {
             console.error('Error loading universities:', err);
             setError('Failed to load universities. Please try again.');
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -425,16 +423,6 @@ const ManageUniversities = () => {
 
         return pages;
     };
-
-    if (loading) {
-        return (
-            <div className="bg-white p-6 rounded-3xl border border-gray-200">
-                <div className="flex justify-center items-center h-64">
-                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-500"></div>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
@@ -782,15 +770,17 @@ const ManageUniversities = () => {
             )}
 
             {/* University Modal */}
-            <UniversityModal
-                isOpen={isModalOpen}
-                onClose={() => {
-                    setIsModalOpen(false);
-                    setSelectedUniversity(null);
-                }}
-                university={selectedUniversity}
-                onSave={handleSaveUniversity}
-            />
+            <ErrorBoundary>
+                <UniversityModal
+                    isOpen={isModalOpen}
+                    onClose={() => {
+                        setIsModalOpen(false);
+                        setSelectedUniversity(null);
+                    }}
+                    university={selectedUniversity}
+                    onSave={handleSaveUniversity}
+                />
+            </ErrorBoundary>
 
             {/* CSV Upload Modal */}
             <CSVUploader

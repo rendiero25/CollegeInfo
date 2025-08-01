@@ -17,6 +17,8 @@ const NotificationDropdown = ({ onOpenChat }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
     const [chatNotifications, setChatNotifications] = useState([]);
+    const [dismissedChatNotifications, setDismissedChatNotifications] = useState(new Set());
+    const [dismissedNotifications, setDismissedNotifications] = useState(new Set());
     const [unreadCount, setUnreadCount] = useState(0);
     const [loading, setLoading] = useState(false);
     const dropdownRef = useRef(null);
@@ -33,6 +35,56 @@ const NotificationDropdown = ({ onOpenChat }) => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    // Load dismissed chat notifications from localStorage on component mount
+    useEffect(() => {
+        if (!currentUser) return;
+        
+        const storageKey = `dismissedChatNotifications_${currentUser.uid}`;
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+            try {
+                const dismissedArray = JSON.parse(saved);
+                setDismissedChatNotifications(new Set(dismissedArray));
+            } catch (error) {
+                console.error('Error loading dismissed notifications:', error);
+            }
+        }
+    }, [currentUser]);
+
+    // Load dismissed regular notifications from localStorage on component mount
+    useEffect(() => {
+        if (!currentUser) return;
+        
+        const storageKey = `dismissedNotifications_${currentUser.uid}`;
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+            try {
+                const dismissedArray = JSON.parse(saved);
+                setDismissedNotifications(new Set(dismissedArray));
+            } catch (error) {
+                console.error('Error loading dismissed regular notifications:', error);
+            }
+        }
+    }, [currentUser]);
+
+    // Save dismissed chat notifications to localStorage whenever it changes
+    useEffect(() => {
+        if (!currentUser || dismissedChatNotifications.size === 0) return;
+        
+        const storageKey = `dismissedChatNotifications_${currentUser.uid}`;
+        const dismissedArray = Array.from(dismissedChatNotifications);
+        localStorage.setItem(storageKey, JSON.stringify(dismissedArray));
+    }, [currentUser, dismissedChatNotifications]);
+
+    // Save dismissed regular notifications to localStorage whenever it changes
+    useEffect(() => {
+        if (!currentUser || dismissedNotifications.size === 0) return;
+        
+        const storageKey = `dismissedNotifications_${currentUser.uid}`;
+        const dismissedArray = Array.from(dismissedNotifications);
+        localStorage.setItem(storageKey, JSON.stringify(dismissedArray));
+    }, [currentUser, dismissedNotifications]);
+
     // Fetch notifications when user is available
     useEffect(() => {
         const fetchNotificationsData = async () => {
@@ -40,7 +92,11 @@ const NotificationDropdown = ({ onOpenChat }) => {
             
             try {
                 const userNotifications = await getUserNotifications(currentUser.uid, 10);
-                setNotifications(userNotifications);
+                // Filter out dismissed notifications
+                const filteredNotifications = userNotifications.filter(
+                    notification => !dismissedNotifications.has(notification.id)
+                );
+                setNotifications(filteredNotifications);
             } catch (error) {
                 console.error('Error fetching notifications:', error);
             }
@@ -69,7 +125,7 @@ const NotificationDropdown = ({ onOpenChat }) => {
 
             return () => clearInterval(interval);
         }
-    }, [currentUser]);
+    }, [currentUser, dismissedNotifications]);
 
     // Chat notifications listener
     useEffect(() => {
@@ -117,22 +173,29 @@ const NotificationDropdown = ({ onOpenChat }) => {
                     lastMessage.senderId !== currentUser.uid &&
                     !lastMessage.readBy?.includes(currentUser.uid)) {
                     
-                    console.log('✅ Adding chat notification for:', chatData.id);
-                    chatNotifs.push({
-                        id: `chat_${chatData.id}`,
-                        type: 'chat_message',
-                        title: userRole === 'admin' ? 
-                            `New message from ${chatData.userDisplayName || lastMessage.senderName || 'User'}` :
-                            'New message from Admin',
-                        message: lastMessage.text || 'New message received',
-                        createdAt: lastMessage.timestamp,
-                        read: false,
-                        data: {
-                            chatId: chatData.id,
-                            senderId: lastMessage.senderId,
-                            messageId: lastMessage.id
-                        }
-                    });
+                    const notificationId = `chat_${chatData.id}`;
+                    
+                    // Check if this notification has been dismissed
+                    if (!dismissedChatNotifications.has(notificationId)) {
+                        console.log('✅ Adding chat notification for:', chatData.id);
+                        chatNotifs.push({
+                            id: notificationId,
+                            type: 'chat_message',
+                            title: userRole === 'admin' ? 
+                                `New message from ${chatData.userDisplayName || lastMessage.senderName || 'User'}` :
+                                'New message from Admin',
+                            message: lastMessage.text || 'New message received',
+                            createdAt: lastMessage.timestamp,
+                            read: false,
+                            data: {
+                                chatId: chatData.id,
+                                senderId: lastMessage.senderId,
+                                messageId: lastMessage.id
+                            }
+                        });
+                    } else {
+                        console.log('⏭️ Skipping dismissed chat notification for:', chatData.id);
+                    }
                 } else {
                     console.log('⏭️ Skipping chat notification for:', chatData.id, {
                         reason: !lastMessage ? 'No last message' : 
@@ -161,7 +224,7 @@ const NotificationDropdown = ({ onOpenChat }) => {
         return () => {
             cleanup.forEach(unsub => unsub());
         };
-    }, [currentUser, userRole]);
+    }, [currentUser, userRole, dismissedChatNotifications]);
 
     const fetchNotifications = async () => {
         if (!currentUser) return;
@@ -190,7 +253,9 @@ const NotificationDropdown = ({ onOpenChat }) => {
         if (!userRole) return unreadCount;
         
         const regularNotifications = notifications.filter(notification => 
-            !notification.read && shouldShowNotification(notification)
+            !notification.read && 
+            shouldShowNotification(notification) &&
+            !dismissedNotifications.has(notification.id)
         );
         
         const chatUnreadCount = chatNotifications.length;
@@ -202,25 +267,25 @@ const NotificationDropdown = ({ onOpenChat }) => {
         try {
             // Handle chat notifications differently (they're not stored in DB)
             if (notification.type === 'chat_message') {
+                // Mark as dismissed to prevent showing again
+                setDismissedChatNotifications(prev => new Set([...prev, notification.id]));
+                
                 // Remove from local chat notifications when clicked
                 setChatNotifications(prev => prev.filter(n => n.id !== notification.id));
                 handleNotificationAction(notification);
                 return;
             }
 
+            // For regular notifications, mark as dismissed when clicked
+            setDismissedNotifications(prev => new Set([...prev, notification.id]));
+            
+            // Remove from local notifications immediately
+            setNotifications(prev => prev.filter(n => n.id !== notification.id));
+
             // Mark regular notifications as read if not already read
             if (!notification.read) {
                 await markNotificationAsRead(notification.id);
                 setUnreadCount(prev => Math.max(0, prev - 1));
-                
-                // Update the notification in local state
-                setNotifications(prev => 
-                    prev.map(n => 
-                        n.id === notification.id 
-                            ? { ...n, read: true }
-                            : n
-                    )
-                );
             }
 
             // Handle different notification types
@@ -341,11 +406,15 @@ const NotificationDropdown = ({ onOpenChat }) => {
             
             // Check if it's a chat notification (temporary, not stored in DB)
             if (notificationId.startsWith('chat_')) {
-                // For chat notifications, just remove from local state
+                // For chat notifications, mark as dismissed permanently and remove from local state
+                setDismissedChatNotifications(prev => new Set([...prev, notificationId]));
                 setChatNotifications(prev => prev.filter(n => n.id !== notificationId));
-                console.log('✅ Chat notification removed from local state:', notificationId);
+                console.log('✅ Chat notification dismissed permanently:', notificationId);
                 return;
             }
+            
+            // For regular notifications, mark as dismissed permanently
+            setDismissedNotifications(prev => new Set([...prev, notificationId]));
             
             // Delete regular notification from Firestore
             await deleteDoc(doc(db, 'notifications', notificationId));
@@ -359,7 +428,7 @@ const NotificationDropdown = ({ onOpenChat }) => {
                 setUnreadCount(prev => Math.max(0, prev - 1));
             }
             
-            console.log('✅ Notification deleted successfully:', notificationId);
+            console.log('✅ Notification deleted and dismissed permanently:', notificationId);
         } catch (error) {
             console.error('❌ Error deleting notification:', error);
         } finally {
@@ -457,6 +526,12 @@ const NotificationDropdown = ({ onOpenChat }) => {
 
             // Mark the original notification as read and handled
             await markNotificationAsRead(notification.id);
+            
+            // Mark as dismissed so it won't appear again
+            setDismissedNotifications(prev => new Set([...prev, notification.id]));
+            
+            // Remove from local state
+            setNotifications(prev => prev.filter(n => n.id !== notification.id));
             
             // Refresh notifications
             await fetchNotifications();

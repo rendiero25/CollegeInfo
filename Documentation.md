@@ -1156,30 +1156,42 @@ A comprehensive React modal component for managing scholarship details, includin
 ### src/components/UserModal.jsx (Complete Detailed Documentation)
 
 **Purpose**:  
-A React modal component for viewing detailed user information, including profile details, application statuses, bookmarks, preferences, and recent activity logs. It provides a tabbed interface for easy navigation between different user data sections.
+A React modal component for viewing detailed user information, including profile details, application statuses, bookmarks, preferences, and recent activity logs. It provides a tabbed interface for easy navigation between different user data sections with real-time data fetching from Firestore subcollections.
 
 **Key Props**:  
 - `isOpen`: Boolean flag to control modal visibility  
 - `onClose`: Callback function to close the modal  
-- `user`: User object containing profile, application, bookmark, preference, and activity data  
+- `user`: User object containing profile data and unique ID for subcollection queries  
 
 **State Variables**:  
 - `activeTab`: String indicating the currently active tab ('details', 'applications', 'preferences', 'activities')  
+- `applications`: Array of user application data from `users/{userId}/applicationStatus` subcollection
+- `bookmarks`: Array of user bookmark data from `users/{userId}/bookmark` subcollection
+- `activities`: Array of user activity logs from `users/{userId}/activityLogs` subcollection
+- `activitiesCurrentPage`: Current page number for activities pagination (20 items per page)
 
 **Core Functionality**:  
+- **Real-time Data Fetching**: Fetches all subcollection data immediately when modal opens to display correct tab counts
 - **Tabbed Interface**: Allows switching between user details, application statuses, bookmarks/preferences, and activity logs  
 - **Profile Details**: Displays user name, email, role, status, signup date, and full address with icons  
-- **Application Statuses**: Lists user applications with university info, status badges, and timestamps  
-- **Bookmarks & Preferences**: Shows bookmarked universities and user preferences with details  
-- **Activity Logs**: Displays recent user activities with descriptions and timestamps  
+- **Application Statuses**: Lists user applications with university info, status badges, and timestamps from subcollection
+- **Bookmarks & Preferences**: Shows bookmarked universities and scholarships with details from subcollection
+- **Activity Logs**: Displays recent user activities with pagination support (20 per page) from subcollection
+- **Pagination**: Activities tab includes full pagination with Previous/Next and page number controls
 - **Date Formatting**: Formats dates for display with error handling for invalid dates  
 - **Conditional Rendering**: Shows appropriate messages when data is missing or empty  
+
+**Data Sources**:
+- **Applications**: `users/{userId}/applicationStatus` - university application statuses
+- **Bookmarks**: `users/{userId}/bookmark/bmUniv` and `users/{userId}/bookmark/bmScho` - university and scholarship bookmarks
+- **Activities**: `users/{userId}/activityLogs` - user activity logs ordered by timestamp (desc)
 
 **UI Structure**:  
 - Modal overlay with centered container  
 - Header with user avatar, name, email, address, and close button  
-- Navigation tabs with icons and labels  
+- Navigation tabs with icons, labels, and real-time data counts  
 - Scrollable content area displaying tab-specific data  
+- Activities tab includes pagination controls when >20 items
 - Footer with close button  
 
 **Styling and UX**:  
@@ -1187,18 +1199,28 @@ A React modal component for viewing detailed user information, including profile
 - Clear visual hierarchy with section headings and grouped data  
 - Status badges with color coding for active, banned, accepted, rejected, pending  
 - Accessible labels and keyboard navigation support  
+- Smooth pagination transitions for activities
+
+**Performance Optimizations**:
+- All subcollection data fetched simultaneously on modal open for immediate tab count display
+- Efficient Firestore queries with proper indexing on timestamp for activities
+- Data reset on user change to prevent stale data display
+- Pagination to handle large activity logs efficiently
 
 **Logging and Debugging**:  
-- Utility functions for formatting dates and extracting user data  
+- Console logs for data fetching operations per subcollection
+- Detailed logging of fetch results and error handling
 - Defensive coding for missing or malformed data  
 
 **Usage**:  
-- Used in admin or user management interfaces for detailed user inspection  
-- Supports viewing comprehensive user-related data in a single modal  
+- Used in admin user management interfaces for detailed user inspection  
+- Supports viewing comprehensive user-related data in a single modal with real-time counts
+- Integrates with ManageUsers component for user selection and display
 
 **Dependencies**:  
 - React (hooks, components)  
-- React Icons (FaTimes, FaUser, FaEnvelope, FaUserTag, FaToggleOn, FaToggleOff, FaFileAlt, FaBookmark, FaHistory, FaCog, FaCalendar, FaMapMarkerAlt, FaCity, FaFlag)  
+- Firebase Firestore SDK for subcollection queries
+- React Icons (FaTimes, FaUser, FaEnvelope, FaUserTag, FaToggleOn, FaToggleOff, FaFileAlt, FaBookmark, FaHistory, FaCog, FaCalendar, FaMapMarkerAlt, FaCity, FaFlag, FaChevronLeft, FaChevronRight)  
 - Tailwind CSS for styling  
 
 **Example**:  
