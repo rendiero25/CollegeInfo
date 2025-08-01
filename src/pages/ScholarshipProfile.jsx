@@ -342,10 +342,141 @@ const ScholarshipProfile = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600 text-lg">Loading scholarship details...</p>
+            <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+                {/* Navigation Skeleton */}
+                <div className="bg-white shadow-sm">
+                    <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-4">
+                        <div className="flex items-center gap-2 animate-pulse">
+                            <div className="w-5 h-5 bg-gray-200 rounded"></div>
+                            <div className="w-48 h-4 bg-gray-200 rounded"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Hero Section Skeleton */}
+                <div className="bg-gray-50">
+                    <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-16">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-pulse">
+                            {/* Image Skeleton */}
+                            <div className="lg:col-span-1">
+                                <div className="aspect-square rounded-2xl bg-gray-200"></div>
+                            </div>
+
+                            {/* Content Skeleton */}
+                            <div className="lg:col-span-2 flex flex-col justify-center">
+                                <div className="space-y-6">
+                                    <div>
+                                        <div className="h-10 bg-gray-200 rounded w-3/4 mb-4"></div>
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <div className="w-6 h-6 bg-gray-200 rounded"></div>
+                                            <div className="h-6 bg-gray-200 rounded w-32"></div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-4">
+                                        <div className="h-10 bg-gray-200 rounded-full w-32"></div>
+                                        <div className="h-10 bg-gray-200 rounded-full w-28"></div>
+                                        <div className="h-10 bg-gray-200 rounded-full w-36"></div>
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <div className="h-5 bg-gray-200 rounded w-full"></div>
+                                        <div className="h-5 bg-gray-200 rounded w-5/6"></div>
+                                        <div className="h-5 bg-gray-200 rounded w-4/6"></div>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-4 pt-4">
+                                        <div className="h-12 bg-gray-200 rounded-lg w-32"></div>
+                                        <div className="h-12 bg-gray-200 rounded-lg w-36"></div>
+                                        <div className="h-12 bg-gray-200 rounded-lg w-40"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Stats Section Skeleton */}
+                <div className="bg-white border-gray-200">
+                    <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-8">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 animate-pulse">
+                            {[...Array(4)].map((_, index) => (
+                                <div key={index} className="text-center">
+                                    <div className="h-8 bg-gray-200 rounded w-16 mx-auto mb-2"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-20 mx-auto"></div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Content Section Skeleton */}
+                <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-12">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-pulse">
+                        {/* Main Content */}
+                        <div className="lg:col-span-2 space-y-8">
+                            <div className="bg-white rounded-2xl p-8 border border-gray2nd">
+                                <div className="h-6 bg-gray-200 rounded w-1/2 mb-6"></div>
+                                <div className="space-y-4">
+                                    {[...Array(4)].map((_, index) => (
+                                        <div key={index} className="bg-green-50 border border-green-200 rounded-lg p-4">
+                                            <div className="flex items-start gap-3">
+                                                <div className="w-5 h-5 bg-gray-200 rounded mt-0.5"></div>
+                                                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="bg-white rounded-2xl p-8 border border-gray2nd">
+                                <div className="h-6 bg-gray-200 rounded w-1/2 mb-6"></div>
+                                <div className="space-y-6">
+                                    {[...Array(3)].map((_, index) => (
+                                        <div key={index} className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div className="flex-1">
+                                                    <div className="h-6 bg-gray-200 rounded w-2/3 mb-2"></div>
+                                                    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                                                </div>
+                                                <div className="h-10 bg-gray-200 rounded-lg w-20"></div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Sidebar */}
+                        <div className="lg:col-span-1 space-y-6">
+                            <div className="bg-white rounded-2xl p-6 border border-gray2nd">
+                                <div className="h-6 bg-gray-200 rounded w-1/2 mb-4"></div>
+                                <div className="space-y-4">
+                                    {[...Array(5)].map((_, index) => (
+                                        <div key={index}>
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <div className="w-4 h-4 bg-gray-200 rounded"></div>
+                                                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                                            </div>
+                                            <div className="h-6 bg-gray-200 rounded w-3/4"></div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="bg-green-50 rounded-2xl p-6 border border-green-200">
+                                <div className="h-5 bg-gray-200 rounded w-1/2 mb-3"></div>
+                                <div className="space-y-2">
+                                    {[...Array(4)].map((_, index) => (
+                                        <div key={index} className="flex items-start gap-2">
+                                            <div className="w-1.5 h-1.5 bg-gray-200 rounded-full mt-1.5"></div>
+                                            <div className="h-4 bg-gray-200 rounded w-4/5"></div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         );

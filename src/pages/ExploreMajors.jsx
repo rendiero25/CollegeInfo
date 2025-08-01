@@ -64,6 +64,28 @@ const ExploreMajors = () => {
         }
     }, []);
 
+    // Skeleton component for loading state
+    const MajorSkeleton = () => (
+        <div className="bg-white h-[10rem] flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden animate-pulse">
+            <div className="flex flex-col justify-between items-start gap-2 w-full">
+                <div className="p-4 flex flex-col justify-between items-start gap-2 w-full">
+                    <div className="flex flex-col justify-between items-start gap-1 w-full">
+                        <div className="h-6 bg-gray-200 rounded w-3/4"></div>
+                        <div className="flex items-center gap-2 mt-2 w-full">
+                            <div className="w-4 h-4 bg-gray-200 rounded"></div>
+                            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                        </div>
+                        <div className="flex items-center gap-2 mt-2 w-full">
+                            <div className="w-4 h-4 bg-gray-200 rounded"></div>
+                            <div className="h-3 bg-gray-200 rounded w-2/3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div className="w-full mx-4 h-12 bg-gray-200"></div>
+        </div>
+    );
+
     // Handle page change
     const handlePageChange = (newPage) => {
         if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
@@ -489,7 +511,13 @@ const ExploreMajors = () => {
                             </div>
 
                             {/* Majors Grid */}
-                            {displayedMajors.length === 0 ? (
+                            {loading ? (
+                                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8 w-full">
+                                    {[...Array(12)].map((_, index) => (
+                                        <MajorSkeleton key={index} />
+                                    ))}
+                                </div>
+                            ) : displayedMajors.length === 0 ? (
                                 <div className="text-center py-20">
                                     <div className="text-gray-300 mb-4">
                                         <FaBookOpen className="w-16 h-16 mx-auto" />
@@ -508,12 +536,12 @@ const ExploreMajors = () => {
                                             <div
                                                 key={index}
                                                 onClick={() => handleMajorClick(major)}
-                                                className="bg-white h-[10rem] flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02] cursor-pointer group"
+                                                className="bg-white h-[10rem] flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02] group"
                                             >
                                                 <div className="flex flex-col justify-between items-start gap-2 w-full">
                                                     <div className="p-4 flex flex-col justify-between items-start gap-2">
                                                         <div className="flex flex-col justify-between items-start gap-1">
-                                                            <h3 className="font-bold text-lg line-clamp-2 group-hover:text-blue-600 transition-colors">{major.name}</h3>
+                                                            <h3 className="font-bold text-lg line-clamp-2 transition-colors">{major.name}</h3>
                                                             <div className="flex items-center gap-2 text-gray-600 text-sm">
                                                                 <FaUniversity className="text-xs" />
                                                                 <span>
@@ -598,7 +626,7 @@ const ExploreMajors = () => {
 
             {/* Universities Modal */}
             {isModalOpen && selectedMajor && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white max-w-4xl w-full max-h-[80vh] overflow-y-auto rounded-lg">
                         <div className="sticky top-0 bg-white border-b border-gray-200 p-6">
                             <div className="flex justify-between items-center">
@@ -612,7 +640,7 @@ const ExploreMajors = () => {
                                 </div>
                                 <button
                                     onClick={closeModal}
-                                    className="text-gray-500 hover:text-gray-700 transition-colors"
+                                    className="text-gray-500 hover:text-gray-700 cursor-pointer transition-colors"
                                 >
                                     <FaTimes className="text-xl" />
                                 </button>
@@ -639,7 +667,7 @@ const ExploreMajors = () => {
                                         )}
                                         
                                         <div className="flex-1">
-                                            <h3 className="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors">
+                                            <h3 className="font-semibold text-gray-900 transition-colors">
                                                 {university.name}
                                             </h3>
                                             <div className="flex items-center gap-4 mt-1 text-sm text-gray-600">
@@ -653,7 +681,7 @@ const ExploreMajors = () => {
                                             </div>
                                         </div>
                                         
-                                        <FaChevronRight className="text-gray-400 group-hover:text-blue-600 transition-colors" />
+                                        <FaChevronRight className="text-gray-400transition-colors" />
                                     </div>
                                 ))}
                             </div>

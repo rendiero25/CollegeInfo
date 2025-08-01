@@ -578,8 +578,10 @@ const ExploreScholarships = () => {
     const renderScholarshipsGrid = () => {
         if (loading) {
             return (
-                <div className="flex justify-center items-center py-20">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8 xl:mb-20">
+                    {[...Array(12)].map((_, index) => (
+                        <SkeletonCard key={index} />
+                    ))}
                 </div>
             );
         }

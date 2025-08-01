@@ -134,7 +134,7 @@ const Header = ({ onOpenChat }) => {
                         <CgMenuGridO className="size-8" />
                     </div>
 
-                    <div className="hidden lg:flex flex-row justify-between items-center w-full lg:w-auto gap-4">
+                    <div className="hidden lg:flex flex-row justify-between items-center w-full lg:w-auto gap-1">
                         {/* Unified Notification Dropdown - Shows both regular and chat notifications */}
                         {currentUser && <NotificationDropdown onOpenChat={onOpenChat} />}
 
