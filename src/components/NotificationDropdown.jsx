@@ -583,7 +583,7 @@ const NotificationDropdown = ({ onOpenChat }) => {
     if (!currentUser) return null;
 
     return (
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative mr-3" ref={dropdownRef}>
             {/* Notification Bell */}
             <button
                 onClick={() => setIsOpen(!isOpen)}

@@ -875,7 +875,7 @@ const ExploreColleges = () => {
     // Skeleton component for loading state
     const UniversitySkeleton = () => (
         <div className="bg-white h-[27rem] flex flex-col justify-between items-center rounded-2xl border-1 border-gray2nd overflow-hidden animate-pulse">
-            <div className="flex flex-col justify-between items-start gap-2">
+            <div className="flex flex-col justify-between items-start gap-2 w-full">
                 <div className="relative w-full">
                     {/* Image skeleton */}
                     <div className="w-full h-50 bg-gray-200"></div>
@@ -883,20 +883,21 @@ const ExploreColleges = () => {
                     <div className="absolute top-2 right-2 bg-gray-200 rounded-full p-3 w-16 h-10"></div>
                 </div>
 
-                <div className="p-4 flex flex-col justify-between items-start gap-2">
-                    <div className="flex flex-col justify-between items-start gap-1">
+                <div className="p-4 flex flex-col justify-between items-start gap-2 w-full">
+                    <div className="flex flex-col justify-between items-start gap-1 w-full">
                         {/* University name skeleton */}
-                        <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
+                        <div className="h-6 bg-gray-200 rounded w-3/4"></div>
                         {/* Country skeleton */}
-                        <div className="h-5 bg-gray-200 rounded w-1/2 mb-2"></div>
+                        <div className="h-5 bg-gray-200 rounded w-1/2 mt-1"></div>
                         {/* Description skeleton */}
-                        <div className="h-4 bg-gray-200 rounded w-full"></div>
+                        <div className="h-4 bg-gray-200 rounded w-full mt-1"></div>
+                        <div className="h-4 bg-gray-200 rounded w-5/6 mt-1"></div>
                     </div>
                 </div>
             </div>
 
-            {/* Button skeleton - exact match with real button */}
-            <button className="w-full mx-4 bg-gray-200 cursor-pointer text-transparent py-3 px-4 transition-colors ease-out duration-300 mb-4">
+            {/* Button skeleton */}
+            <button className="w-full mx-4 bg-gray-200 text-transparent py-3 px-4 transition-colors ease-out duration-300 mb-4 rounded">
                 See University
             </button>
         </div>

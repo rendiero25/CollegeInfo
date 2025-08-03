@@ -68,21 +68,28 @@ const ExploreMajors = () => {
     const MajorSkeleton = () => (
         <div className="bg-white h-[10rem] flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden animate-pulse">
             <div className="flex flex-col justify-between items-start gap-2 w-full">
-                <div className="p-4 flex flex-col justify-between items-start gap-2 w-full">
-                    <div className="flex flex-col justify-between items-start gap-1 w-full">
-                        <div className="h-6 bg-gray-200 rounded w-3/4"></div>
-                        <div className="flex items-center gap-2 mt-2 w-full">
-                            <div className="w-4 h-4 bg-gray-200 rounded"></div>
-                            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                <div className="p-4 flex flex-col justify-between items-start gap-2">
+                    <div className="flex flex-col justify-between items-start gap-1">
+                        {/* Title skeleton - matches h3 with font-bold text-lg */}
+                        <div className="h-6 bg-gray-300 rounded w-4/5 mb-1"></div>
+                        
+                        {/* University count skeleton - matches university info with icon */}
+                        <div className="flex items-center gap-2 text-gray-600 text-sm">
+                            <div className="w-3 h-3 bg-gray-300 rounded"></div>
+                            <div className="h-4 bg-gray-300 rounded w-24"></div>
                         </div>
-                        <div className="flex items-center gap-2 mt-2 w-full">
-                            <div className="w-4 h-4 bg-gray-200 rounded"></div>
-                            <div className="h-3 bg-gray-200 rounded w-2/3"></div>
+                        
+                        {/* Click to view skeleton - matches second info line with icon */}
+                        <div className="flex items-center gap-2 mt-2">
+                            <div className="w-3 h-3 bg-gray-300 rounded"></div>
+                            <div className="h-3 bg-gray-300 rounded w-32"></div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div className="w-full mx-4 h-12 bg-gray-200"></div>
+
+            {/* Button skeleton - matches exact button structure at bottom */}
+            <div className="w-full mx-4 bg-gray-300 h-12 mb-0"></div>
         </div>
     );
 
@@ -405,10 +412,66 @@ const ExploreMajors = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading majors...</p>
+            <div className="w-full flex-col justify-between items-center">
+                <div className="flex flex-col gap-10 lg:gap-20">
+                    <Banner
+                        bannerindex1image={BannerBg}
+                        bannerTitleClassName="px-6 sm:px-12 lg:px-0 text-white font-bold text-4xl lg:text-5xl text-center lg:text-left leading-tight"
+                        bannerTitle="Explore Academic Majors"
+                        bannerSubTitleClassName="text-white font-semibold text-lg"
+                        bannerSubTitle="Discover academic programs offered by universities worldwide and find the perfect major for your future career."
+                        buttonNavigation="/explore-majors#explore"
+                        buttonClassName="mt-6 px-6 py-2 bg-primary text-black font-bold rounded-full hover:bg-tertiary hover:text-black transition-colors duration-500"
+                        buttonName="Explore Majors">
+                    </Banner>
+
+                    <div id="explore" className="container mx-auto">
+                        <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 gap-20">
+                            <div className="w-full flex flex-col justify-between items-center xl:items-start gap-10">
+                                <div className="w-full flex flex-col xl:flex-row justify-between items-end gap-16">
+                                    <div className="w-1/2 flex flex-col justify-between items-start gap-2">
+                                        <h3 className="text-2xl sm:text-3xl text-black font-bold">Explore Academic Majors</h3>
+
+                                        <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
+                                            Find your ideal academic major from thousands of programs offered by top universities
+                                            across the globe, tailored to your interests and career goals.
+                                        </h4>
+
+                                        {/* Search Input Skeleton */}
+                                        <div className="w-full relative mt-5">
+                                            <div className="w-full h-12 bg-gray-300 rounded-full animate-pulse"></div>
+                                        </div>
+                                    </div>
+
+                                    <div className="w-1/2">
+                                        <div className="flex flex-wrap justify-end items-center gap-2">
+                                            <div className="h-4 bg-gray-300 rounded w-32 animate-pulse"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Loading State with Skeleton Grid */}
+                                <div className="flex justify-between items-start gap-4 w-full">
+                                    <div className="flex flex-col justify-center items-start gap-1">
+                                        <div className="h-6 bg-gray-300 rounded w-32 animate-pulse mb-2"></div>
+                                        <div className="h-4 bg-gray-300 rounded w-48 animate-pulse"></div>
+                                    </div>
+
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-4 bg-gray-300 rounded w-20 animate-pulse"></div>
+                                        <div className="h-10 bg-gray-300 rounded-full w-40 animate-pulse"></div>
+                                    </div>
+                                </div>
+
+                                {/* Skeleton Grid */}
+                                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8 w-full">
+                                    {[...Array(12)].map((_, index) => (
+                                        <MajorSkeleton key={index} />
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         );
