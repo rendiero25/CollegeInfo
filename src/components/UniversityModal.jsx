@@ -732,23 +732,36 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-3xl">
-                <div className="sticky top-0 bg-white border-b border-gray-200 p-6 rounded-t-3xl">
-                    <div className="flex justify-between items-center">
-                        <h2 className="text-2xl font-bold text-gray-800">
-                            {university ? 'Edit University' : 'Add New University'}
-                        </h2>
+        <div className="fixed inset-0 bg-black/80 z-50">
+            <div className="w-full h-full bg-gray-50 flex flex-col">
+                {/* Header dengan background putih */}
+                <div className="bg-white border-b border-gray-200 shadow-sm">
+                    <div className="flex justify-between items-center p-6">
+                        <div className="flex items-center gap-4">
+                            <h2 className="text-3xl font-bold text-gray-800">
+                                {university ? 'Edit University' : 'Add New University'}
+                            </h2>
+                            {university && (
+                                <span className="px-3 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full">
+                                    Editing: {university.name}
+                                </span>
+                            )}
+                        </div>
                         <button
                             onClick={onClose}
-                            className="text-gray-500 hover:text-gray-700 transition-colors"
+                            className="flex items-center gap-2 text-gray-500 hover:text-gray-700 transition-colors p-3 hover:bg-gray-100 rounded-lg"
                         >
                             <FaTimes className="text-xl" />
+                            <span className="hidden sm:inline font-medium">Close</span>
                         </button>
                     </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
+                {/* Content area yang scrollable */}
+                <div className="flex-1 overflow-y-auto">
+                    <div className="max-w-7xl mx-auto p-8">
+                        <div className="bg-white rounded-xl shadow-lg p-8">
+                        <form onSubmit={handleSubmit} className="space-y-6">
                     {/* General Error Message */}
                     {errors.general && (
                         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
@@ -1424,6 +1437,9 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         </button>
                     </div>
                 </form>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );

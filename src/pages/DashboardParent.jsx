@@ -579,7 +579,7 @@ const DashboardParent = () => {
     return (
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
-            <div className="bg-white shadow-sm border-b border-gray-200">
+            <div className="bg-white border-b border-gray-200">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-6">
                     <div className="flex items-center justify-between">
                         <div>
@@ -587,7 +587,7 @@ const DashboardParent = () => {
                             <p className="text-gray-600 mt-1">Support your child's educational journey</p>
                         </div>
                         <div className="flex items-center gap-3">
-                            <FaUsers className="w-8 h-8 text-purple-500" />
+                            <FaUsers className="w-8 h-8 text-secondary" />
                             <div>
                                 <p className="font-semibold text-gray-800">{userData?.name || 'Parent'}</p>
                                 <p className="text-sm text-gray-600">Parent</p>
@@ -599,7 +599,7 @@ const DashboardParent = () => {
 
             <div className="container mx-auto px-6 sm:px-12 lg:px-20 py-8">
                 {/* Profile Completion Card */}
-                <div className="bg-gradient-to-r from-purple-500 to-pink-600 rounded-xl shadow-lg p-6 text-white mb-8">
+                <div className="bg-gradient-to-r from-purple-500 to-blue-900 rounded-xl p-6 text-white mb-8">
                     <div className="flex items-center justify-between">
                         <div>
                             <h3 className="text-xl font-bold mb-2">Profile Completion</h3>
@@ -629,37 +629,37 @@ const DashboardParent = () => {
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                    <div className="bg-white rounded-xl p-6 border border-gray-200">
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm font-medium text-gray-600">Applications Tracked</p>
-                                <p className="text-3xl font-bold text-blue-600">{stats.totalApplications}</p>
+                                <p className="text-3xl font-bold text-secondary">{stats.totalApplications}</p>
                             </div>
-                            <FaFileAlt className="w-8 h-8 text-blue-500" />
+                            <FaFileAlt className="w-8 h-8 text-secondary" />
                         </div>
                     </div>
-                    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                    <div className="bg-white rounded-xl p-6 border border-gray-200">
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm font-medium text-gray-600">Bookmarked Universities</p>
-                                <p className="text-3xl font-bold text-purple-600">{stats.totalBookmarks}</p>
+                                <p className="text-3xl font-bold text-secondary">{stats.totalBookmarks}</p>
                             </div>
-                            <FaBookmark className="w-8 h-8 text-purple-500" />
+                            <FaBookmark className="w-8 h-8 text-secondary" />
                         </div>
                     </div>
-                    <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
+                    <div className="bg-white rounded-xl p-6 border border-gray-200">
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm font-medium text-gray-600">Total Activities</p>
-                                <p className="text-3xl font-bold text-green-600">{stats.totalActivities}</p>
+                                <p className="text-3xl font-bold text-secondary">{stats.totalActivities}</p>
                             </div>
-                            <FaHistory className="w-8 h-8 text-green-500" />
+                            <FaHistory className="w-8 h-8 text-secondary" />
                         </div>
                     </div>
                 </div>
 
                 {/* Basic Information Section */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200 mb-8">
+                <div className="bg-white rounded-xl border border-gray-200 mb-8">
                     <div className="p-6 border-b border-gray-200">
                         <div className="flex items-center justify-between">
                             <button
@@ -712,7 +712,7 @@ const DashboardParent = () => {
                                     {/* Basic Info Fields */}
                                     <div className="space-y-4">
                                         <div className="flex items-center gap-3">
-                                            <FaUser className="text-purple-500 w-5 h-5" />
+                                            <FaUser className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
                                                 {editMode ? (
@@ -729,7 +729,7 @@ const DashboardParent = () => {
                                         </div>
 
                                         <div className="flex items-center gap-3">
-                                            <FaEnvelope className="text-purple-500 w-5 h-5" />
+                                            <FaEnvelope className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                                                 <p className="font-medium text-gray-800">{userData?.email || 'Not specified'}</p>
@@ -737,7 +737,7 @@ const DashboardParent = () => {
                                         </div>
 
                                         <div className="flex items-center gap-3">
-                                            <FaPhone className="text-purple-500 w-5 h-5" />
+                                            <FaPhone className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
                                                 {editMode ? (
@@ -754,7 +754,7 @@ const DashboardParent = () => {
                                         </div>
 
                                         <div className="flex items-center gap-3">
-                                            <FaBirthdayCake className="text-purple-500 w-5 h-5" />
+                                            <FaBirthdayCake className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
                                                 {editMode ? (
@@ -774,7 +774,7 @@ const DashboardParent = () => {
                                     {/* Address Info */}
                                     <div className="space-y-4">
                                         <div className="flex items-center gap-3">
-                                            <FaMapMarkerAlt className="text-purple-500 w-5 h-5" />
+                                            <FaMapMarkerAlt className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">Street Address</label>
                                                 {editMode ? (
@@ -791,7 +791,7 @@ const DashboardParent = () => {
                                         </div>
 
                                         <div className="flex items-center gap-3">
-                                            <FaCity className="text-purple-500 w-5 h-5" />
+                                            <FaCity className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
                                                 {editMode ? (
@@ -808,7 +808,7 @@ const DashboardParent = () => {
                                         </div>
 
                                         <div className="flex items-center gap-3">
-                                            <FaFlag className="text-purple-500 w-5 h-5" />
+                                            <FaFlag className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">State/Province</label>
                                                 {editMode ? (
@@ -825,7 +825,7 @@ const DashboardParent = () => {
                                         </div>
 
                                         <div className="flex items-center gap-3">
-                                            <FaChild className="text-purple-500 w-5 h-5" />
+                                            <FaChild className="text-secondary w-5 h-5" />
                                             <div className="flex-1">
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">Child's Education Level</label>
                                                 {editMode ? (
@@ -854,7 +854,7 @@ const DashboardParent = () => {
                 </div>
 
                 {/* Connected Children Section */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200 mb-8">
+                <div className="bg-white rounded-xl border border-gray-200 mb-8">
                     <div className="p-6 border-b border-gray-200">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -963,7 +963,7 @@ const DashboardParent = () => {
                                                         </span>
                                                     )}
                                                     {child.connectionInfo?.scholarshipsSharing?.length > 0 && (
-                                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800">
+                                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-purple-100 text-secondary">
                                                             {child.connectionInfo.scholarshipsSharing.length} Scholarships
                                                         </span>
                                                     )}
@@ -992,7 +992,7 @@ const DashboardParent = () => {
                 </div>
 
                 {/* Child Connection Section */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200 mb-8">
+                <div className="bg-white rounded-xl border border-gray-200 mb-8">
                     <div className="p-6 border-b border-gray-200">
                         <div className="flex items-center justify-between">
                             <button
@@ -1016,7 +1016,7 @@ const DashboardParent = () => {
                                 {/* Student Selection Dropdown */}
                                 <div className="mb-6">
                                     <div className="flex items-center gap-3 mb-3">
-                                        <FaChild className="text-purple-500 w-5 h-5" />
+                                        <FaChild className="text-secondary w-5 h-5" />
                                         <h4 className="text-lg font-semibold text-gray-700">Select Child to Connect</h4>
                                     </div>
                                     <div className="relative">

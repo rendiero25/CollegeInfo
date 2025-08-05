@@ -775,24 +775,31 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-3xl">
-                <div className="sticky top-0 bg-white border-b border-gray-200 p-6 rounded-t-3xl">
-                    <div className="flex justify-between items-center">
-                        <h2 className="text-2xl font-bold text-gray-800">
+        <div className="fixed inset-0 z-50 bg-black/95">
+            <div className="w-full h-full bg-gray-50 flex flex-col">
+                {/* Header */}
+                <div className="bg-white border-b border-gray-200 px-8 py-6 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <FaGraduationCap className="w-5 h-5 text-blue-600" />
+                        </div>
+                        <h2 className="text-2xl font-bold text-gray-900">
                             {scholarship ? 'Edit Scholarship' : 'Add New Scholarship'}
                         </h2>
-                        <button
-                            onClick={onClose}
-                            className="text-gray-500 hover:text-gray-700 text-2xl"
-                            disabled={isLoading}
-                        >
-                            <FaTimes />
-                        </button>
                     </div>
+                    <button
+                        onClick={onClose}
+                        disabled={isLoading}
+                        className="text-gray-400 hover:text-gray-600 transition-colors p-3 rounded-full hover:bg-gray-100 disabled:opacity-50"
+                    >
+                        <FaTimes className="w-6 h-6" />
+                    </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
+                {/* Scrollable Content */}
+                <div className="flex-1 overflow-y-auto">
+                    <div className="max-w-7xl mx-auto p-8 bg-white rounded-xl shadow-lg my-8">
+                        <form onSubmit={handleSubmit} className="space-y-6">
                     {/* General Error Message */}
                     {errors.general && (
                         <div className="p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
@@ -1283,7 +1290,9 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                             {scholarship ? 'Update Scholarship' : 'Add Scholarship'}
                         </button>
                     </div>
-                </form>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
     );

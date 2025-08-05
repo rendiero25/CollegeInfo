@@ -549,33 +549,33 @@ const UserModal = ({ isOpen, onClose, user }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/95">
+            <div className="w-full h-full bg-gray-50 flex flex-col">
                 {/* Header */}
-                <div className="flex justify-between items-center p-6 border-b border-gray-200">
-                    <div className="flex items-center gap-3">
-                        <div className="h-12 w-12 rounded-full bg-blue-500 flex items-center justify-center">
-                            <FaUser className="text-white text-lg" />
+                <div className="bg-white border-b border-gray-200 px-8 py-6 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                        <div className="h-16 w-16 rounded-full bg-blue-500 flex items-center justify-center">
+                            <FaUser className="text-white text-2xl" />
                         </div>
                         <div>
-                            <h3 className="text-xl font-bold text-gray-800">
+                            <h2 className="text-2xl font-bold text-gray-900">
                                 {user.name || 'No Name'}
-                            </h3>
-                            <p className="text-gray-600">{user.email}</p>
-                            <p className="text-sm text-gray-500">{formatFullAddress()}</p>
+                            </h2>
+                            <p className="text-gray-600 text-lg">{user.email}</p>
+                            <p className="text-gray-500">{formatFullAddress()}</p>
                         </div>
                     </div>
                     <button
                         onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 transition-colors"
+                        className="text-gray-400 hover:text-gray-600 transition-colors p-3 rounded-full hover:bg-gray-100"
                     >
-                        <FaTimes className="text-xl" />
+                        <FaTimes className="w-6 h-6" />
                     </button>
                 </div>
 
                 {/* Tabs */}
-                <div className="border-b border-gray-200">
-                    <nav className="flex space-x-8 px-6">
+                <div className="border-b border-gray-200 bg-white">
+                    <nav className="flex space-x-8 px-8 max-w-7xl mx-auto">
                         <button
                             onClick={() => setActiveTab('details')}
                             className={`py-4 px-1 border-b-2 font-medium text-sm ${
@@ -624,16 +624,18 @@ const UserModal = ({ isOpen, onClose, user }) => {
                 </div>
 
                 {/* Content */}
-                <div className="p-6 overflow-y-auto max-h-[60vh]">
-                    {renderTabContent()}
+                <div className="flex-1 overflow-y-auto">
+                    <div className="max-w-7xl mx-auto p-8 bg-white rounded-xl shadow-lg my-8">
+                        {renderTabContent()}
+                    </div>
                 </div>
 
                 {/* Footer */}
-                <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
-                    <div className="flex justify-end">
+                <div className="px-8 py-6 border-t border-gray-200 bg-white">
+                    <div className="max-w-7xl mx-auto flex justify-end">
                         <button
                             onClick={onClose}
-                            className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
+                            className="px-6 py-3 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors font-medium"
                         >
                             Close
                         </button>

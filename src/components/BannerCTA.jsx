@@ -10,7 +10,7 @@ const BannerCTA = () => {
                         Click the button on the right
                     </h3>
 
-                    <a href="/about" className="font-bold text-lg text-black rounded-full px-10 py-2 bg-primary hover:bg-secondary hover:text-white">Contacts Us</a>
+                    <a href="/contact" className="font-bold text-lg text-black rounded-full px-10 py-2 bg-primary hover:bg-secondary hover:text-white">Contacts Us</a>
                 </div>
             </div>
         </div>

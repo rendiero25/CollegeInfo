@@ -288,17 +288,29 @@ const NotificationDropdown = ({ onOpenChat }) => {
                             senderCheck: `${messageSenderId} !== ${currentUser.uid}`
                         });
                         
-                        // Get sender name based on role
+                        // Get sender name with priority: actual name -> role-based name -> fallback
                         let senderName = 'User';
-                        if (userRole === 'admin') {
-                            // Admin sees message from student/parent
-                            senderName = lastMessage?.senderName || 
-                                        lastMessage?.senderRole === 'student' ? 'Student' : 
-                                        lastMessage?.senderRole === 'parent' ? 'Parent' : 
-                                        'User';
+                        
+                        // Try to get actual sender name from lastMessage
+                        if (lastMessage?.senderName && lastMessage.senderName.trim() !== '') {
+                            senderName = lastMessage.senderName;
+                        } else if (lastMessage?.senderDisplayName && lastMessage.senderDisplayName.trim() !== '') {
+                            senderName = lastMessage.senderDisplayName;
                         } else {
-                            // Student/parent sees message from admin
-                            senderName = 'Admin';
+                            // Fallback to role-based names
+                            if (userRole === 'admin') {
+                                // Admin sees message from student/parent
+                                if (lastMessage?.senderRole === 'student') {
+                                    senderName = 'Student';
+                                } else if (lastMessage?.senderRole === 'parent') {
+                                    senderName = 'Parent';
+                                } else {
+                                    senderName = 'User';
+                                }
+                            } else {
+                                // Student/parent sees message from admin
+                                senderName = 'Admin';
+                            }
                         }
                         
                         chatNotifs.push({

@@ -309,6 +309,7 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
                 lastMessage: {
                     senderId: currentUser.uid,
                     senderName: currentUser.displayName || currentUser.email,
+                    senderRole: userRole || 'student',
                     text: newMessage.trim(),
                     timestamp: serverTimestamp(),
                     readBy: [] // Initialize as empty array
@@ -351,7 +352,7 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
 
             {/* Chat Window */}
             {isOpen && (
-                <div className="fixed bottom-20 right-6 z-50 w-80 h-96 bg-white rounded-lg shadow-xl border border-gray-200 transform transition-all duration-300 animate-slide-up">
+                <div className="fixed bottom-20 right-6 z-50 w-80 h-auto mb-5 bg-white rounded-lg shadow-xl border border-gray-200 transform transition-all duration-300 animate-slide-up">
                     {/* Header */}
                     <div className="flex items-center justify-between p-4 bg-blue-500 text-white rounded-t-lg">
                         <div className="flex items-center gap-2 flex-1">

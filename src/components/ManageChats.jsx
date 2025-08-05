@@ -119,31 +119,33 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-white w-full max-w-2xl h-96 rounded-lg shadow-xl border border-gray-200 flex flex-col">
+        <div className="fixed inset-0 z-50 bg-black/95">
+            <div className="w-full h-full bg-gray-50 flex flex-col">
                 {/* Header */}
-                <div className="flex items-center justify-between p-4 bg-blue-500 text-white rounded-t-lg">
-                    <div className="flex items-center gap-2">
-                        <FaComments className="w-5 h-5" />
-                        <h3 className="font-semibold">Chat with {userName}</h3>
+                <div className="flex items-center justify-between p-6 bg-blue-500 text-white border-b">
+                    <div className="flex items-center gap-3">
+                        <FaComments className="w-6 h-6" />
+                        <h3 className="text-xl font-semibold">Chat with {userName}</h3>
                     </div>
                     <button
                         onClick={onClose}
-                        className="text-white hover:text-gray-200 transition-colors"
+                        className="text-white hover:text-gray-200 transition-colors p-2 rounded-full hover:bg-white/10"
                     >
-                        <FaTimes className="w-4 h-4" />
+                        <FaTimes className="w-6 h-6" />
                     </button>
                 </div>
 
                 {/* Messages Area */}
-                <div className="flex-1 p-4 overflow-y-auto bg-gray-50">
-                    {messages.length === 0 ? (
-                        <div className="text-center text-gray-500 py-8">
-                            <FaComments className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                            <p>No messages yet</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
+                <div className="flex-1 overflow-y-auto bg-gray-50">
+                    <div className="max-w-4xl mx-auto p-6">
+                        {messages.length === 0 ? (
+                            <div className="text-center text-gray-500 py-12">
+                                <FaComments className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+                                <p className="text-xl font-medium mb-2">No messages yet</p>
+                                <p className="text-base">Start the conversation with {userName}</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
                             {messages.map((message) => (
                                 <div
                                     key={message.id}
@@ -179,28 +181,33 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
                                 </div>
                             ))}
                         </div>
-                    )}
+                        )}
+                    </div>
                 </div>
 
                 {/* Input Area */}
-                <form onSubmit={handleSendMessage} className="p-4 border-t">
-                    <div className="flex gap-2">
-                        <input
-                            type="text"
-                            value={newMessage}
-                            onChange={(e) => setNewMessage(e.target.value)}
-                            placeholder="Type your message..."
-                            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        />
-                        <button
-                            type="submit"
-                            disabled={!newMessage.trim()}
-                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        >
-                            <FaPaperPlane className="w-4 h-4" />
-                        </button>
+                <div className="border-t bg-white">
+                    <div className="max-w-4xl mx-auto p-6">
+                        <form onSubmit={handleSendMessage}>
+                            <div className="flex gap-3">
+                                <input
+                                    type="text"
+                                    value={newMessage}
+                                    onChange={(e) => setNewMessage(e.target.value)}
+                                    placeholder="Type your message..."
+                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={!newMessage.trim()}
+                                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                >
+                                    <FaPaperPlane className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </form>
                     </div>
-                </form>
+                </div>
             </div>
         </div>
     );

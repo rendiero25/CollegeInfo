@@ -912,33 +912,69 @@ const UniversityProfile = () => {
 
             {/* Share Modal */}
             {showShareModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-                        <h3 className="text-lg font-bold text-gray-800 mb-4">Share University with Child</h3>
-                        <p className="text-gray-600 mb-4">Select which child you want to share this university with:</p>
-                        
-                        <div className="space-y-2 mb-6">
-                            {connectedChildren.map((child) => (
-                                <button
-                                    key={child.id}
-                                    onClick={() => handleShareToChild(child)}
-                                    disabled={shareLoading}
-                                    className="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <div className="font-medium text-gray-800">{child.name}</div>
-                                    <div className="text-sm text-gray-600">{child.email}</div>
-                                </button>
-                            ))}
-                        </div>
-                        
-                        <div className="flex justify-end gap-3">
+                <div className="fixed inset-0 z-50 bg-black/95">
+                    <div className="w-full h-full bg-gray-50 flex flex-col">
+                        {/* Header */}
+                        <div className="bg-white border-b border-gray-200 px-8 py-6 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                                    </svg>
+                                </div>
+                                <h2 className="text-2xl font-bold text-gray-900">Share University with Child</h2>
+                            </div>
                             <button
                                 onClick={() => setShowShareModal(false)}
                                 disabled={shareLoading}
-                                className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-50"
+                                className="text-gray-400 hover:text-gray-600 transition-colors p-3 rounded-full hover:bg-gray-100 disabled:opacity-50"
                             >
-                                Cancel
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
                             </button>
+                        </div>
+                        
+                        {/* Content */}
+                        <div className="flex-1 overflow-y-auto">
+                            <div className="max-w-4xl mx-auto p-8 bg-white rounded-xl shadow-lg my-8">
+                                <div className="mb-8">
+                                    <p className="text-gray-600 text-lg">Select which child you want to share this university with:</p>
+                                </div>
+                                
+                                <div className="space-y-4 mb-8">
+                                    {connectedChildren.map((child) => (
+                                        <button
+                                            key={child.id}
+                                            onClick={() => handleShareToChild(child)}
+                                            disabled={shareLoading}
+                                            className="w-full text-left p-6 border border-gray-200 rounded-xl hover:bg-blue-50 hover:border-blue-300 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02]"
+                                        >
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                                    <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <div className="font-semibold text-gray-900 text-lg">{child.name}</div>
+                                                    <div className="text-gray-600">{child.email}</div>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                                
+                                <div className="flex justify-end gap-4 pt-6 border-t border-gray-200">
+                                    <button
+                                        onClick={() => setShowShareModal(false)}
+                                        disabled={shareLoading}
+                                        className="px-6 py-3 text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-50 font-medium"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
