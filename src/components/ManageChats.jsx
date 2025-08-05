@@ -9,6 +9,7 @@ import {
     orderBy, 
     addDoc, 
     updateDoc, 
+    deleteDoc,
     serverTimestamp,
     where,
     limit
@@ -24,7 +25,8 @@ import {
     FaUser,
     FaClock,
     FaEye,
-    FaEyeSlash
+    FaEyeSlash,
+    FaTrash
 } from 'react-icons/fa';
 
 // ChatPopup Modal Component
@@ -91,7 +93,13 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
             // Update last message in chat document
             const chatRef = doc(db, 'chats', chatId);
             await updateDoc(chatRef, {
-                lastMessage: newMessage.trim(),
+                lastMessage: {
+                    senderId: currentUser.uid,
+                    senderName: 'Admin',
+                    text: newMessage.trim(),
+                    timestamp: serverTimestamp(),
+                    readBy: [] // Initialize as empty array
+                },
                 lastTimestamp: serverTimestamp()
             });
 
@@ -224,7 +232,8 @@ const ManageChats = () => {
         try {
             const chatsRef = collection(db, 'chats');
             
-            // Query chats where current admin is participant
+            // Query chats where current admin is either assigned OR participant
+            // We'll filter further in the snapshot handler
             const q = query(
                 chatsRef,
                 where('participants', 'array-contains', currentUser.uid)
@@ -291,10 +300,13 @@ const ManageChats = () => {
                         lastTimestamp: chatData.lastTimestamp?.toDate?.()
                     });
                     
-                    // EXPLICIT ADMIN DETECTION WITH DETAILED LOGGING:
+                    // IMPROVED ADMIN DETECTION WITH ASSIGNED ADMIN SUPPORT:
                     const adminIsParticipant = chatData.participants?.includes(currentUser.uid);
                     const hasAdminRole = chatData.participantRoles?.includes('admin');
-                    const isAdminChat = adminIsParticipant && hasAdminRole;
+                    const isAssignedToAdmin = chatData.assignedAdmin === currentUser.uid;
+                    
+                    // Chat is valid if: admin is assigned OR admin is participant with admin role
+                    const isValidAdminChat = isAssignedToAdmin || (adminIsParticipant && hasAdminRole);
                     
                     console.log('   Analysis:', {
                         currentAdminId: currentUser.uid,
@@ -302,10 +314,12 @@ const ManageChats = () => {
                         adminIsParticipant,
                         participantRolesArray: chatData.participantRoles,
                         hasAdminRole,
-                        finalResult: isAdminChat ? '✅ INCLUDE' : '❌ EXCLUDE'
+                        assignedAdmin: chatData.assignedAdmin,
+                        isAssignedToAdmin,
+                        finalResult: isValidAdminChat ? '✅ INCLUDE' : '❌ EXCLUDE'
                     });
                     
-                    if (isAdminChat) {
+                    if (isValidAdminChat) {
                         // Find the other participant (user - not current admin)
                         const otherUserId = chatData.participants?.find(id => id !== currentUser.uid);
                         
@@ -460,7 +474,6 @@ const ManageChats = () => {
     // Mount effect - setup listener once
     useEffect(() => {
         if (!currentUser) {
-            setLoading(false);
             return;
         }
         
@@ -486,6 +499,45 @@ const ManageChats = () => {
     const handleClosePopup = () => {
         setIsPopupOpen(false);
         setSelectedChat(null);
+    };
+
+    // Delete chat function
+    const handleDeleteChat = async (chatId, event) => {
+        event.stopPropagation(); // Prevent opening chat popup
+        
+        if (!window.confirm('Are you sure you want to delete this chat? This action cannot be undone.')) {
+            return;
+        }
+
+        try {
+            console.log('🗑️ Deleting chat:', chatId);
+            
+            // Delete all messages in the chat subcollection first
+            const messagesRef = collection(db, 'chats', chatId, 'messages');
+            const messagesSnapshot = await getDocs(messagesRef);
+            
+            const deletePromises = [];
+            messagesSnapshot.forEach((messageDoc) => {
+                deletePromises.push(deleteDoc(messageDoc.ref));
+            });
+            
+            // Wait for all messages to be deleted
+            await Promise.all(deletePromises);
+            console.log('✅ Deleted', deletePromises.length, 'messages');
+            
+            // Delete the chat document
+            await deleteDoc(doc(db, 'chats', chatId));
+            console.log('✅ Chat deleted successfully');
+            
+            // Close popup if the deleted chat was open
+            if (selectedChat?.id === chatId) {
+                handleClosePopup();
+            }
+            
+        } catch (error) {
+            console.error('❌ Error deleting chat:', error);
+            alert('Failed to delete chat. Please try again.');
+        }
     };
 
     // Format timestamp
@@ -603,13 +655,20 @@ const ManageChats = () => {
                                 </p>
                             </div>
 
-                            {/* Status Icon */}
-                            <div className="flex-shrink-0 ml-2">
+                            {/* Status Icon & Actions */}
+                            <div className="flex-shrink-0 ml-2 flex items-center gap-2">
                                 {chat.hasUnseen ? (
                                     <FaEyeSlash className="w-4 h-4 text-red-500" />
                                 ) : (
                                     <FaEye className="w-4 h-4 text-green-500" />
                                 )}
+                                <button
+                                    onClick={(e) => handleDeleteChat(chat.id, e)}
+                                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                    title="Delete Chat"
+                                >
+                                    <FaTrash className="w-4 h-4" />
+                                </button>
                             </div>
                         </div>
                     ))

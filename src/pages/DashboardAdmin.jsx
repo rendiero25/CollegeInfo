@@ -15,7 +15,8 @@ import ManageChats from '../components/ManageChats';
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
 
 const DashboardAdmin = () => {
-    const [activeTab, setActiveTab] = useState('overview');
+    const [activeTab, setActiveTab] = useState('');  // Start with empty string
+    const [isInitializing, setIsInitializing] = useState(true); // New loading state for smoother UX
     const [stats, setStats] = useState({
         totalUniversities: 0,
         totalScholarships: 0,
@@ -34,6 +35,47 @@ const DashboardAdmin = () => {
     const [activitiesLoading, setActivitiesLoading] = useState(false);
 
     const ITEMS_PER_PAGE = 10;
+
+    // Detect active tab based on current URL on component mount
+    useEffect(() => {
+        const currentPath = window.location.pathname;
+        console.log('🔍 DashboardAdmin: Current path:', currentPath);
+        
+        // Define path mappings
+        const pathToTabMap = {
+            '/dashboard-admin': 'overview',
+            '/admin/universities': 'manage-universities',
+            '/admin/scholarships': 'manage-scholarships',
+            '/admin/users': 'manage-users',
+            '/admin/chats': 'manage-chats',
+            '/admin/metadata': 'metadata-management'
+        };
+        
+        const matchingTab = pathToTabMap[currentPath];
+        console.log('🔍 DashboardAdmin: Matching tab:', matchingTab);
+        
+        // Smooth transition with slight delay
+        const initializeTab = () => {
+            if (matchingTab) {
+                setActiveTab(matchingTab);
+                console.log('✅ DashboardAdmin: Set active tab to:', matchingTab);
+            } else {
+                // Default to overview if no match found
+                setActiveTab('overview');
+                console.log('⚠️ DashboardAdmin: No match found, defaulting to overview');
+            }
+            
+            // Add small delay for smooth loading experience
+            setTimeout(() => {
+                setIsInitializing(false);
+            }, 300);
+        };
+
+        // Use requestAnimationFrame for smooth initialization
+        requestAnimationFrame(() => {
+            initializeTab();
+        });
+    }, []); // Empty dependency array - only run once on mount
 
     // Navigation buttons data
     const navigationButtons = [
@@ -81,6 +123,27 @@ const DashboardAdmin = () => {
         }
     ];
 
+    // Initialize activeTab based on current URL on component mount
+    useEffect(() => {
+        const currentPath = window.location.pathname;
+        
+        // Map paths to tab IDs
+        const pathToTabMap = {
+            '/dashboard-admin': 'overview',
+            '/admin/universities': 'manage-universities',
+            '/admin/scholarships': 'manage-scholarships',
+            '/admin/users': 'manage-users',
+            '/admin/chats': 'manage-chats',
+            '/admin/metadata': 'metadata-management'
+        };
+        
+        const matchingTab = pathToTabMap[currentPath];
+        if (matchingTab) {
+            setActiveTab(matchingTab);
+        }
+        // If no match, keep default 'overview'
+    }, []); // Run only once on mount
+
     useEffect(() => {
         const loadData = async () => {
             setLoading(true);
@@ -107,10 +170,11 @@ const DashboardAdmin = () => {
             }
         };
         
-        // Only load data when switching to overview tab or initial load
+        // Load data based on active tab
         if (activeTab === 'overview') {
             loadData();
         } else {
+            // For non-overview tabs, just set loading to false since we don't need to load data
             setLoading(false);
         }
     }, [activeTab]);
@@ -560,12 +624,118 @@ const DashboardAdmin = () => {
     };
 
     const handleTabClick = (tabId, path) => {
-        setActiveTab(tabId);
-        // Update URL without page reload
-        window.history.pushState(null, '', path);
+        // Add smooth transition when switching tabs
+        const contentElement = document.querySelector('.content-transition');
+        if (contentElement) {
+            contentElement.style.opacity = '0.7';
+            contentElement.style.transform = 'translateY(10px)';
+        }
+        
+        // Small delay for smooth transition
+        setTimeout(() => {
+            setActiveTab(tabId);
+            // Update URL without page reload
+            window.history.pushState(null, '', path);
+            
+            // Animate back in
+            if (contentElement) {
+                contentElement.style.opacity = '1';
+                contentElement.style.transform = 'translateY(0)';
+            }
+        }, 150);
     };
 
+    // Skeleton Loading Component
+    const SkeletonCard = ({ className = "", style = {} }) => (
+        <div className={`animate-pulse ${className}`} style={style}>
+            <div className="h-[15.5rem] w-[17rem] bg-gradient-to-br from-gray-200 via-gray-300 to-gray-400 p-9 rounded-3xl">
+                <div className="flex flex-col justify-end items-start gap-2 h-full">
+                    <div className="w-8 h-8 bg-gray-100 rounded animate-pulse"></div>
+                    <div className="w-24 h-4 bg-gray-100 rounded animate-pulse"></div>
+                    <div className="w-16 h-12 bg-gray-100 rounded animate-pulse mt-3"></div>
+                </div>
+            </div>
+        </div>
+    );
+
+    const SkeletonChart = ({ className = "", style = {} }) => (
+        <div className={`animate-pulse ${className}`} style={style}>
+            <div className="bg-white p-6 rounded-3xl border border-gray-200">
+                <div className="w-32 h-6 bg-gray-200 rounded mb-4"></div>
+                <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                    <div className="w-32 h-32 bg-gray-200 rounded-full"></div>
+                </div>
+            </div>
+        </div>
+    );
+
+    const LoadingSkeleton = () => (
+        <div className="w-full flex flex-col gap-10">
+            {/* Statistics Cards Skeleton */}
+            <div className="flex flex-wrap justify-start xl:justify-between items-center gap-1">
+                {[1, 2, 3, 4, 5].map((i) => (
+                    <div
+                        key={i}
+                        className="opacity-0 animate-fadeIn"
+                        style={{ animationDelay: `${i * 0.1}s` }}
+                    >
+                        <SkeletonCard />
+                    </div>
+                ))}
+            </div>
+
+            {/* Charts Section Skeleton */}
+            <div className="flex flex-col xl:flex-row justify-between items-center gap-6">
+                <div 
+                    className="w-full xl:w-1/2 opacity-0 animate-fadeIn" 
+                    style={{ animationDelay: '0.6s' }}
+                >
+                    <SkeletonChart />
+                </div>
+                <div 
+                    className="w-full xl:w-1/2 opacity-0 animate-fadeIn" 
+                    style={{ animationDelay: '0.7s' }}
+                >
+                    <SkeletonChart />
+                </div>
+            </div>
+
+            {/* Activities Skeleton */}
+            <div className="bg-white p-6 rounded-3xl border border-gray-200 opacity-0 animate-fadeIn" style={{ animationDelay: '0.8s' }}>
+                <div className="w-40 h-6 bg-gray-200 rounded mb-4 animate-pulse"></div>
+                <div className="space-y-4">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                        <div key={i} className="flex items-center justify-between p-4 border-b border-gray-100 animate-pulse">
+                            <div className="flex items-center gap-4">
+                                <div className="w-8 h-8 bg-gray-200 rounded"></div>
+                                <div className="space-y-2">
+                                    <div className="w-48 h-4 bg-gray-200 rounded"></div>
+                                    <div className="w-32 h-3 bg-gray-100 rounded"></div>
+                                </div>
+                            </div>
+                            <div className="w-20 h-4 bg-gray-200 rounded"></div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+
     const renderContent = () => {
+        // Show smooth loading if still initializing
+        if (isInitializing) {
+            return <LoadingSkeleton />;
+        }
+
+        // Show simple spinner if activeTab is not set yet (fallback)
+        if (!activeTab) {
+            return (
+                <div className="flex justify-center items-center h-96">
+                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary"></div>
+                </div>
+            );
+        }
+
         switch (activeTab) {
             case 'overview':
                 return (
@@ -642,7 +812,13 @@ const DashboardAdmin = () => {
                                     )}
                                 </h3>
                                 <div className="h-64">
-                                    <Pie data={popularSearchesData} options={chartOptions} />
+                                    {chartsLoading ? (
+                                        <div className="flex items-center justify-center h-full">
+                                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                                        </div>
+                                    ) : (
+                                        <Pie data={popularSearchesData} options={chartOptions} />
+                                    )}
                                 </div>
                                 {popularSearches.length === 0 ? (
                                     <p className="text-center text-sm text-gray-500 mt-2">
@@ -695,13 +871,16 @@ const DashboardAdmin = () => {
                                 <div className="flex justify-between items-center">
                                     <h3 className="text-lg font-semibold text-black">
                                         Recent Activity
-                                        {allActivities.length === 0 && (
+                                        {allActivities.length === 0 && !activitiesLoading && (
                                             <span className="text-sm font-normal text-gray ml-2">(No activities yet)</span>
                                         )}
                                         {allActivities.length > 0 && (
                                             <span className="text-sm font-normal text-gray ml-2">
                                                 ({allActivities.length} total activities)
                                             </span>
+                                        )}
+                                        {activitiesLoading && (
+                                            <span className="text-sm font-normal text-gray ml-2">(Loading...)</span>
                                         )}
                                     </h3>
                                     {allActivities.length > ITEMS_PER_PAGE && (
@@ -712,6 +891,11 @@ const DashboardAdmin = () => {
                                 </div>
                             </div>
                             <div className="overflow-x-auto">
+                                {activitiesLoading ? (
+                                    <div className="flex justify-center items-center h-64">
+                                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                                    </div>
+                                ) : (
                                 <table className="w-full">
                                     <thead className="bg-gray-50">
                                     <tr>
@@ -766,6 +950,7 @@ const DashboardAdmin = () => {
                                     )}
                                     </tbody>
                                 </table>
+                                )}
                             </div>
 
                             {/* Pagination */}
@@ -841,7 +1026,7 @@ const DashboardAdmin = () => {
                     </div>
                 );
             case 'metadata-management':
-                return <ManageMetadata />
+                return <ManageMetadata />;
 
             default:
                 return null;
@@ -862,9 +1047,47 @@ const DashboardAdmin = () => {
 
     return(
         <div className="container mx-auto">
+            {/* Add CSS styles for animations */}
+            <style jsx>{`
+                @keyframes fadeIn {
+                    from {
+                        opacity: 0;
+                        transform: translateY(20px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+                
+                .animate-fadeIn {
+                    animation: fadeIn 0.6s ease-out forwards;
+                }
+                
+                .animate-slideUp {
+                    animation: slideUp 0.4s ease-out forwards;
+                }
+                
+                @keyframes slideUp {
+                    from {
+                        opacity: 0;
+                        transform: translateY(30px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+                
+                .content-transition {
+                    transition: all 0.3s ease-in-out;
+                }
+            `}</style>
+            
             <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 lg:mt-10 mb-10">
                 <div className="flex flex-col justify-between items-center gap-10">
-                    <div className="flex flex-col lg:flex-row justify-between items-center xl:items-end gap-10">
+                    {/* Header with smooth animation */}
+                    <div className={`flex flex-col lg:flex-row justify-between items-center xl:items-end gap-10 ${!isInitializing ? 'animate-slideUp' : 'opacity-0'}`}>
                         <div className="flex flex-col justify-between items-start gap-2">
                             <h3 className="text-2xl sm:text-3xl text-black font-bold">Hi Admin! <br/> great to see you back!</h3>
                             <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
@@ -873,18 +1096,22 @@ const DashboardAdmin = () => {
                             </h4>
                         </div>
 
-                        {/* Navigation Buttons */}
+                        {/* Navigation Buttons with staggered animation */}
                         <div className="">
                             <div className="flex flex-wrap justify-start xl:justify-end items-center gap-2 w-auto">
                                 {navigationButtons.map((item, index) => (
                                     <button
                                         key={index}
                                         onClick={() => handleTabClick(item.id, item.path)}
+                                        style={{ 
+                                            animationDelay: !isInitializing ? `${index * 0.1}s` : '0s',
+                                            opacity: isInitializing ? 0 : 1
+                                        }}
                                         className={`${
                                             activeTab === item.id
                                                 ? 'bg-primary text-white'
                                                 : 'bg-white text-black border-gray2nd hover:bg-gray-50'
-                                        } cursor-pointer border-1 py-1 px-4 rounded-full`}
+                                        } cursor-pointer border-1 py-1 px-4 rounded-full transition-all duration-300 hover:scale-105 ${!isInitializing ? 'animate-slideUp' : ''}`}
                                     >
                                         {/*<item.icon className="text-xl" />*/}
                                         <span className="text-lg text-center font-semibold">{item.title}</span>
@@ -895,8 +1122,10 @@ const DashboardAdmin = () => {
                         </div>
                     </div>
 
-                    {/* Dynamic Content */}
-                    {renderContent()}
+                    {/* Dynamic Content with smooth transition */}
+                    <div className={`w-full content-transition ${!isInitializing ? 'animate-fadeIn' : 'opacity-0'}`}>
+                        {renderContent()}
+                    </div>
                 </div>
             </div>
         </div>

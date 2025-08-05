@@ -73,7 +73,28 @@ const NotificationDropdown = ({ onOpenChat }) => {
         
         const storageKey = `dismissedChatNotifications_${currentUser.uid}`;
         const dismissedArray = Array.from(dismissedChatNotifications);
-        localStorage.setItem(storageKey, JSON.stringify(dismissedArray));
+        
+        // Clean up old notifications (older than 7 days) to prevent localStorage bloat
+        const now = new Date();
+        const sevenDaysAgo = now.getTime() - (7 * 24 * 60 * 60 * 1000);
+        
+        const recentNotifications = dismissedArray.filter(id => {
+            // Extract timestamp from messageKey format: chat_chatId_timestamp
+            const parts = id.split('_');
+            if (parts.length >= 3) {
+                const timestamp = parseInt(parts[parts.length - 1]);
+                return timestamp > sevenDaysAgo;
+            }
+            return true; // Keep if we can't parse timestamp
+        });
+        
+        localStorage.setItem(storageKey, JSON.stringify(recentNotifications));
+        
+        // Update state if we cleaned up any old notifications
+        if (recentNotifications.length !== dismissedArray.length) {
+            setDismissedChatNotifications(new Set(recentNotifications));
+            console.log(`🧹 Cleaned up ${dismissedArray.length - recentNotifications.length} old dismissed chat notifications`);
+        }
     }, [currentUser, dismissedChatNotifications]);
 
     // Save dismissed regular notifications to localStorage whenever it changes
@@ -133,13 +154,28 @@ const NotificationDropdown = ({ onOpenChat }) => {
 
         let cleanup = [];
 
-        // Listen to all chats where user is a participant
+        // Different queries based on user role
         const chatsRef = collection(db, 'chats');
-        const chatsQuery = query(
-            chatsRef,
-            where('participants', 'array-contains', currentUser.uid),
-            limit(20) // Get more chats and sort in memory to avoid composite index
-        );
+        let chatsQuery;
+
+        if (userRole === 'admin') {
+            // For admin: get all chats where they are participants
+            // We'll filter by assignedAdmin in the snapshot handler
+            chatsQuery = query(
+                chatsRef,
+                where('participants', 'array-contains', currentUser.uid),
+                limit(20)
+            );
+        } else {
+            // For student/parent: get chats where they are participants
+            chatsQuery = query(
+                chatsRef,
+                where('participants', 'array-contains', currentUser.uid),
+                limit(20)
+            );
+        }
+
+        console.log('🔔 NotificationDropdown: Setting up chat listener for user:', currentUser.uid, 'role:', userRole);
 
         const unsubscribeChats = onSnapshot(chatsQuery, (snapshot) => {
             console.log('🔔 NotificationDropdown: Chat listener triggered, total chats:', snapshot.size);
@@ -159,48 +195,138 @@ const NotificationDropdown = ({ onOpenChat }) => {
             });
             
             chatsArray.forEach((chatData) => {
+                
+                // For admin users, only process chats that are assigned to them OR where assignedAdmin doesn't exist (backward compatibility)
+                if (userRole === 'admin') {
+                    const isAssignedToAdmin = chatData.assignedAdmin === currentUser.uid;
+                    const hasNoAssignment = !chatData.assignedAdmin; // Backward compatibility
+                    const adminIsParticipant = chatData.participants?.includes(currentUser.uid);
+                    const hasAdminRole = chatData.participantRoles?.includes('admin');
+                    
+                    // Show notification if: assigned to admin OR (no assignment AND admin is participant with admin role)
+                    const shouldShowForAdmin = isAssignedToAdmin || (hasNoAssignment && adminIsParticipant && hasAdminRole);
+                    
+                    if (!shouldShowForAdmin) {
+                        console.log('⏭️ Skipping non-assigned chat for admin:', chatData.id, {
+                            assignedAdmin: chatData.assignedAdmin,
+                            currentAdmin: currentUser.uid,
+                            isAssigned: isAssignedToAdmin,
+                            hasNoAssignment: hasNoAssignment
+                        });
+                        return;
+                    }
+                }
+                
                 const lastMessage = chatData.lastMessage;
                 
                 console.log('🔍 Analyzing chat:', chatData.id, {
                     lastMessage: lastMessage,
+                    messageType: typeof lastMessage,
                     senderId: lastMessage?.senderId,
                     currentUserId: currentUser.uid,
-                    userRole: userRole
+                    userRole: userRole,
+                    assignedAdmin: chatData.assignedAdmin,
+                    participants: chatData.participants
                 });
                 
-                // Only show as notification if last message is not from current user and is unread
-                if (lastMessage && 
-                    lastMessage.senderId !== currentUser.uid &&
-                    !lastMessage.readBy?.includes(currentUser.uid)) {
+                // Handle both old and new lastMessage formats
+                let messageSenderId, messageText, messageTimestamp;
+                
+                if (typeof lastMessage === 'object' && lastMessage !== null) {
+                    // New format: lastMessage is an object
+                    messageSenderId = lastMessage.senderId;
+                    messageText = lastMessage.text || lastMessage.content;
+                    messageTimestamp = lastMessage.timestamp || chatData.lastTimestamp;
+                } else if (typeof lastMessage === 'string') {
+                    // Old format: lastMessage is a string - need to determine sender differently
+                    messageText = lastMessage;
+                    messageTimestamp = chatData.lastTimestamp;
                     
-                    const notificationId = `chat_${chatData.id}`;
+                    // For old format, check if the current user is NOT the last person to update the chat
+                    // This is a heuristic - if there are 2 participants and one is current user,
+                    // assume the message is from the other participant
+                    const participants = chatData.participants || [];
+                    const otherParticipant = participants.find(id => id !== currentUser.uid);
                     
-                    // Check if this notification has been dismissed
-                    if (!dismissedChatNotifications.has(notificationId)) {
-                        console.log('✅ Adding chat notification for:', chatData.id);
+                    if (otherParticipant) {
+                        messageSenderId = otherParticipant; // Assume message is from other participant
+                    } else {
+                        console.log('⚠️ Cannot determine sender for old format message in chat:', chatData.id);
+                        return; // Skip if we can't determine sender
+                    }
+                } else {
+                    console.log('⚠️ Invalid lastMessage format in chat:', chatData.id, lastMessage);
+                    return;
+                }
+                
+                // Only show as notification if:
+                // 1. There's a message
+                // 2. Message is not from current user (if we can determine sender)
+                // 3. Chat has recent activity
+                if (messageText && 
+                    messageSenderId !== currentUser.uid && 
+                    messageTimestamp) {
+                    
+                    // For new messages: create a more specific ID based on message timestamp or content
+                    // This ensures new messages from the same chat can be shown again
+                    const messageTime = messageTimestamp?.toDate?.() || new Date(messageTimestamp);
+                    const messageKey = `chat_${chatData.id}_${messageTime.getTime()}`;
+                    const specificNotificationDismissed = dismissedChatNotifications.has(messageKey);
+                    
+                    // Only show notification if this specific message hasn't been dismissed
+                    // and the message is relatively recent (within 24 hours)
+                    const now = new Date();
+                    const timeDiff = now - messageTime;
+                    const isRecent = timeDiff < 24 * 60 * 60 * 1000; // 24 hours
+                    
+                    const shouldShow = !specificNotificationDismissed && isRecent;
+                    
+                    if (shouldShow) {
+                        console.log('✅ Adding chat notification for:', chatData.id, {
+                            messageKey,
+                            messageTime: messageTime.toLocaleString(),
+                            senderCheck: `${messageSenderId} !== ${currentUser.uid}`
+                        });
+                        
+                        // Get sender name based on role
+                        let senderName = 'User';
+                        if (userRole === 'admin') {
+                            // Admin sees message from student/parent
+                            senderName = lastMessage?.senderName || 
+                                        lastMessage?.senderRole === 'student' ? 'Student' : 
+                                        lastMessage?.senderRole === 'parent' ? 'Parent' : 
+                                        'User';
+                        } else {
+                            // Student/parent sees message from admin
+                            senderName = 'Admin';
+                        }
+                        
                         chatNotifs.push({
-                            id: notificationId,
+                            id: messageKey, // Use message-specific key instead of just chat ID
                             type: 'chat_message',
-                            title: userRole === 'admin' ? 
-                                `New message from ${chatData.userDisplayName || lastMessage.senderName || 'User'}` :
-                                'New message from Admin',
-                            message: lastMessage.text || 'New message received',
-                            createdAt: lastMessage.timestamp,
+                            title: `New message from ${senderName}`,
+                            message: messageText.length > 50 ? messageText.substring(0, 50) + '...' : messageText,
+                            createdAt: messageTimestamp,
                             read: false,
                             data: {
                                 chatId: chatData.id,
-                                senderId: lastMessage.senderId,
-                                messageId: lastMessage.id
+                                senderId: messageSenderId,
+                                messageId: lastMessage?.id
                             }
                         });
                     } else {
-                        console.log('⏭️ Skipping dismissed chat notification for:', chatData.id);
+                        console.log('⏭️ Skipping chat notification for:', chatData.id, {
+                            reason: specificNotificationDismissed ? 'Already dismissed' : 
+                                   !isRecent ? 'Too old' : 'Unknown',
+                            messageAge: timeDiff ? `${Math.round(timeDiff / 60000)} minutes` : 'unknown',
+                            messageKey
+                        });
                     }
                 } else {
                     console.log('⏭️ Skipping chat notification for:', chatData.id, {
-                        reason: !lastMessage ? 'No last message' : 
-                               lastMessage.senderId === currentUser.uid ? 'Message from current user' :
-                               lastMessage.readBy?.includes(currentUser.uid) ? 'Already read' : 'Unknown'
+                        reason: !messageText ? 'No message text' : 
+                               messageSenderId === currentUser.uid ? 'Message from current user' :
+                               !messageTimestamp ? 'No timestamp' : 'Unknown'
                     });
                 }
             });
@@ -265,13 +391,24 @@ const NotificationDropdown = ({ onOpenChat }) => {
 
     const handleNotificationClick = async (notification) => {
         try {
+            console.log('🔔 NotificationDropdown: Handling notification click:', notification.id, notification.type);
+            
             // Handle chat notifications differently (they're not stored in DB)
             if (notification.type === 'chat_message') {
                 // Mark as dismissed to prevent showing again
-                setDismissedChatNotifications(prev => new Set([...prev, notification.id]));
+                setDismissedChatNotifications(prev => {
+                    const newSet = new Set([...prev, notification.id]);
+                    console.log('✅ Chat notification dismissed:', notification.id);
+                    return newSet;
+                });
                 
-                // Remove from local chat notifications when clicked
-                setChatNotifications(prev => prev.filter(n => n.id !== notification.id));
+                // Remove from local chat notifications immediately
+                setChatNotifications(prev => {
+                    const updated = prev.filter(n => n.id !== notification.id);
+                    console.log('🔄 Chat notifications updated, remaining:', updated.length);
+                    return updated;
+                });
+                
                 handleNotificationAction(notification);
                 return;
             }
@@ -291,7 +428,7 @@ const NotificationDropdown = ({ onOpenChat }) => {
             // Handle different notification types
             handleNotificationAction(notification);
         } catch (error) {
-            console.error('Error handling notification click:', error);
+            console.error('❌ Error handling notification click:', error);
         }
     };
 
@@ -403,13 +540,22 @@ const NotificationDropdown = ({ onOpenChat }) => {
         
         try {
             setLoading(true);
+            console.log('🗑️ NotificationDropdown: Deleting notification:', notificationId);
             
-            // Check if it's a chat notification (temporary, not stored in DB)
-            if (notificationId.startsWith('chat_')) {
+            // Check if it's a chat notification (contains chat_ prefix)
+            if (notificationId.includes('chat_')) {
                 // For chat notifications, mark as dismissed permanently and remove from local state
-                setDismissedChatNotifications(prev => new Set([...prev, notificationId]));
-                setChatNotifications(prev => prev.filter(n => n.id !== notificationId));
-                console.log('✅ Chat notification dismissed permanently:', notificationId);
+                setDismissedChatNotifications(prev => {
+                    const newSet = new Set([...prev, notificationId]);
+                    console.log('✅ Chat notification deleted and dismissed permanently:', notificationId);
+                    return newSet;
+                });
+                
+                setChatNotifications(prev => {
+                    const updated = prev.filter(n => n.id !== notificationId);
+                    console.log('🔄 Chat notifications after deletion:', updated.length);
+                    return updated;
+                });
                 return;
             }
             
@@ -428,7 +574,7 @@ const NotificationDropdown = ({ onOpenChat }) => {
                 setUnreadCount(prev => Math.max(0, prev - 1));
             }
             
-            console.log('✅ Notification deleted and dismissed permanently:', notificationId);
+            console.log('✅ Regular notification deleted and dismissed permanently:', notificationId);
         } catch (error) {
             console.error('❌ Error deleting notification:', error);
         } finally {
