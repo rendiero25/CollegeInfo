@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { 
     collection, 
     query, 
@@ -118,31 +119,33 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
 
     if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 z-50 bg-black/95">
-            <div className="w-full h-full bg-gray-50 flex flex-col">
-                {/* Header */}
-                <div className="flex items-center justify-between p-6 bg-blue-500 text-white border-b">
-                    <div className="flex items-center gap-3">
-                        <FaComments className="w-6 h-6" />
-                        <h3 className="text-xl font-semibold">Chat with {userName}</h3>
+    return createPortal(
+        <div className="fixed inset-0 bg-black/80 bg-opacity-80 flex items-center justify-center p-4 z-[9999]">
+            <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[95vh] overflow-hidden shadow-2xl transform transition-all duration-300 scale-100">
+                {/* Header dengan background gradient seperti UniversityModal */}
+                <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-4">
+                    <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-4">
+                            <FaComments className="w-6 h-6 text-white" />
+                            <h2 className="text-2xl font-bold text-white">Chat with {userName}</h2>
+                        </div>
+                        <button
+                            onClick={onClose}
+                            className="text-white hover:text-gray-200 transition-colors p-2 hover:bg-white hover:bg-opacity-20 rounded-full"
+                        >
+                            <FaTimes className="w-6 h-6" />
+                        </button>
                     </div>
-                    <button
-                        onClick={onClose}
-                        className="text-white hover:text-gray-200 transition-colors p-2 rounded-full hover:bg-white/10"
-                    >
-                        <FaTimes className="w-6 h-6" />
-                    </button>
                 </div>
 
-                {/* Messages Area */}
-                <div className="flex-1 overflow-y-auto bg-gray-50">
-                    <div className="max-w-4xl mx-auto p-6">
+                {/* Messages Area dengan overflow yang sama seperti UniversityModal */}
+                <div className="flex-1 h-96 overflow-y-auto bg-gray-50">
+                    <div className="p-6">
                         {messages.length === 0 ? (
                             <div className="text-center text-gray-500 py-12">
                                 <FaComments className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-                                <p className="text-xl font-medium mb-2">No messages yet</p>
-                                <p className="text-base">Start the conversation with {userName}</p>
+                                <p className="text-xl font-medium mb-2 text-gray-700">No messages yet</p>
+                                <p className="text-base text-gray-500">Start the conversation with {userName}</p>
                             </div>
                         ) : (
                             <div className="space-y-4">
@@ -156,23 +159,23 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
                                     }`}
                                 >
                                     <div
-                                        className={`max-w-xs px-3 py-2 rounded-lg ${
+                                        className={`max-w-md px-4 py-3 rounded-2xl shadow-sm ${
                                             message.senderId === currentUser.uid
-                                                ? 'bg-blue-500 text-white'
-                                                : 'bg-white text-gray-800 border'
+                                                ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white'
+                                                : 'bg-white text-gray-800 border border-gray-200'
                                         }`}
                                     >
-                                        <p className="text-sm">{message.content}</p>
+                                        <p className="text-sm leading-relaxed">{message.content}</p>
                                         <p
-                                            className={`text-xs mt-1 ${
+                                            className={`text-xs mt-2 ${
                                                 message.senderId === currentUser.uid
-                                                    ? 'text-blue-100'
+                                                    ? 'text-white text-opacity-80'
                                                     : 'text-gray-500'
                                             }`}
                                         >
                                             {formatTime(message.timestamp)}
                                             {message.senderId === currentUser.uid && (
-                                                <span className="ml-1">
+                                                <span className="ml-2">
                                                     {message.seen ? '✓✓' : '✓'}
                                                 </span>
                                             )}
@@ -185,31 +188,31 @@ const ChatPopup = ({ isOpen, onClose, chatId, userName }) => {
                     </div>
                 </div>
 
-                {/* Input Area */}
-                <div className="border-t bg-white">
-                    <div className="max-w-4xl mx-auto p-6">
-                        <form onSubmit={handleSendMessage}>
-                            <div className="flex gap-3">
-                                <input
-                                    type="text"
-                                    value={newMessage}
-                                    onChange={(e) => setNewMessage(e.target.value)}
-                                    placeholder="Type your message..."
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={!newMessage.trim()}
-                                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <FaPaperPlane className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+                {/* Input Area dengan style seperti UniversityModal */}
+                <div className="border-t border-gray-200 bg-white px-6 py-4">
+                    <form onSubmit={handleSendMessage}>
+                        <div className="flex gap-3">
+                            <input
+                                type="text"
+                                value={newMessage}
+                                onChange={(e) => setNewMessage(e.target.value)}
+                                placeholder="Type your message..."
+                                className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                            />
+                            <button
+                                type="submit"
+                                disabled={!newMessage.trim()}
+                                className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center gap-2 font-medium"
+                            >
+                                <FaPaperPlane className="w-4 h-4" />
+                                Send
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
     FaDatabase,
     FaPlus,
@@ -1249,8 +1250,8 @@ const ManageMetadata = () => {
             </div>
 
             {/* Collection Modal */}
-            {isCollectionModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            {isCollectionModalOpen && createPortal(
+                <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white max-w-md w-full rounded-xl">
                         <div className="p-6 border-b border-gray-200">
                             <h3 className="text-lg font-semibold text-gray-900">
@@ -1314,12 +1315,13 @@ const ManageMetadata = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* Item Modal */}
-            {isItemModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            {isItemModalOpen && createPortal(
+                <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white max-w-md w-full rounded-xl">
                         <div className="p-6 border-b border-gray-200">
                             <h3 className="text-lg font-semibold text-gray-900">
@@ -1366,12 +1368,13 @@ const ManageMetadata = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* Sub-Item Modal */}
-            {isSubItemModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            {isSubItemModalOpen && createPortal(
+                <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white max-w-md w-full rounded-xl">
                         <div className="p-6 border-b border-gray-200">
                             <h3 className="text-lg font-semibold text-gray-900">
@@ -1420,7 +1423,8 @@ const ManageMetadata = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* CSV Upload Modal */}

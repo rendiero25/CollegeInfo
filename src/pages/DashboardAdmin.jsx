@@ -1110,8 +1110,8 @@ const DashboardAdmin = () => {
                                         className={`${
                                             activeTab === item.id
                                                 ? 'bg-primary text-white'
-                                                : 'bg-white text-black border-gray2nd hover:bg-gray-50'
-                                        } cursor-pointer border-1 py-1 px-4 rounded-full transition-all duration-300 hover:scale-105 ${!isInitializing ? 'animate-slideUp' : ''}`}
+                                                : 'bg-white text-black border-gray2nd hover:bg-primary hover:text-white'
+                                        } cursor-pointer border-1 py-1 px-4 rounded-full transition-colors duration-300 ${!isInitializing ? 'animate-slideUp' : ''}`}
                                     >
                                         {/*<item.icon className="text-xl" />*/}
                                         <span className="text-lg text-center font-semibold">{item.title}</span>

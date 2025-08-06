@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { FaTimes, FaImage, FaEdit, FaCheck } from 'react-icons/fa';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -731,36 +732,35 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
     if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 bg-black/80 z-50">
-            <div className="w-full h-full bg-gray-50 flex flex-col">
+    // Use createPortal to render modal outside of any container constraints
+    return createPortal(
+        <div className="fixed inset-0 bg-black/80 bg-opacity-80 flex items-center justify-center p-4 z-[9999]">
+            <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[95vh] overflow-hidden shadow-2xl transform transition-all duration-300 scale-100">
                 {/* Header dengan background putih */}
-                <div className="bg-white border-b border-gray-200 shadow-sm">
-                    <div className="flex justify-between items-center p-6">
+                <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-4">
+                    <div className="flex justify-between items-center">
                         <div className="flex items-center gap-4">
-                            <h2 className="text-3xl font-bold text-gray-800">
+                            <h2 className="text-2xl font-bold text-white">
                                 {university ? 'Edit University' : 'Add New University'}
                             </h2>
-                            {university && (
-                                <span className="px-3 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full">
-                                    Editing: {university.name}
+                            {/* {university && (
+                                <span className="px-3 py-1 bg-opacity-20 text-white text-sm font-medium rounded-full">
+                                    {university.name}
                                 </span>
-                            )}
+                            )} */}
                         </div>
                         <button
                             onClick={onClose}
-                            className="flex items-center gap-2 text-gray-500 hover:text-gray-700 transition-colors p-3 hover:bg-gray-100 rounded-lg"
+                            className="text-white hover:text-gray-200 transition-colors p-2 hover:bg-white hover:bg-opacity-20 rounded-full"
                         >
                             <FaTimes className="text-xl" />
-                            <span className="hidden sm:inline font-medium">Close</span>
                         </button>
                     </div>
                 </div>
 
                 {/* Content area yang scrollable */}
-                <div className="flex-1 overflow-y-auto">
-                    <div className="max-w-7xl mx-auto p-8">
-                        <div className="bg-white rounded-xl shadow-lg p-8">
+                <div className="overflow-y-auto max-h-[calc(95vh-5rem)]">
+                    <div className="p-8">
                         <form onSubmit={handleSubmit} className="space-y-6">
                     {/* General Error Message */}
                     {errors.general && (
@@ -1437,11 +1437,11 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         </button>
                     </div>
                 </form>
-                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

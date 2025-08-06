@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { collection, getDocs, doc, getDoc, query, orderBy } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import {
@@ -548,101 +549,102 @@ const UserModal = ({ isOpen, onClose, user }) => {
         }
     };
 
-    return (
-        <div className="fixed inset-0 z-50 bg-black/95">
-            <div className="w-full h-full bg-gray-50 flex flex-col">
-                {/* Header */}
-                <div className="bg-white border-b border-gray-200 px-8 py-6 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <div className="h-16 w-16 rounded-full bg-blue-500 flex items-center justify-center">
-                            <FaUser className="text-white text-2xl" />
+    return createPortal(
+        <div className="fixed inset-0 bg-black/80 bg-opacity-80 flex items-center justify-center p-4 z-[9999]">
+            <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[95vh] overflow-hidden shadow-2xl transform transition-all duration-300 scale-100">
+                {/* Header với background gradient */}
+                <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-4">
+                    <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-4">
+                            <div className="h-12 w-12 rounded-full bg-white bg-opacity-20 flex items-center justify-center">
+                                <FaUser className="text-white text-xl" />
+                            </div>
+                            <div>
+                                <h2 className="text-2xl font-bold text-white">
+                                    {user.name || 'No Name'}
+                                </h2>
+                                <p className="text-blue-100 text-sm">{user.email}</p>
+                            </div>
                         </div>
-                        <div>
-                            <h2 className="text-2xl font-bold text-gray-900">
-                                {user.name || 'No Name'}
-                            </h2>
-                            <p className="text-gray-600 text-lg">{user.email}</p>
-                            <p className="text-gray-500">{formatFullAddress()}</p>
-                        </div>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 transition-colors p-3 rounded-full hover:bg-gray-100"
-                    >
-                        <FaTimes className="w-6 h-6" />
-                    </button>
-                </div>
-
-                {/* Tabs */}
-                <div className="border-b border-gray-200 bg-white">
-                    <nav className="flex space-x-8 px-8 max-w-7xl mx-auto">
-                        <button
-                            onClick={() => setActiveTab('details')}
-                            className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                                activeTab === 'details'
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            <FaUser className="inline mr-2" />
-                            Details
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('applications')}
-                            className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                                activeTab === 'applications'
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            <FaFileAlt className="inline mr-2" />
-                            Applications ({getApplicationStatus().length})
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('preferences')}
-                            className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                                activeTab === 'preferences'
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            <FaBookmark className="inline mr-2" />
-                            Bookmarks ({getPreferences().length})
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('activities')}
-                            className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                                activeTab === 'activities'
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            <FaHistory className="inline mr-2" />
-                            Activities ({getActivityLogs().length})
-                        </button>
-                    </nav>
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto">
-                    <div className="max-w-7xl mx-auto p-8 bg-white rounded-xl shadow-lg my-8">
-                        {renderTabContent()}
-                    </div>
-                </div>
-
-                {/* Footer */}
-                <div className="px-8 py-6 border-t border-gray-200 bg-white">
-                    <div className="max-w-7xl mx-auto flex justify-end">
                         <button
                             onClick={onClose}
-                            className="px-6 py-3 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                            className="text-white hover:text-gray-200 transition-colors p-2 hover:bg-white hover:bg-opacity-20 rounded-full"
                         >
-                            Close
+                            <FaTimes className="text-xl" />
                         </button>
+                    </div>
+                </div>
+
+                {/* Content area yang scrollable */}
+                <div className="overflow-y-auto max-h-[calc(95vh-5rem)]">
+                    {/* Tabs */}
+                    <div className="border-b border-gray-200 bg-gray-50 px-6 py-2">
+                        <nav className="flex space-x-6">
+                            <button
+                                onClick={() => setActiveTab('details')}
+                                className={`py-3 px-4 rounded-lg font-medium text-sm transition-colors ${
+                                    activeTab === 'details'
+                                        ? 'bg-blue-500 text-white'
+                                        : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+                                }`}
+                            >
+                                <FaUser className="inline mr-2" />
+                                Details
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('applications')}
+                                className={`py-3 px-4 rounded-lg font-medium text-sm transition-colors ${
+                                    activeTab === 'applications'
+                                        ? 'bg-blue-500 text-white'
+                                        : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+                                }`}
+                            >
+                                <FaFileAlt className="inline mr-2" />
+                                Applications ({getApplicationStatus().length})
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('preferences')}
+                                className={`py-3 px-4 rounded-lg font-medium text-sm transition-colors ${
+                                    activeTab === 'preferences'
+                                        ? 'bg-blue-500 text-white'
+                                        : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+                                }`}
+                            >
+                                <FaBookmark className="inline mr-2" />
+                                Bookmarks ({getPreferences().length})
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('activities')}
+                                className={`py-3 px-4 rounded-lg font-medium text-sm transition-colors ${
+                                    activeTab === 'activities'
+                                        ? 'bg-blue-500 text-white'
+                                        : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+                                }`}
+                            >
+                                <FaHistory className="inline mr-2" />
+                                Activities ({getActivityLogs().length})
+                            </button>
+                        </nav>
+                    </div>
+
+                    {/* Content */}
+                    <div className="p-8">
+                        {renderTabContent()}
+                        
+                        {/* Footer buttons integrated into content */}
+                        <div className="flex justify-end gap-3 pt-6 mt-6 border-t">
+                            <button
+                                onClick={onClose}
+                                className="px-6 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 focus:ring-2 focus:ring-gray-400 transition-colors"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

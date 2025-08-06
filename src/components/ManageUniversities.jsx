@@ -425,351 +425,366 @@ const ManageUniversities = () => {
     };
 
     return (
-        <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
-            {/* Header */}
-            <div className="p-6 border-b border-gray-200">
-                <div className="flex justify-between items-center mb-6">
-                    <div>
-                        <h2 className="text-xl font-bold text-black flex items-center gap-2">
-                            <FaUniversity className="text-black" />
-                            Manage Universities
-                        </h2>
-                        <p className="text-gray mt-1">
-                            Add, edit, and manage university information
-                            {filteredUniversities.length > 0 && (
-                                <span className="ml-2">({filteredUniversities.length} total universities)</span>
-                            )}
-                        </p>
+        <>
+            <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
+                {/* Header */}
+                <div className="p-6 border-b border-gray-200">
+                    <div className="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 className="text-xl font-bold text-black flex items-center gap-2">
+                                <FaUniversity className="text-black" />
+                                Manage Universities
+                            </h2>
+                            <p className="text-gray mt-1">
+                                Add, edit, and manage university information
+                                {filteredUniversities.length > 0 && (
+                                    <span className="ml-2">({filteredUniversities.length} total universities)</span>
+                                )}
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <button
+                                onClick={() => setIsCSVModalOpen(true)}
+                                className="cursor-pointer flex items-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors ease duration-500"
+                            >
+                                <FaUpload />
+                                Add with CSV
+                            </button>
+                            <button
+                                onClick={() => {
+                                    setSelectedUniversity(null);
+                                    setIsModalOpen(true);
+                                }}
+                                className="cursor-pointer flex items-center gap-2 px-6 py-3 bg-secondary text-white rounded-lg hover:bg-primary transition-colors ease duration-500"
+                            >
+                                <FaPlus />
+                                Add University
+                            </button>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={() => setIsCSVModalOpen(true)}
-                            className="cursor-pointer flex items-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors ease duration-500"
+
+                    {/* Filters and Pagination Info */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div className="relative">
+                            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            <input
+                                type="text"
+                                placeholder="Search universities..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            />
+                        </div>
+
+                        <select
+                            value={countryFilter}
+                            onChange={(e) => setCountryFilter(e.target.value)}
+                            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         >
-                            <FaUpload />
-                            Add with CSV
-                        </button>
-                        <button
-                            onClick={() => {
-                                setSelectedUniversity(null);
-                                setIsModalOpen(true);
-                            }}
-                            className="cursor-pointer flex items-center gap-2 px-6 py-3 bg-secondary text-white rounded-lg hover:bg-primary transition-colors ease duration-500"
+                            <option value="">All Countries</option>
+                            {getUniqueCountries().map(country => (
+                                <option key={country} value={country}>{country}</option>
+                            ))}
+                        </select>
+
+                        <select
+                            value={scholarshipFilter}
+                            onChange={(e) => setScholarshipFilter(e.target.value)}
+                            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         >
-                            <FaPlus />
-                            Add University
-                        </button>
+                            <option value="">All Scholarships</option>
+                            <option value="has-scholarships">Has Scholarships</option>
+                            <option value="no-scholarships">No Scholarships</option>
+                        </select>
                     </div>
+
+                    {/* Sorting Info */}
+                    {sortConfig.key && (
+                        <div className="text-sm text-gray-500 mb-2">
+                            Sorted by: <span className="font-medium capitalize">{sortConfig.key}</span>
+                            <span className="ml-1">({sortConfig.direction === 'asc' ? 'A-Z / Low-High' : 'Z-A / High-Low'})</span>
+                            <button
+                                onClick={() => setSortConfig({ key: null, direction: 'asc' })}
+                                className="ml-2 text-blue-500 hover:text-blue-700 underline"
+                            >
+                                Clear sorting
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Pagination Info */}
+                    {filteredUniversities.length > ITEMS_PER_PAGE && (
+                        <div className="text-sm text-gray-500">
+                            Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredUniversities.length)} of {filteredUniversities.length} universities
+                        </div>
+                    )}
                 </div>
 
-                {/* Filters and Pagination Info */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <div className="relative">
-                        <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                        <input
-                            type="text"
-                            placeholder="Search universities..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        />
-                    </div>
-
-                    <select
-                        value={countryFilter}
-                        onChange={(e) => setCountryFilter(e.target.value)}
-                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    >
-                        <option value="">All Countries</option>
-                        {getUniqueCountries().map(country => (
-                            <option key={country} value={country}>{country}</option>
-                        ))}
-                    </select>
-
-                    <select
-                        value={scholarshipFilter}
-                        onChange={(e) => setScholarshipFilter(e.target.value)}
-                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    >
-                        <option value="">All Scholarships</option>
-                        <option value="has-scholarships">Has Scholarships</option>
-                        <option value="no-scholarships">No Scholarships</option>
-                    </select>
-                </div>
-
-                {/* Sorting Info */}
-                {sortConfig.key && (
-                    <div className="text-sm text-gray-500 mb-2">
-                        Sorted by: <span className="font-medium capitalize">{sortConfig.key}</span>
-                        <span className="ml-1">({sortConfig.direction === 'asc' ? 'A-Z / Low-High' : 'Z-A / High-Low'})</span>
-                        <button
-                            onClick={() => setSortConfig({ key: null, direction: 'asc' })}
-                            className="ml-2 text-blue-500 hover:text-blue-700 underline"
-                        >
-                            Clear sorting
-                        </button>
+                {/* Error Message */}
+                {error && (
+                    <div className="mx-6 mt-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+                        {error}
                     </div>
                 )}
 
-                {/* Pagination Info */}
-                {filteredUniversities.length > ITEMS_PER_PAGE && (
-                    <div className="text-sm text-gray-500">
-                        Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredUniversities.length)} of {filteredUniversities.length} universities
-                    </div>
-                )}
-            </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="mx-6 mt-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
-                    {error}
-                </div>
-            )}
-
-            {/* Universities Table */}
-            <div className="overflow-x-auto">
-                {filteredUniversities.length === 0 ? (
-                    <div className="text-center py-12">
-                        <FaUniversity className="text-6xl text-gray-300 mx-auto mb-4" />
-                        <h3 className="text-lg font-medium text-gray-500 mb-2">
-                            {universities.length === 0 ? 'No universities found' : 'No universities match your filters'}
-                        </h3>
-                        <p className="text-gray-400">
-                            {universities.length === 0
-                                ? 'Start by adding your first university'
-                                : 'Try adjusting your search or filter criteria'
-                            }
-                        </p>
-                    </div>
-                ) : (
-                    <table className="w-full">
-                        <thead className="bg-gray-50">
-                        <tr>
-                            <th
-                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-                                onClick={() => handleSort('name')}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span>University</span>
-                                    {getSortIcon('name')}
-                                </div>
-                            </th>
-                            <th
-                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-                                onClick={() => handleSort('country')}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span>Country</span>
-                                    {getSortIcon('country')}
-                                </div>
-                            </th>
-                            <th
-                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-                                onClick={() => handleSort('ranking')}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span>Ranking</span>
-                                    {getSortIcon('ranking')}
-                                </div>
-                            </th>
-                            <th
-                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-                                onClick={() => handleSort('tuitionFee')}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span>Tuition Fee</span>
-                                    {getSortIcon('tuitionFee')}
-                                </div>
-                            </th>
-                            <th
-                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-                                onClick={() => handleSort('scholarships')}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span>Scholarships</span>
-                                    {getSortIcon('scholarships')}
-                                </div>
-                            </th>
-                            <th
-                                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-                                onClick={() => handleSort('programs')}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span>Programs</span>
-                                    {getSortIcon('programs')}
-                                </div>
-                            </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Actions
-                            </th>
-                        </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200">
-                        {displayedUniversities.map((university) => (
-                            <tr key={university.id} className="hover:bg-gray-50">
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center">
-                                        {university.image && (
-                                            <img
-                                                src={university.image}
-                                                alt={university.name || 'University'}
-                                                className="w-12 h-12 rounded-lg object-cover mr-4"
-                                                onError={(e) => {
-                                                    e.target.style.display = 'none';
-                                                }}
-                                            />
-                                        )}
-                                        <div>
-                                            <div className="text-sm font-medium text-gray-900">
-                                                {university.name || 'Unnamed University'}
-                                            </div>
-                                            <div className="text-sm text-gray-500">
-                                                {university.majors && university.majors.length > 0
-                                                    ? (() => {
-                                                        // Handle new format: array of {majorName, majorRanking}
-                                                        let majorNames = [];
-                                                        if (typeof university.majors[0] === 'object' && university.majors[0].majorName) {
-                                                            // New format
-                                                            majorNames = university.majors.map(major => major.majorName);
-                                                        } else {
-                                                            // Old format (array of strings)
-                                                            majorNames = university.majors;
-                                                        }
-                                                        return majorNames.slice(0, 2).join(', ') +
-                                                            (majorNames.length > 2 ? '...' : '');
-                                                    })()
-                                                    : 'No majors listed'
-                                                }
+                {/* Universities Table */}
+                <div className="overflow-x-auto">
+                    {filteredUniversities.length === 0 ? (
+                        <div className="text-center py-12">
+                            <FaUniversity className="text-6xl text-gray-300 mx-auto mb-4" />
+                            <h3 className="text-lg font-medium text-gray-500 mb-2">
+                                {universities.length === 0 ? 'No universities found' : 'No universities match your filters'}
+                            </h3>
+                            <p className="text-gray-400">
+                                {universities.length === 0
+                                    ? 'Start by adding your first university'
+                                    : 'Try adjusting your search or filter criteria'
+                                }
+                            </p>
+                        </div>
+                    ) : (
+                        <table className="w-full">
+                            <thead className="bg-gray-50">
+                            <tr>
+                                <th
+                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                    onClick={() => handleSort('name')}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span>University</span>
+                                        {getSortIcon('name')}
+                                    </div>
+                                </th>
+                                <th
+                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                    onClick={() => handleSort('country')}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span>Country</span>
+                                        {getSortIcon('country')}
+                                    </div>
+                                </th>
+                                <th
+                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                    onClick={() => handleSort('ranking')}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span>Ranking</span>
+                                        {getSortIcon('ranking')}
+                                    </div>
+                                </th>
+                                <th
+                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                    onClick={() => handleSort('tuitionFee')}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span>Tuition Fee</span>
+                                        {getSortIcon('tuitionFee')}
+                                    </div>
+                                </th>
+                                <th
+                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                    onClick={() => handleSort('scholarships')}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span>Scholarships</span>
+                                        {getSortIcon('scholarships')}
+                                    </div>
+                                </th>
+                                <th
+                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                    onClick={() => handleSort('programs')}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span>Programs</span>
+                                        {getSortIcon('programs')}
+                                    </div>
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Actions
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-200">
+                            {displayedUniversities.map((university) => (
+                                <tr key={university.id} className="hover:bg-gray-50">
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center">
+                                            {university.image && (
+                                                <img
+                                                    src={university.image}
+                                                    alt={university.name || 'University'}
+                                                    className="w-12 h-12 rounded-lg object-cover mr-4"
+                                                    onError={(e) => {
+                                                        e.target.style.display = 'none';
+                                                    }}
+                                                />
+                                            )}
+                                            <div>
+                                                <div className="text-sm font-medium text-gray-900">
+                                                    {university.name || 'Unnamed University'}
+                                                </div>
+                                                <div className="text-sm text-gray-500">
+                                                    {university.majors && university.majors.length > 0
+                                                        ? (() => {
+                                                            // Handle new format: array of {majorName, majorRanking}
+                                                            let majorNames = [];
+                                                            if (typeof university.majors[0] === 'object' && university.majors[0].majorName) {
+                                                                // New format
+                                                                majorNames = university.majors.map(major => major.majorName);
+                                                            } else {
+                                                                // Old format (array of strings)
+                                                                majorNames = university.majors;
+                                                            }
+                                                            return majorNames.slice(0, 2).join(', ') +
+                                                                (majorNames.length > 2 ? '...' : '');
+                                                        })()
+                                                        : 'No majors listed'
+                                                    }
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center text-sm text-gray-900">
-                                        <FaGlobe className="text-gray-400 mr-2" />
-                                        {university.country || 'Unknown'}
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center text-sm text-gray-900">
-                                        <FaTrophy className="text-yellow-500 mr-2" />
-                                        #{university.ranking || 'N/A'}
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center text-sm text-gray-900">
-                                        <FaDollarSign className="text-green-500 mr-1" />
-                                        {formatCurrency(university.tuitionFee)}
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center">
-                                        <FaGraduationCap className="text-purple-500 mr-2" />
-                                        <span className={`px-2 py-1 text-xs rounded-full ${
-                                            university.scholarships && university.scholarships.length > 0
-                                                ? 'bg-green-100 text-green-800'
-                                                : 'bg-gray-100 text-gray-800'
-                                        }`}>
-                                            {university.scholarships && university.scholarships.length > 0
-                                                ? `${university.scholarships.length} Available`
-                                                : 'None'
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center text-sm text-gray-900">
+                                            <FaGlobe className="text-gray-400 mr-2" />
+                                            {university.country || 'Unknown'}
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center text-sm text-gray-900">
+                                            <FaTrophy className="text-yellow-500 mr-2" />
+                                            #{university.ranking || 'N/A'}
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center text-sm text-gray-900">
+                                            <FaDollarSign className="text-green-500 mr-1" />
+                                            {formatCurrency(university.tuitionFee)}
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center">
+                                            <FaGraduationCap className="text-purple-500 mr-2" />
+                                            <span className={`px-2 py-1 text-xs rounded-full ${
+                                                university.scholarships && university.scholarships.length > 0
+                                                    ? 'bg-green-100 text-green-800'
+                                                    : 'bg-gray-100 text-gray-800'
+                                            }`}>
+                                                {university.scholarships && university.scholarships.length > 0
+                                                    ? `${university.scholarships.length} Available`
+                                                    : 'None'
+                                                }
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="text-sm text-gray-900">
+                                            {university.programs && university.programs.length > 0
+                                                ? university.programs.slice(0, 2).join(', ') +
+                                                (university.programs.length > 2 ? '...' : '')
+                                                : 'No programs'
                                             }
-                                        </span>
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm text-gray-900">
-                                        {university.programs && university.programs.length > 0
-                                            ? university.programs.slice(0, 2).join(', ') +
-                                            (university.programs.length > 2 ? '...' : '')
-                                            : 'No programs'
-                                        }
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => handleEditUniversity(university)}
-                                            className="text-blue-600 hover:text-blue-900 p-1 rounded"
-                                            title="Edit"
-                                        >
-                                            <FaEdit />
-                                        </button>
-                                        <button
-                                            onClick={() => handleDeleteUniversity(university.id)}
-                                            className={`p-2 rounded transition-colors ${
-                                                deleteConfirm === university.id
-                                                    ? 'text-white bg-red-600 hover:bg-red-700'
-                                                    : 'text-red-600 hover:text-red-900 hover:bg-red-50'
-                                            }`}
-                                            title={deleteConfirm === university.id ? 'Click again to confirm deletion' : 'Delete university'}
-                                        >
-                                            <FaTrash />
-                                            {deleteConfirm === university.id && (
-                                                <span className="ml-1 text-xs">Confirm?</span>
-                                            )}
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                        </tbody>
-                    </table>
-                )}
-            </div>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                onClick={() => handleEditUniversity(university)}
+                                                className="text-blue-600 hover:text-blue-900 p-1 rounded"
+                                                title="Edit"
+                                            >
+                                                <FaEdit />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDeleteUniversity(university.id)}
+                                                className={`p-2 rounded transition-colors ${
+                                                    deleteConfirm === university.id
+                                                        ? 'text-white bg-red-600 hover:bg-red-700'
+                                                        : 'text-red-600 hover:text-red-900 hover:bg-red-50'
+                                                }`}
+                                                title={deleteConfirm === university.id ? 'Click again to confirm deletion' : 'Delete university'}
+                                            >
+                                                <FaTrash />
+                                                {deleteConfirm === university.id && (
+                                                    <span className="ml-1 text-xs">Confirm?</span>
+                                                )}
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
 
-            {/* Pagination */}
-            {filteredUniversities.length > ITEMS_PER_PAGE && (
-                <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-                    <div className="flex items-center text-sm text-gray-500">
-                        Page {currentPage} of {totalPages}
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        {/* Previous Button */}
-                        <button
-                            onClick={() => handlePageChange(currentPage - 1)}
-                            disabled={currentPage === 1}
-                            className={`px-3 py-2 rounded-lg border ${
-                                currentPage === 1
-                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
-                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                            }`}
-                        >
-                            <FaChevronLeft className="text-sm" />
-                        </button>
-
-                        {/* Page Numbers */}
-                        {getPageNumbers().map((pageNum) => (
+                {/* Pagination */}
+                {filteredUniversities.length > ITEMS_PER_PAGE && (
+                    <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                        <div className="flex items-center text-sm text-gray-500">
+                            Page {currentPage} of {totalPages}
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            {/* Previous Button */}
                             <button
-                                key={pageNum}
-                                onClick={() => handlePageChange(pageNum)}
-                                className={`px-3 py-2 rounded-lg border text-sm ${
-                                    currentPage === pageNum
-                                        ? 'border-blue-500 bg-blue-500 text-white'
+                                onClick={() => handlePageChange(currentPage - 1)}
+                                disabled={currentPage === 1}
+                                className={`px-3 py-2 rounded-lg border ${
+                                    currentPage === 1
+                                        ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                                         : 'border-gray-300 text-gray-700 hover:bg-gray-50'
                                 }`}
                             >
-                                {pageNum}
+                                <FaChevronLeft className="text-sm" />
                             </button>
-                        ))}
 
-                        {/* Next Button */}
-                        <button
-                            onClick={() => handlePageChange(currentPage + 1)}
-                            disabled={currentPage === totalPages}
-                            className={`px-3 py-2 rounded-lg border ${
-                                currentPage === totalPages
-                                    ? 'border-gray-200 text-gray-400 cursor-not-allowed'
-                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                            }`}
-                        >
-                            <FaChevronRight className="text-sm" />
-                        </button>
+                            {/* Page Numbers */}
+                            {getPageNumbers().map((pageNum) => (
+                                <button
+                                    key={pageNum}
+                                    onClick={() => handlePageChange(pageNum)}
+                                    className={`px-3 py-2 rounded-lg border text-sm ${
+                                        currentPage === pageNum
+                                            ? 'border-blue-500 bg-blue-500 text-white'
+                                            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                    }`}
+                                >
+                                    {pageNum}
+                                </button>
+                            ))}
+
+                            {/* Next Button */}
+                            <button
+                                onClick={() => handlePageChange(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                                className={`px-3 py-2 rounded-lg border ${
+                                    currentPage === totalPages
+                                        ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                                        : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                                }`}
+                            >
+                                <FaChevronRight className="text-sm" />
+                            </button>
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {/* University Modal */}
+                {/* CSV Upload Modal */}
+                <CSVUploader
+                    isOpen={isCSVModalOpen}
+                    onClose={() => setIsCSVModalOpen(false)}
+                    collectionName="universities"
+                    title="Upload Universities CSV"
+                    expectedFields={['name', 'country']}
+                    onUploadComplete={() => {
+                        setIsCSVModalOpen(false);
+                        loadUniversities(); // Reload the universities list
+                    }}
+                />
+            </div>
+            
+            {/* University Modal - Outside container for proper fullscreen popup */}
             <ErrorBoundary>
                 <UniversityModal
                     isOpen={isModalOpen}
@@ -781,20 +796,7 @@ const ManageUniversities = () => {
                     onSave={handleSaveUniversity}
                 />
             </ErrorBoundary>
-
-            {/* CSV Upload Modal */}
-            <CSVUploader
-                isOpen={isCSVModalOpen}
-                onClose={() => setIsCSVModalOpen(false)}
-                collectionName="universities"
-                title="Upload Universities CSV"
-                expectedFields={['name', 'country']}
-                onUploadComplete={() => {
-                    setIsCSVModalOpen(false);
-                    loadUniversities(); // Reload the universities list
-                }}
-            />
-        </div>
+        </>
     );
 };
 

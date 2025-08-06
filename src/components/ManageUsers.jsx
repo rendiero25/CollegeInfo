@@ -176,6 +176,9 @@ const ManageUsers = () => {
     const filterAndSortUsers = () => {
         let filtered = [...users];
 
+        // Filter out admin users first
+        filtered = filtered.filter(user => user.role !== 'admin');
+
         // Apply filters first
         // Search by name, email, or location
         if (searchTerm) {

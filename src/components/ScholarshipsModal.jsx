@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { FaTimes, FaPlus, FaTrash, FaUniversity, FaGraduationCap, FaSync } from 'react-icons/fa';
 import { doc, getDoc, getDocs, collection, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -774,57 +775,54 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
 
     if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 z-50 bg-black/95">
-            <div className="w-full h-full bg-gray-50 flex flex-col">
-                {/* Header */}
-                <div className="bg-white border-b border-gray-200 px-8 py-6 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <FaGraduationCap className="w-5 h-5 text-blue-600" />
+    return createPortal(
+        <div className="fixed inset-0 bg-black/80 bg-opacity-80 flex items-center justify-center p-4 z-[9999]">
+            <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[95vh] overflow-hidden shadow-2xl transform transition-all duration-300 scale-100">
+                {/* Header dengan background gradient */}
+                <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-4">
+                    <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-4">
+                            <h2 className="text-2xl font-bold text-white">
+                                {scholarship ? 'Edit Scholarship' : 'Add New Scholarship'}
+                            </h2>
+                            {/* {scholarship && (
+                                <span className="px-3 py-1 bg-white bg-opacity-20 text-white text-sm font-medium rounded-full">
+                                    Editing: {scholarship.name}
+                                </span>
+                            )} */}
                         </div>
-                        <h2 className="text-2xl font-bold text-gray-900">
-                            {scholarship ? 'Edit Scholarship' : 'Add New Scholarship'}
-                        </h2>
+                        <button
+                            onClick={onClose}
+                            disabled={isLoading}
+                            className="text-white hover:text-gray-200 transition-colors p-2 hover:bg-white hover:bg-opacity-20 rounded-full disabled:opacity-50"
+                        >
+                            <FaTimes className="text-xl" />
+                        </button>
                     </div>
-                    <button
-                        onClick={onClose}
-                        disabled={isLoading}
-                        className="text-gray-400 hover:text-gray-600 transition-colors p-3 rounded-full hover:bg-gray-100 disabled:opacity-50"
-                    >
-                        <FaTimes className="w-6 h-6" />
-                    </button>
                 </div>
 
-                {/* Scrollable Content */}
-                <div className="flex-1 overflow-y-auto">
-                    <div className="max-w-7xl mx-auto p-8 bg-white rounded-xl shadow-lg my-8">
+                {/* Content area yang scrollable */}
+                <div className="overflow-y-auto max-h-[calc(95vh-5rem)]">
+                    <div className="p-8">
                         <form onSubmit={handleSubmit} className="space-y-6">
                     {/* General Error Message */}
                     {errors.general && (
-                        <div className="p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
                             {errors.general}
                         </div>
                     )}
 
                     {/* Success Message */}
                     {successMessage && (
-                        <div className="p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg">
+                        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
                             {successMessage}
                         </div>
                     )}
 
                     {/* Loading Metadata */}
                     {loadingMetadata && (
-                        <div className="p-4 bg-blue-100 border border-blue-400 text-blue-700 rounded-lg">
+                        <div className="bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded">
                             Loading metadata...
-                        </div>
-                    )}
-
-                    {/* Debug Info */}
-                    {!loadingMetadata && (
-                        <div className="p-2 bg-gray-100 text-xs text-gray-600 rounded">
-                            Debug: Countries: {countries.length}, Scholarship Types: {scholarshipTypes.length}, Universities: {universities.length}
                         </div>
                     )}
 
@@ -1285,16 +1283,17 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                         </button>
                         <button
                             type="submit"
-                            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
                         >
                             {scholarship ? 'Update Scholarship' : 'Add Scholarship'}
                         </button>
                     </div>
-                        </form>
+                </form>
                     </div>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 
