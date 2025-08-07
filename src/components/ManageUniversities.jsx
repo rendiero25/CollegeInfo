@@ -169,10 +169,6 @@ const ManageUniversities = () => {
                     aValue = (aValue && Array.isArray(aValue)) ? aValue.length : 0;
                     bValue = (bValue && Array.isArray(bValue)) ? bValue.length : 0;
                     break;
-                case 'programs':
-                    aValue = (aValue && Array.isArray(aValue)) ? aValue.length : 0;
-                    bValue = (bValue && Array.isArray(bValue)) ? bValue.length : 0;
-                    break;
                 default:
                     aValue = aValue || '';
                     bValue = bValue || '';
@@ -680,15 +676,6 @@ const ManageUniversities = () => {
                                         {getSortIcon('scholarships')}
                                     </div>
                                 </th>
-                                <th
-                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-                                    onClick={() => handleSort('programs')}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span>Programs</span>
-                                        {getSortIcon('programs')}
-                                    </div>
-                                </th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                     Actions
                                 </th>
@@ -771,15 +758,6 @@ const ManageUniversities = () => {
                                                     : 'None'
                                                 }
                                             </span>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm text-gray-900">
-                                            {university.programs && university.programs.length > 0
-                                                ? university.programs.slice(0, 2).join(', ') +
-                                                (university.programs.length > 2 ? '...' : '')
-                                                : 'No programs'
-                                            }
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">

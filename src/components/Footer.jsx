@@ -12,6 +12,7 @@ const Footer = () => {
         "/explore-colleges", 
         "/explore-majors",
         "/explore-scholarships", 
+        "/ranking",
         "/about", 
         "/contact",
         "/university/:id",

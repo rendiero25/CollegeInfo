@@ -879,8 +879,8 @@ const ScholarshipProfile = () => {
                         Don't miss this opportunity to advance your education. Take the first step towards securing your scholarship today.
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                        {/* Show Apply button only for students */}
-                        {(!userRole || userRole === 'student') && scholarship.link && (
+                        {/* Show Apply button for students and admins */}
+                        {(!userRole || userRole === 'student' || userRole === 'admin') && scholarship.link && (
                             <a
                                 href={scholarship.link}
                                 target="_blank"

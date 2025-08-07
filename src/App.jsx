@@ -23,6 +23,7 @@ import UniversityProfile from "./pages/UniversityProfile.jsx"
 import ScholarshipProfile from "./pages/ScholarshipProfile.jsx"
 import About from "./pages/About.jsx"
 import Contact from "./pages/Contact.jsx"
+import Ranking from "./pages/Ranking.jsx"
 
 // Import test utilities for debugging (development only)
 import { testSynchronization, testAddScholarshipToUniversity, testRemoveScholarshipFromUniversity } from "./utils/testSync.js";
@@ -150,6 +151,7 @@ const App = () => {
                     <Route path="/university/:id" element={<UniversityProfile />} />
                     <Route path="/explore-scholarships" element={<ExploreScholarships />} />
                     <Route path="/scholarship/:id" element={<ScholarshipProfile />} />
+                    <Route path="/ranking" element={<Ranking />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/contact" element={<Contact />} />
                 </Routes>

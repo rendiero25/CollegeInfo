@@ -574,8 +574,8 @@ const UniversityProfile = () => {
                                         }
                                     </button>
                                     
-                                    {/* Show Apply buttons only for students */}
-                                    {(!userRole || userRole === 'student') && (
+                                    {/* Show Apply buttons for students and admins */}
+                                    {(!userRole || userRole === 'student' || userRole === 'admin') && (
                                         <>
                                             <button 
                                                 onClick={() => {

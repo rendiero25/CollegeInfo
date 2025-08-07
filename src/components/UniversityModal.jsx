@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { FaTimes, FaImage, FaEdit, FaCheck } from 'react-icons/fa';
+import { FaTimes, FaImage, FaEdit, FaCheck, FaUpload } from 'react-icons/fa';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import CSVUploader from './CSVUploader';
 
 const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const [formData, setFormData] = useState({
@@ -20,6 +21,12 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
     const [errors, setErrors] = useState({});
     const [_isLoading, _setIsLoading] = useState(false);
+    const [isCSVModalOpen, setIsCSVModalOpen] = useState(false);
+    
+    // CSV data state
+    const [csvUploadedData, setCsvUploadedData] = useState(null);
+    const [csvUploadResults, setCsvUploadResults] = useState(null);
+    const [showCSVPreview, setShowCSVPreview] = useState(false);
 
     // Data from metadata collections
     const [countries, setCountries] = useState([]);
@@ -46,6 +53,11 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     useEffect(() => {
         if (isOpen) {
             loadMetadata();
+        } else {
+            // Reset CSV preview when modal closes
+            setCsvUploadedData(null);
+            setCsvUploadResults(null);
+            setShowCSVPreview(false);
         }
     }, [isOpen]);
 
@@ -734,25 +746,65 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         }
     };
 
+    // Callback function for CSV upload completion
+    const handleCSVUploadComplete = (csvData, uploadResults) => {
+        setIsCSVModalOpen(false);
+        
+        // Store the CSV data for preview
+        if (csvData && csvData.length > 0) {
+            setCsvUploadedData(csvData);
+            setCsvUploadResults(uploadResults);
+            setShowCSVPreview(true);
+            console.log('CSV upload completed. Data received:', csvData);
+            
+            // If we're in update mode for a specific university, we can optionally 
+            // pre-populate form fields with the CSV data
+            if (university?.id && csvData.length === 1) {
+                const uploadedUniversityData = csvData[0];
+                
+                // Update form data with non-empty CSV values
+                const updatedFormData = { ...formData };
+                Object.keys(uploadedUniversityData).forEach(key => {
+                    const value = uploadedUniversityData[key];
+                    if (value && value !== '' && key in updatedFormData) {
+                        if (key === 'majors' && typeof value === 'string') {
+                            try {
+                                updatedFormData[key] = JSON.parse(value);
+                            } catch (error) {
+                                console.warn('Could not parse majors JSON:', value, error);
+                            }
+                        } else if (key === 'programs' && typeof value === 'string') {
+                            updatedFormData[key] = value.split(',').map(p => p.trim());
+                        } else {
+                            updatedFormData[key] = value;
+                        }
+                    }
+                });
+                
+                setFormData(updatedFormData);
+            }
+        }
+        
+        // Optionally reload the university data after CSV update
+        if (university?.id) {
+            console.log('CSV upload completed for university:', university.id);
+        }
+    };
+
     if (!isOpen) return null;
 
     // Use createPortal to render modal outside of any container constraints
     return createPortal(
         <div className="fixed inset-0 bg-black/80 bg-opacity-80 flex items-center justify-center p-4 z-[9999]">
-            <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[95vh] overflow-hidden shadow-2xl transform transition-all duration-300 scale-100">
+            <div className={`flex gap-6 items-start justify-center ${isCSVModalOpen ? 'max-w-[90vw]' : 'max-w-3xl'} w-full`}>
+                {/* University Modal */}
+                <div className={`bg-white rounded-2xl ${isCSVModalOpen ? 'w-[45vw]' : 'w-full'} max-h-[95vh] overflow-hidden shadow-2xl transform transition-all duration-300 scale-100`}>
                 {/* Header dengan background putih */}
                 <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-4">
                     <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-4">
-                            <h2 className="text-2xl font-bold text-white">
-                                {university ? 'Edit University' : 'Add New University'}
-                            </h2>
-                            {/* {university && (
-                                <span className="px-3 py-1 bg-opacity-20 text-white text-sm font-medium rounded-full">
-                                    {university.name}
-                                </span>
-                            )} */}
-                        </div>
+                        <h2 className="text-2xl font-bold text-white">
+                            {university ? 'Edit University' : 'Add New University'}
+                        </h2>
                         <button
                             onClick={onClose}
                             className="text-white hover:text-gray-200 transition-colors p-2 hover:bg-white hover:bg-opacity-20 rounded-full"
@@ -770,6 +822,110 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                     {errors.general && (
                         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
                             {errors.general}
+                        </div>
+                    )}
+
+                    {/* CSV Upload Section */}
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h3 className="text-lg font-medium text-blue-900 mb-1">
+                                    Edit University with CSV File
+                                </h3>
+                                <p className="text-sm text-blue-700">
+                                    Upload a CSV file to quickly edit multiple university records at once
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsCSVModalOpen(true)}
+                                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                                title="Upload CSV File"
+                            >
+                                <FaUpload className="w-4 h-4" />
+                                Upload CSV File
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* CSV Data Preview Section */}
+                    {showCSVPreview && csvUploadedData && (
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 className="text-lg font-medium text-green-900 mb-1">
+                                        CSV Data Uploaded Successfully
+                                    </h3>
+                                    <p className="text-sm text-green-700">
+                                        {csvUploadedData.length} record(s) processed. Review the data below before updating the university.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCSVPreview(false)}
+                                    className="text-green-600 hover:text-green-800 px-3 py-1 text-sm font-medium"
+                                >
+                                    Hide Preview
+                                </button>
+                            </div>
+                            
+                            {/* Upload Results Summary */}
+                            {csvUploadResults && (
+                                <div className="mb-4 grid grid-cols-3 gap-4 text-center">
+                                    <div className="p-3 bg-white rounded border">
+                                        <div className="text-lg font-bold text-green-600">{csvUploadResults.total}</div>
+                                        <div className="text-xs text-gray-600">Total Records</div>
+                                    </div>
+                                    <div className="p-3 bg-white rounded border">
+                                        <div className="text-lg font-bold text-green-600">{csvUploadResults.success}</div>
+                                        <div className="text-xs text-gray-600">Successful</div>
+                                    </div>
+                                    <div className="p-3 bg-white rounded border">
+                                        <div className="text-lg font-bold text-red-600">{csvUploadResults.failure}</div>
+                                        <div className="text-xs text-gray-600">Failed</div>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {/* CSV Data Table */}
+                            <div className="max-h-60 overflow-y-auto border border-green-200 rounded">
+                                <table className="min-w-full divide-y divide-green-200">
+                                    <thead className="bg-green-100">
+                                        <tr>
+                                            {csvUploadedData.length > 0 && Object.keys(csvUploadedData[0]).map((header) => (
+                                                <th
+                                                    key={header}
+                                                    className="px-3 py-2 text-left text-xs font-medium text-green-800 uppercase tracking-wider"
+                                                >
+                                                    {header}
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="bg-white divide-y divide-green-200">
+                                        {csvUploadedData.map((row, index) => (
+                                            <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-green-50'}>
+                                                {Object.values(row).map((value, cellIndex) => (
+                                                    <td
+                                                        key={cellIndex}
+                                                        className="px-3 py-2 text-sm text-gray-900 max-w-xs truncate"
+                                                        title={String(value)}
+                                                    >
+                                                        {value ? String(value) : '-'}
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div className="mt-4 p-3 bg-green-100 rounded">
+                                <p className="text-sm text-green-800">
+                                    <strong>Note:</strong> The form fields have been automatically populated with the CSV data. 
+                                    You can modify any field before saving the university. Only non-empty CSV fields were applied to avoid overwriting existing data.
+                                </p>
+                            </div>
                         </div>
                     )}
 
@@ -1466,6 +1622,24 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 </form>
                     </div>
                 </div>
+                </div>
+                
+                {/* CSV Uploader Modal - shown on the right when active */}
+                {isCSVModalOpen && (
+                    <div className="w-[45vw] bg-white rounded-2xl max-h-[95vh] overflow-hidden shadow-2xl">
+                        <CSVUploader
+                            isOpen={isCSVModalOpen}
+                            onClose={() => setIsCSVModalOpen(false)}
+                            collectionName="universities"
+                            title={university?.id ? `Update ${university.name} via CSV` : "Upload Universities CSV"}
+                            onUploadComplete={handleCSVUploadComplete}
+                            updateMode={!!university?.id}
+                            targetUniversityId={university?.id}
+                            targetUniversityName={university?.name}
+                            embedded={true}
+                        />
+                    </div>
+                )}
             </div>
         </div>,
         document.body

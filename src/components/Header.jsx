@@ -125,6 +125,7 @@ const Header = ({ onOpenChat }) => {
                             <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">Colleges</li>
                             <li onClick={() => navigate("/explore-majors")} className="cursor-pointer">Majors</li>
                             <li onClick={() => navigate("/explore-scholarships")} className="cursor-pointer">Scholarships</li>
+                            <li onClick={() => navigate("/ranking")} className="cursor-pointer">Ranking</li>
                             <li onClick={() => navigate("/about")} className="cursor-pointer">About</li>
                             <li onClick={() => navigate("/contact")} className="cursor-pointer">Contact</li>
                         </ul>
@@ -177,6 +178,7 @@ const Header = ({ onOpenChat }) => {
                             <li onClick={() => navigate("/explore-colleges")}>Colleges</li>
                             <li onClick={() => navigate("/explore-majors")}>Majors</li>
                             <li onClick={() => navigate("/explore-scholarships")}>Scholarships</li>
+                            <li onClick={() => navigate("/ranking")}>Ranking</li>
                             <li onClick={() => navigate("/about")}>About</li>
                             <li onClick={() => navigate("/contact")}>Contact</li>
                         </ul>
