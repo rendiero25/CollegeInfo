@@ -33,16 +33,18 @@ import {
 } from 'react-icons/fa';
 
 const ManageUniversities = () => {
+    console.log('🚀 ManageUniversities component rendering...');
     const [universities, setUniversities] = useState([]);
     const [filteredUniversities, setFilteredUniversities] = useState([]);
     const [displayedUniversities, setDisplayedUniversities] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
-    const [_loading, _setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedUniversity, setSelectedUniversity] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [countryFilter, setCountryFilter] = useState('');
+    const [regionFilter, setRegionFilter] = useState('');
     const [scholarshipFilter, setScholarshipFilter] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState(null);
     const [isCSVModalOpen, setIsCSVModalOpen] = useState(false);
@@ -56,29 +58,48 @@ const ManageUniversities = () => {
     const ITEMS_PER_PAGE = 10;
 
     useEffect(() => {
-        loadUniversities();
+        console.log('🚀 Component mounted - calling loadUniversities');
+        // Add a small delay to ensure Firebase is fully initialized
+        const loadTimer = setTimeout(() => {
+            loadUniversities();
+        }, 100);
+        
+        return () => clearTimeout(loadTimer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
+        console.log('🔄 Filtering triggered - universities:', universities.length, 'search:', searchTerm, 'country:', countryFilter, 'region:', regionFilter, 'scholarship:', scholarshipFilter);
         filterAndSortUniversities();
-    }, [universities, searchTerm, countryFilter, scholarshipFilter, sortConfig]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [universities, searchTerm, countryFilter, regionFilter, scholarshipFilter, sortConfig]);
 
     useEffect(() => {
+        console.log('📄 Updating displayed universities - filtered:', filteredUniversities.length, 'page:', currentPage);
         updateDisplayedUniversities();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [filteredUniversities, currentPage]);
 
     const updateDisplayedUniversities = () => {
+        console.log('📄 updateDisplayedUniversities called - filteredUniversities:', filteredUniversities.length, 'currentPage:', currentPage);
         const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
         const endIndex = startIndex + ITEMS_PER_PAGE;
-        setDisplayedUniversities(filteredUniversities.slice(startIndex, endIndex));
+        const displayed = filteredUniversities.slice(startIndex, endIndex);
+        console.log('📄 Displaying items', startIndex + 1, 'to', Math.min(endIndex, filteredUniversities.length), 'of', filteredUniversities.length);
+        console.log('📄 Displayed universities:', displayed.length);
+        setDisplayedUniversities(displayed);
     };
 
-    const loadUniversities = async () => {
+    const loadUniversities = async (retryCount = 0) => {
+        console.log('🔄 loadUniversities called, retry count:', retryCount);
+        setLoading(true);
         setError('');
 
         try {
+            console.log('📡 Fetching universities from Firestore...');
             const universitiesCollection = collection(db, 'universities');
             const snapshot = await getDocs(universitiesCollection);
+            console.log('📦 Snapshot received, docs count:', snapshot.docs.length);
 
             const universitiesList = snapshot.docs.map(doc => {
                 const data = doc.data();
@@ -88,6 +109,7 @@ const ManageUniversities = () => {
                     // Ensure all required fields have default values
                     name: data.name || '',
                     country: data.country || '',
+                    region: data.region || '',
                     majors: data.majors || [],
                     programs: data.programs || [],
                     ranking: data.ranking || 0,
@@ -100,10 +122,25 @@ const ManageUniversities = () => {
                 };
             });
 
+            console.log('✅ Universities processed:', universitiesList.length);
+            console.log('📋 Universities data preview:', universitiesList.slice(0, 2));
             setUniversities(universitiesList);
             setCurrentPage(1); // Reset to first page when data is loaded
+            setLoading(false);
+            console.log('💾 Universities state updated');
         } catch (err) {
-            console.error('Error loading universities:', err);
+            console.error('❌ Error loading universities:', err);
+            
+            // Retry logic for network issues
+            if (retryCount < 3) {
+                console.log('🔄 Retrying in 1 second... Attempt:', retryCount + 1);
+                setTimeout(() => {
+                    loadUniversities(retryCount + 1);
+                }, 1000);
+                return;
+            }
+            
+            setLoading(false);
             setError('Failed to load universities. Please try again.');
         }
     };
@@ -119,6 +156,7 @@ const ManageUniversities = () => {
             switch (config.key) {
                 case 'name':
                 case 'country':
+                case 'region':
                     aValue = (aValue || '').toString().toLowerCase();
                     bValue = (bValue || '').toString().toLowerCase();
                     break;
@@ -151,6 +189,7 @@ const ManageUniversities = () => {
     };
 
     const filterAndSortUniversities = () => {
+        console.log('🔍 Starting filter - input universities:', universities.length);
         let filtered = [...universities];
 
         // Apply filters first
@@ -160,11 +199,19 @@ const ManageUniversities = () => {
                 (uni.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (uni.country || '').toLowerCase().includes(searchTerm.toLowerCase())
             );
+            console.log('🔍 After search filter:', filtered.length);
         }
 
         // Filter by country
         if (countryFilter) {
             filtered = filtered.filter(uni => uni.country === countryFilter);
+            console.log('🔍 After country filter:', filtered.length);
+        }
+
+        // Filter by region
+        if (regionFilter) {
+            filtered = filtered.filter(uni => uni.region === regionFilter);
+            console.log('🔍 After region filter:', filtered.length);
         }
 
         // Filter by scholarship count
@@ -174,13 +221,16 @@ const ManageUniversities = () => {
             } else if (scholarshipFilter === 'no-scholarships') {
                 filtered = filtered.filter(uni => !uni.scholarships || uni.scholarships.length === 0);
             }
+            console.log('🔍 After scholarship filter:', filtered.length);
         }
 
         // Apply sorting
         const sorted = sortData(filtered, sortConfig);
+        console.log('🔍 After sorting:', sorted.length);
 
         setFilteredUniversities(sorted);
         setCurrentPage(1); // Reset to first page when filters or sorting change
+        console.log('✅ Filter complete - setFilteredUniversities called with:', sorted.length, 'items');
     };
 
     const handleSort = (key) => {
@@ -381,6 +431,11 @@ const ManageUniversities = () => {
         return countries.sort();
     };
 
+    const getUniqueRegions = () => {
+        const regions = [...new Set(universities.map(uni => uni.region).filter(Boolean))];
+        return regions.sort();
+    };
+
     const formatCurrency = (amount) => {
         if (!amount || isNaN(amount)) return '$0';
         return new Intl.NumberFormat('en-US', {
@@ -424,6 +479,20 @@ const ManageUniversities = () => {
         return pages;
     };
 
+    console.log('🖥️ ManageUniversities render - loading:', loading, 'universities:', universities.length, 'filtered:', filteredUniversities.length, 'displayed:', displayedUniversities.length);
+    
+    // Show loading state
+    if (loading) {
+        return (
+            <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
+                <div className="p-6 text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading universities...</p>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <>
             <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
@@ -464,7 +533,7 @@ const ManageUniversities = () => {
                     </div>
 
                     {/* Filters and Pagination Info */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                         <div className="relative">
                             <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                             <input
@@ -484,6 +553,17 @@ const ManageUniversities = () => {
                             <option value="">All Countries</option>
                             {getUniqueCountries().map(country => (
                                 <option key={country} value={country}>{country}</option>
+                            ))}
+                        </select>
+
+                        <select
+                            value={regionFilter}
+                            onChange={(e) => setRegionFilter(e.target.value)}
+                            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                            <option value="">All Regions</option>
+                            {getUniqueRegions().map(region => (
+                                <option key={region} value={region}>{region}</option>
                             ))}
                         </select>
 
@@ -562,6 +642,15 @@ const ManageUniversities = () => {
                                     <div className="flex items-center justify-between">
                                         <span>Country</span>
                                         {getSortIcon('country')}
+                                    </div>
+                                </th>
+                                <th
+                                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                                    onClick={() => handleSort('region')}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span>Region</span>
+                                        {getSortIcon('region')}
                                     </div>
                                 </th>
                                 <th
@@ -649,6 +738,12 @@ const ManageUniversities = () => {
                                         <div className="flex items-center text-sm text-gray-900">
                                             <FaGlobe className="text-gray-400 mr-2" />
                                             {university.country || 'Unknown'}
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center text-sm text-gray-900">
+                                            <FaGlobe className="text-blue-400 mr-2" />
+                                            {university.region || 'Unknown'}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">

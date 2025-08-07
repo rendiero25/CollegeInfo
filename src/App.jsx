@@ -98,6 +98,52 @@ const App = () => {
                             </ProtectedRoute>
                         }
                     />
+                    
+                    {/* Admin Sub-routes */}
+                    <Route
+                        path="/admin/universities"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <DashboardAdmin />
+                            </ProtectedRoute>
+                        }
+                    />
+                    
+                    <Route
+                        path="/admin/scholarships"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <DashboardAdmin />
+                            </ProtectedRoute>
+                        }
+                    />
+                    
+                    <Route
+                        path="/admin/users"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <DashboardAdmin />
+                            </ProtectedRoute>
+                        }
+                    />
+                    
+                    <Route
+                        path="/admin/chats"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <DashboardAdmin />
+                            </ProtectedRoute>
+                        }
+                    />
+                    
+                    <Route
+                        path="/admin/metadata"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <DashboardAdmin />
+                            </ProtectedRoute>
+                        }
+                    />
 
                     <Route path="/explore-colleges" element={<ExploreColleges />} />
                     <Route path="/explore-majors" element={<ExploreMajors />} />

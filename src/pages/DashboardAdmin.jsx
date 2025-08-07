@@ -38,24 +38,23 @@ const DashboardAdmin = () => {
 
     // Detect active tab based on current URL on component mount
     useEffect(() => {
-        const currentPath = window.location.pathname;
-        console.log('🔍 DashboardAdmin: Current path:', currentPath);
-        
-        // Define path mappings
-        const pathToTabMap = {
-            '/dashboard-admin': 'overview',
-            '/admin/universities': 'manage-universities',
-            '/admin/scholarships': 'manage-scholarships',
-            '/admin/users': 'manage-users',
-            '/admin/chats': 'manage-chats',
-            '/admin/metadata': 'metadata-management'
-        };
-        
-        const matchingTab = pathToTabMap[currentPath];
-        console.log('🔍 DashboardAdmin: Matching tab:', matchingTab);
-        
-        // Smooth transition with slight delay
-        const initializeTab = () => {
+        const initializeFromPath = () => {
+            const currentPath = window.location.pathname;
+            console.log('🔍 DashboardAdmin: Current path:', currentPath);
+            
+            // Define path mappings
+            const pathToTabMap = {
+                '/dashboard-admin': 'overview',
+                '/admin/universities': 'manage-universities',
+                '/admin/scholarships': 'manage-scholarships',
+                '/admin/users': 'manage-users',
+                '/admin/chats': 'manage-chats',
+                '/admin/metadata': 'metadata-management'
+            };
+            
+            const matchingTab = pathToTabMap[currentPath];
+            console.log('🔍 DashboardAdmin: Matching tab:', matchingTab);
+            
             if (matchingTab) {
                 setActiveTab(matchingTab);
                 console.log('✅ DashboardAdmin: Set active tab to:', matchingTab);
@@ -64,17 +63,29 @@ const DashboardAdmin = () => {
                 setActiveTab('overview');
                 console.log('⚠️ DashboardAdmin: No match found, defaulting to overview');
             }
-            
-            // Add small delay for smooth loading experience
-            setTimeout(() => {
-                setIsInitializing(false);
-            }, 300);
         };
 
-        // Use requestAnimationFrame for smooth initialization
-        requestAnimationFrame(() => {
-            initializeTab();
-        });
+        // Initialize from current path
+        initializeFromPath();
+        
+        // Listen for browser navigation events (back/forward buttons)
+        const handlePopState = () => {
+            console.log('🔄 DashboardAdmin: Browser navigation detected');
+            initializeFromPath();
+        };
+        
+        window.addEventListener('popstate', handlePopState);
+        
+        // Add small delay for smooth loading experience
+        const timer = setTimeout(() => {
+            setIsInitializing(false);
+        }, 300);
+
+        // Cleanup
+        return () => {
+            window.removeEventListener('popstate', handlePopState);
+            clearTimeout(timer);
+        };
     }, []); // Empty dependency array - only run once on mount
 
     // Navigation buttons data
@@ -122,27 +133,6 @@ const DashboardAdmin = () => {
             component: 'metadata-management'
         }
     ];
-
-    // Initialize activeTab based on current URL on component mount
-    useEffect(() => {
-        const currentPath = window.location.pathname;
-        
-        // Map paths to tab IDs
-        const pathToTabMap = {
-            '/dashboard-admin': 'overview',
-            '/admin/universities': 'manage-universities',
-            '/admin/scholarships': 'manage-scholarships',
-            '/admin/users': 'manage-users',
-            '/admin/chats': 'manage-chats',
-            '/admin/metadata': 'metadata-management'
-        };
-        
-        const matchingTab = pathToTabMap[currentPath];
-        if (matchingTab) {
-            setActiveTab(matchingTab);
-        }
-        // If no match, keep default 'overview'
-    }, []); // Run only once on mount
 
     useEffect(() => {
         const loadData = async () => {
@@ -722,13 +712,17 @@ const DashboardAdmin = () => {
     );
 
     const renderContent = () => {
+        console.log('🎨 DashboardAdmin: renderContent called with activeTab:', activeTab, 'isInitializing:', isInitializing);
+        
         // Show smooth loading if still initializing
         if (isInitializing) {
+            console.log('⏳ DashboardAdmin: Still initializing, showing skeleton');
             return <LoadingSkeleton />;
         }
 
         // Show simple spinner if activeTab is not set yet (fallback)
         if (!activeTab) {
+            console.log('⏳ DashboardAdmin: No active tab set, showing spinner');
             return (
                 <div className="flex justify-center items-center h-96">
                     <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary"></div>
@@ -1007,12 +1001,15 @@ const DashboardAdmin = () => {
                     </div>
                 );
             case 'manage-universities':
+                console.log('🏫 DashboardAdmin: Rendering ManageUniversities component');
                 return <ManageUniversities />;
 
             case 'manage-scholarships':
+                console.log('🎓 DashboardAdmin: Rendering ManageScholarships component');
                 return <ManageScholarships />;
 
             case 'manage-users':
+                console.log('👥 DashboardAdmin: Rendering ManageUsers component');
                 return <ManageUsers />;
 
             case 'manage-chats':
@@ -1026,10 +1023,23 @@ const DashboardAdmin = () => {
                     </div>
                 );
             case 'metadata-management':
+                console.log('🗄️ DashboardAdmin: Rendering ManageMetadata component');
                 return <ManageMetadata />;
 
             default:
-                return null;
+                console.log('❌ DashboardAdmin: Unknown activeTab:', activeTab, 'returning null');
+                return (
+                    <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                        <h2 className="text-2xl font-bold text-gray-800 mb-4">Page Not Found</h2>
+                        <p className="text-gray-600">The requested page could not be found. Active tab: {activeTab}</p>
+                        <button 
+                            onClick={() => handleTabClick('overview', '/dashboard-admin')}
+                            className="mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors"
+                        >
+                            Go to Overview
+                        </button>
+                    </div>
+                );
         }
     };
 
