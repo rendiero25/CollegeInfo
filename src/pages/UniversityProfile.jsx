@@ -4,7 +4,7 @@ import { doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc, serv
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { sendUniversityShareNotification } from '../services/NotificationService';
-import { FiArrowLeft, FiStar, FiMapPin, FiDollarSign, FiBookOpen, FiUsers, FiGlobe, FiExternalLink, FiAward, FiClock, FiFileText, FiCheck, FiX } from 'react-icons/fi';
+import { FiArrowLeft, FiStar, FiMapPin, FiDollarSign, FiBookOpen, FiUsers, FiGlobe, FiExternalLink, FiAward, FiClock, FiFileText, FiCheck, FiX, FiTag, FiInfo } from 'react-icons/fi';
 import { BiCrown, BiBook, BiAbacus, BiCertification } from 'react-icons/bi';
 import { FaGraduationCap, FaUniversity, FaBullhorn, FaBookmark, FaShare } from 'react-icons/fa';
 import IfErrorImg from "../assets/images/universities/iferror.png";
@@ -302,7 +302,10 @@ const UniversityProfile = () => {
                 name: major.majorName,
                 ranking: major.majorRanking || 'N/A',
                 requirements: major.majorRequirements || [],
-                url: major.majorUrl || null
+                url: major.majorUrl || null,
+                category: major.majorCategory || null,
+                description: major.majorDescription || null,
+                tuitionFee: major.majorTuitionFee || null
             }));
         }
         
@@ -311,7 +314,10 @@ const UniversityProfile = () => {
             name: major, 
             ranking: 'N/A',
             requirements: [],
-            url: null
+            url: null,
+            category: null,
+            description: null,
+            tuitionFee: null
         }));
     };
 
@@ -998,6 +1004,36 @@ const UniversityProfile = () => {
                                             >
                                                 Visit Major Website
                                             </a>
+                                        </div>
+                                    )}
+                                    
+                                    {formatMajors(university.majors)[selectedMajor].category && (
+                                        <div className="flex items-center gap-2">
+                                            <FiTag className="w-5 h-5 text-secondary" />
+                                            <span className="text-gray-700">
+                                                <strong>Category:</strong> {formatMajors(university.majors)[selectedMajor].category}
+                                            </span>
+                                        </div>
+                                    )}
+                                    
+                                    {formatMajors(university.majors)[selectedMajor].tuitionFee && (
+                                        <div className="flex items-center gap-2">
+                                            <FiDollarSign className="w-5 h-5 text-green-600" />
+                                            <span className="text-gray-700">
+                                                <strong>Tuition Fee:</strong> {formatMajors(university.majors)[selectedMajor].tuitionFee}
+                                            </span>
+                                        </div>
+                                    )}
+                                    
+                                    {formatMajors(university.majors)[selectedMajor].description && (
+                                        <div className="flex items-start gap-2">
+                                            <FiInfo className="w-5 h-5 text-secondary mt-0.5" />
+                                            <div className="flex-1">
+                                                <strong className="text-gray-700">Description:</strong>
+                                                <p className="text-gray-600 mt-1 leading-relaxed">
+                                                    {formatMajors(university.majors)[selectedMajor].description}
+                                                </p>
+                                            </div>
                                         </div>
                                     )}
                                 </div>

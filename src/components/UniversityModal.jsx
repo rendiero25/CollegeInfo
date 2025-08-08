@@ -47,6 +47,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const [majorRequirements, setMajorRequirements] = useState([]);
     const [majorUrl, setMajorUrl] = useState('');
     const [majorCategory, setMajorCategory] = useState('');
+    const [majorDescription, setMajorDescription] = useState('');
+    const [majorTuitionFee, setMajorTuitionFee] = useState('');
     
     // State untuk edit major
     const [editingMajorIndex, setEditingMajorIndex] = useState(-1);
@@ -54,6 +56,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const [editMajorRequirements, setEditMajorRequirements] = useState([]);
     const [editMajorUrl, setEditMajorUrl] = useState('');
     const [editMajorCategory, setEditMajorCategory] = useState('');
+    const [editMajorDescription, setEditMajorDescription] = useState('');
+    const [editMajorTuitionFee, setEditMajorTuitionFee] = useState('');
 
     useEffect(() => {
         if (isOpen) {
@@ -203,7 +207,9 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                 majorRanking: major.majorRanking,
                                 majorRequirements: processedRequirements,
                                 majorUrl: major.majorUrl || '',
-                                majorCategory: major.majorCategory || ''
+                                majorCategory: major.majorCategory || '',
+                                majorDescription: major.majorDescription || '',
+                                majorTuitionFee: major.majorTuitionFee || ''
                             };
                         });
                     } else {
@@ -214,7 +220,9 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                             majorRanking: 0, // Default ranking
                             majorRequirements: [],
                             majorUrl: '',
-                            majorCategory: ''
+                            majorCategory: '',
+                            majorDescription: '',
+                            majorTuitionFee: ''
                         }));
                     }
                 }
@@ -253,11 +261,15 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             setMajorRequirements([]);
             setMajorUrl('');
             setMajorCategory('');
+            setMajorDescription('');
+            setMajorTuitionFee('');
             setEditingMajorIndex(-1);
             setEditMajorRanking('');
             setEditMajorRequirements([]);
             setEditMajorUrl('');
             setEditMajorCategory('');
+            setEditMajorDescription('');
+            setEditMajorTuitionFee('');
         } else {
             setFormData({
                 name: '',
@@ -279,11 +291,15 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             setMajorRequirements([]);
             setMajorUrl('');
             setMajorCategory('');
+            setMajorDescription('');
+            setMajorTuitionFee('');
             setEditingMajorIndex(-1);
             setEditMajorRanking('');
             setEditMajorRequirements([]);
             setEditMajorUrl('');
             setEditMajorCategory('');
+            setEditMajorDescription('');
+            setEditMajorTuitionFee('');
         }
         setErrors({});
     }, [university, isOpen]);
@@ -376,7 +392,9 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majorRanking: rankingValue,
                 majorRequirements: [...majorRequirements],
                 majorUrl: majorUrl.trim() || '',
-                majorCategory: majorCategory || ''
+                majorCategory: majorCategory || '',
+                majorDescription: majorDescription.trim() || '',
+                majorTuitionFee: majorTuitionFee.trim() || ''
             };
 
             // Check if major already exists
@@ -401,6 +419,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 setMajorRequirements([]);
                 setMajorUrl('');
                 setMajorCategory('');
+                setMajorDescription('');
+                setMajorTuitionFee('');
             } else {
                 setErrors(prev => ({
                     ...prev,
@@ -429,7 +449,9 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majorRanking: 1, // Default ranking
                 majorRequirements: [],
                 majorUrl: '',
-                majorCategory: ''
+                majorCategory: '',
+                majorDescription: '',
+                majorTuitionFee: ''
             };
         });
 
@@ -452,6 +474,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         setMajorRequirements([]);
         setMajorUrl('');
         setMajorCategory('');
+        setMajorDescription('');
+        setMajorTuitionFee('');
     };
 
     const removeMajor = (index) => {
@@ -482,6 +506,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         setEditMajorRanking(formData.majors[index].majorRanking.toString());
         setEditMajorUrl(formData.majors[index].majorUrl || '');
         setEditMajorCategory(formData.majors[index].majorCategory || '');
+        setEditMajorDescription(formData.majors[index].majorDescription || '');
+        setEditMajorTuitionFee(formData.majors[index].majorTuitionFee || '');
         
         const requirementsToEdit = formData.majors[index].majorRequirements || [];
         console.log('Setting editMajorRequirements to:', requirementsToEdit);
@@ -599,7 +625,9 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         majorRanking: rankingValue, 
                         majorRequirements: [...editMajorRequirements], // Use current state
                         majorUrl: editMajorUrl.trim() || '',
-                        majorCategory: editMajorCategory || ''
+                        majorCategory: editMajorCategory || '',
+                        majorDescription: editMajorDescription.trim() || '',
+                        majorTuitionFee: editMajorTuitionFee.trim() || ''
                     };
                     console.log('Updated major:', updatedMajor);
                     console.log('Updated major requirements:', updatedMajor.majorRequirements);
@@ -648,6 +676,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             setEditMajorRequirements([]);
             setEditMajorUrl('');
             setEditMajorCategory('');
+            setEditMajorDescription('');
+            setEditMajorTuitionFee('');
             console.log('Edit state cleared');
         }, 100); // Small delay to ensure state update completes
         
@@ -667,6 +697,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         setEditMajorRequirements([]);
         setEditMajorUrl('');
         setEditMajorCategory('');
+        setEditMajorDescription('');
+        setEditMajorTuitionFee('');
     };
 
     const removeProgram = (index) => {
@@ -714,13 +746,17 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                     majorRanking: rankingValue, 
                                     majorRequirements: [...editMajorRequirements], // Save current edit requirements
                                     majorUrl: editMajorUrl.trim() || '',
-                                    majorCategory: editMajorCategory || ''
+                                    majorCategory: editMajorCategory || '',
+                                    majorDescription: editMajorDescription.trim() || '',
+                                    majorTuitionFee: editMajorTuitionFee.trim() || ''
                                 };
                                 console.log('Auto-saved major:', updatedMajor);
                                 console.log('Auto-saved major requirements:', updatedMajor.majorRequirements);
                                 console.log('Auto-saved major requirements length:', updatedMajor.majorRequirements.length);
                                 console.log('Auto-saved majorUrl:', updatedMajor.majorUrl);
                                 console.log('Auto-saved majorCategory:', updatedMajor.majorCategory);
+                                console.log('Auto-saved majorDescription:', updatedMajor.majorDescription);
+                                console.log('Auto-saved majorTuitionFee:', updatedMajor.majorTuitionFee);
                                 return updatedMajor;
                             }
                             return major;
@@ -734,6 +770,10 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                     setEditingMajorIndex(-1);
                     setEditMajorRanking('');
                     setEditMajorRequirements([]);
+                    setEditMajorUrl('');
+                    setEditMajorCategory('');
+                    setEditMajorDescription('');
+                    setEditMajorTuitionFee('');
                 }
             }
             
@@ -1133,6 +1173,24 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                 );
                                             })}
                                         </select>
+                                        {/* Input untuk description major */}
+                                        <textarea
+                                            placeholder="Major description (optional)"
+                                            value={majorDescription}
+                                            onChange={(e) => setMajorDescription(e.target.value)}
+                                            disabled={!currentMajor}
+                                            rows="3"
+                                            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 resize-vertical"
+                                        />
+                                        {/* Input untuk tuition fee major */}
+                                        <input
+                                            type="text"
+                                            placeholder="Tuition fee (e.g., $50,000/year, optional)"
+                                            value={majorTuitionFee}
+                                            onChange={(e) => setMajorTuitionFee(e.target.value)}
+                                            disabled={!currentMajor}
+                                            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
+                                        />
                                     </div>
 
                                     {/* Major Requirements Section */}
@@ -1305,54 +1363,74 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                             {major.majorName}
                                                         </div>
                                                         {editingMajorIndex === index ? (
-                                                            <div className="flex flex-col md:flex-row gap-2 mt-1">
-                                                                <input
-                                                                    type="number"
-                                                                    value={editMajorRanking}
-                                                                    onChange={(e) => setEditMajorRanking(e.target.value)}
-                                                                    className="w-20 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
-                                                                    placeholder="Rank"
-                                                                    min="1"
-                                                                />
-                                                                <input
-                                                                    type="url"
-                                                                    value={editMajorUrl}
-                                                                    onChange={(e) => setEditMajorUrl(e.target.value)}
-                                                                    className="flex-1 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
-                                                                    placeholder="Major website URL (opsional)"
-                                                                />
-                                                                <select
-                                                                    value={editMajorCategory}
-                                                                    onChange={(e) => setEditMajorCategory(e.target.value)}
-                                                                    className="flex-1 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
-                                                                >
-                                                                    <option value="">Select Category</option>
-                                                                    {availableMajorCategories.map((category, index) => {
-                                                                        const categoryName = typeof category === 'string' ? category : (category?.name || 'Unknown Category');
-                                                                        return (
-                                                                            <option key={index} value={categoryName}>
-                                                                                {categoryName}
-                                                                            </option>
-                                                                        );
-                                                                    })}
-                                                                </select>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={saveEditMajor}
-                                                                    className="text-green-600 hover:text-green-800"
-                                                                    title="Save changes"
-                                                                >
-                                                                    <FaCheck className="text-xs" />
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={cancelEditMajor}
-                                                                    className="text-red-600 hover:text-red-800"
-                                                                    title="Cancel edit"
-                                                                >
-                                                                    <FaTimes className="text-xs" />
-                                                                </button>
-                                                            </div>
+                                                            <>
+                                                                <div className="flex flex-col md:flex-row gap-2 mt-1">
+                                                                    <input
+                                                                        type="number"
+                                                                        value={editMajorRanking}
+                                                                        onChange={(e) => setEditMajorRanking(e.target.value)}
+                                                                        className="w-20 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                                                                        placeholder="Rank"
+                                                                        min="1"
+                                                                    />
+                                                                    <input
+                                                                        type="url"
+                                                                        value={editMajorUrl}
+                                                                        onChange={(e) => setEditMajorUrl(e.target.value)}
+                                                                        className="flex-1 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                                                                        placeholder="Major website URL (opsional)"
+                                                                    />
+                                                                    <select
+                                                                        value={editMajorCategory}
+                                                                        onChange={(e) => setEditMajorCategory(e.target.value)}
+                                                                        className="flex-1 px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                                                                    >
+                                                                        <option value="">Select Category</option>
+                                                                        {availableMajorCategories.map((category, index) => {
+                                                                            const categoryName = typeof category === 'string' ? category : (category?.name || 'Unknown Category');
+                                                                            return (
+                                                                                <option key={index} value={categoryName}>
+                                                                                    {categoryName}
+                                                                                </option>
+                                                                            );
+                                                                        })}
+                                                                    </select>
+                                                                </div>
+                                                                <div className="flex flex-col gap-2 mt-2">
+                                                                    <textarea
+                                                                        value={editMajorDescription}
+                                                                        onChange={(e) => setEditMajorDescription(e.target.value)}
+                                                                        className="px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500 resize-vertical"
+                                                                        placeholder="Major description (optional)"
+                                                                        rows="2"
+                                                                    />
+                                                                    <input
+                                                                        type="text"
+                                                                        value={editMajorTuitionFee}
+                                                                        onChange={(e) => setEditMajorTuitionFee(e.target.value)}
+                                                                        className="px-2 py-1 text-xs border border-green-300 rounded focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                                                                        placeholder="Tuition fee (e.g., $50,000/year, optional)"
+                                                                    />
+                                                                </div>
+                                                                <div className="flex gap-2 mt-2">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={saveEditMajor}
+                                                                        className="text-green-600 hover:text-green-800"
+                                                                        title="Save changes"
+                                                                    >
+                                                                        <FaCheck className="text-xs" />
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={cancelEditMajor}
+                                                                        className="text-red-600 hover:text-red-800"
+                                                                        title="Cancel edit"
+                                                                    >
+                                                                        <FaTimes className="text-xs" />
+                                                                    </button>
+                                                                </div>
+                                                            </>
                                                         ) : (
                                                             <>
                                                                 <div className="text-xs text-green-600">
@@ -1366,6 +1444,16 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                                 {major.majorCategory && (
                                                                     <div className="text-xs mt-1 text-gray-600">
                                                                         Category: {major.majorCategory}
+                                                                    </div>
+                                                                )}
+                                                                {major.majorDescription && (
+                                                                    <div className="text-xs mt-1 text-gray-600">
+                                                                        Description: {major.majorDescription}
+                                                                    </div>
+                                                                )}
+                                                                {major.majorTuitionFee && (
+                                                                    <div className="text-xs mt-1 text-gray-600">
+                                                                        Tuition: {major.majorTuitionFee}
                                                                     </div>
                                                                 )}
                                                             </>
@@ -1721,13 +1809,13 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-6 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 focus:ring-2 focus:ring-gray-400"
+                            className="px-6 py-2 text-gray-700 cursor-pointer bg-gray-200 rounded-lg hover:bg-gray-300 focus:ring-2 focus:ring-gray-400"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
+                            className="px-6 py-2 bg-blue-600 text-white cursor-pointer rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
                         >
                             {university ? 'Update University' : 'Add University'}
                         </button>

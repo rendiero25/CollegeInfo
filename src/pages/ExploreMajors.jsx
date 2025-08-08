@@ -37,7 +37,7 @@ const ExploreMajors = () => {
     
     // Pagination state for categories
     const [currentPage, setCurrentPage] = useState(1);
-    const [categoriesPerPage] = useState(12);
+    const [categoriesPerPage] = useState(25);
     
     // Sorting state
     const [sortOption, setSortOption] = useState('name-asc');
@@ -510,7 +510,7 @@ const ExploreMajors = () => {
                 </Banner>
 
                 <div id="explore" className="container mx-auto">
-                    <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 gap-20">
+                    <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 gap-20 mb-10">
                         <div className="w-full flex flex-col justify-between items-center xl:items-start gap-10">
                             {/* Header Section */}
                             <div className="w-full flex flex-col xl:flex-row justify-between items-end gap-16">
@@ -582,7 +582,7 @@ const ExploreMajors = () => {
                                     )}
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8 w-full">
+                                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-5 gap-6 mb-8 w-full">
                                     {displayedCategories.map((category, index) => {
                                         const majorCount = majorsData.get(category)?.length || 0;
                                         
@@ -592,16 +592,16 @@ const ExploreMajors = () => {
                                                 initial={{ opacity: 0, y: 20 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 transition={{ delay: index * 0.05 }}
-                                                className="bg-white h-48 flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer group"
+                                                className="bg-white h-48 flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 group"
                                                 onClick={() => handleCategoryClick(category)}
                                             >
-                                                <div className="flex flex-col justify-center items-center gap-4 w-full h-full p-6">
-                                                    <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                                                        <FaGraduationCap className="text-white text-2xl" />
+                                                <div className="flex flex-col justify-between items-center gap-2 w-full h-full p-4">
+                                                    <div className="size-10 bg-secondary rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                                                        <FaGraduationCap className="text-white text-lg" />
                                                     </div>
                                                     
                                                     <div className="text-center">
-                                                        <h3 className="text-lg font-bold text-gray-800 mb-1 group-hover:text-blue-600 transition-colors duration-300">
+                                                        <h3 className="text-md font-bold text-gray-800 mb-1 group-hover:text-blue-600 transition-colors duration-300">
                                                             {category}
                                                         </h3>
                                                         <div className="flex items-center justify-center gap-2 text-gray-600 text-sm">
@@ -611,7 +611,7 @@ const ExploreMajors = () => {
                                                     </div>
                                                 </div>
                                                 
-                                                <div className="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white text-center py-3 group-hover:from-blue-600 group-hover:to-purple-700 transition-all duration-300">
+                                                <div className="w-full bg-secondary cursor-pointer text-white text-center py-3 group-hover:from-blue-600 group-hover:to-purple-700 transition-all duration-300">
                                                     <span className="text-sm font-medium flex items-center justify-center gap-2">
                                                         View Majors <FaChevronRight className="text-xs" />
                                                     </span>
@@ -624,7 +624,7 @@ const ExploreMajors = () => {
 
                             {/* Pagination */}
                             {totalPages > 1 && (
-                                <div className="flex justify-center items-center gap-2 mt-8">
+                                <div className="flex justify-center items-center gap-2 mt-10">
                                     <button
                                         onClick={() => handlePageChange(currentPage - 1)}
                                         disabled={currentPage === 1}
