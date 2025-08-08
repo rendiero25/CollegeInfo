@@ -291,7 +291,11 @@ const ExploreColleges = () => {
                         const countriesDoc = await getDoc(doc(db, 'metadata', 'countries'));
                         if (countriesDoc.exists()) {
                             const countriesData = countriesDoc.data();
-                            countries = countriesData.list || [];
+                            const countriesList = countriesData.list || [];
+                            // Handle both string and object format
+                            countries = countriesList.map(country => 
+                                typeof country === 'string' ? country : (country?.name || country)
+                            ).filter(Boolean);
                         }
                     } catch (error) {
                         console.error('Error loading countries metadata:', error);
@@ -302,7 +306,11 @@ const ExploreColleges = () => {
                         const programsDoc = await getDoc(doc(db, 'metadata', 'programs'));
                         if (programsDoc.exists()) {
                             const programsData = programsDoc.data();
-                            programs = programsData.list || [];
+                            const programsList = programsData.list || [];
+                            // Handle both string and object format
+                            programs = programsList.map(program => 
+                                typeof program === 'string' ? program : (program?.name || program)
+                            ).filter(Boolean);
                         }
                     } catch (error) {
                         console.error('Error loading programs metadata:', error);
@@ -786,15 +794,21 @@ const ExploreColleges = () => {
                                         Semua {label}
                                     </button>
                                     {availableOptions.length > 0 ? (
-                                        availableOptions.map((option, index) => (
-                                            <button
-                                                key={`${type}-${index}-${option}`}
-                                                onClick={() => handleFilterChange(type, option)}
-                                                className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
-                                            >
-                                                {option}
-                                            </button>
-                                        ))
+                                        availableOptions.map((option, index) => {
+                                            // Handle both string and object format
+                                            const optionValue = typeof option === 'string' ? option : (option?.name || 'Unknown');
+                                            const optionDisplay = typeof option === 'string' ? option : (option?.name || 'Unknown');
+                                            
+                                            return (
+                                                <button
+                                                    key={`${type}-${index}-${optionValue}`}
+                                                    onClick={() => handleFilterChange(type, optionValue)}
+                                                    className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
+                                                >
+                                                    {optionDisplay}
+                                                </button>
+                                            );
+                                        })
                                     ) : (
                                         <div className="px-4 py-2 text-sm text-gray-500 italic">
                                             No {label.toLowerCase()} available

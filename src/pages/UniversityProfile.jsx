@@ -30,6 +30,8 @@ const UniversityProfile = () => {
     const [shareLoading, setShareLoading] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
     const [userRole, setUserRole] = useState(null);
+    const [selectedMajor, setSelectedMajor] = useState(null);
+    const [showMajorModal, setShowMajorModal] = useState(false);
 
     useEffect(() => {
         const fetchUniversity = async () => {
@@ -294,12 +296,13 @@ const UniversityProfile = () => {
     const formatMajors = (majors) => {
         if (!majors || !Array.isArray(majors)) return [];
         
-        // Handle new format: array of {majorName, majorRanking, majorRequirements}
+        // Handle new format: array of {majorName, majorRanking, majorRequirements, majorUrl}
         if (majors.length > 0 && typeof majors[0] === 'object' && majors[0].majorName) {
             return majors.map(major => ({
                 name: major.majorName,
                 ranking: major.majorRanking || 'N/A',
-                requirements: major.majorRequirements || []
+                requirements: major.majorRequirements || [],
+                url: major.majorUrl || null
             }));
         }
         
@@ -307,7 +310,8 @@ const UniversityProfile = () => {
         return majors.map(major => ({ 
             name: major, 
             ranking: 'N/A',
-            requirements: []
+            requirements: [],
+            url: null
         }));
     };
 
@@ -672,69 +676,31 @@ const UniversityProfile = () => {
                                     <FiBookOpen className="w-5 h-5 text-secondary" />
                                     Available Majors ({formatMajors(university.majors).length})
                                 </h3>
-                                <div className="grid grid-cols-1 gap-4">
-                                    {formatMajors(university.majors).length > 0 ? (
-                                        formatMajors(university.majors).map((major, index) => (
-                                            <div key={index} className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-                                                <div className="flex justify-between items-start mb-4">
-                                                    <div className="flex-1">
-                                                        <h4 className="font-semibold text-black text-lg">{major.name}</h4>
-                                                        {major.ranking !== 'N/A' && (
-                                                            <div className="flex items-center gap-1 mt-2">
-                                                                <FiAward className="w-4 h-4 text-secondary" />
-                                                                <span className="text-sm text-black">Rank: #{major.ranking}</span>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                
-                                                {/* Major Requirements */}
-                                                {major.requirements && major.requirements.length > 0 && (
-                                                    <div className="mt-4 pt-4 border-t border-blue-200">
-                                                        <h5 className="font-medium text-black mb-3 flex items-center gap-2">
-                                                            <BiAbacus className="w-4 h-4 text-secondary" />
-                                                            Major Requirements
-                                                        </h5>
-                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                                            {major.requirements.map((requirement, reqIndex) => {
-                                                                // Handle both string and object format
-                                                                let reqText = '';
-                                                                if (typeof requirement === 'string') {
-                                                                    reqText = requirement;
-                                                                } else if (requirement && typeof requirement === 'object') {
-                                                                    if (requirement.type && requirement.value) {
-                                                                        reqText = `${requirement.type}: ${requirement.value}`;
-                                                                        if (requirement.subItem) {
-                                                                            reqText += ` (${requirement.subItem})`;
-                                                                        }
-                                                                    } else {
-                                                                        reqText = 'Invalid requirement format';
-                                                                    }
-                                                                }
-                                                                
-                                                                return (
-                                                                    <div 
-                                                                        key={reqIndex} 
-                                                                        className="bg-white border border-blue-300 rounded-md px-3 py-2"
-                                                                    >
-                                                                        <span className="text-sm text-gray-700 font-medium">
-                                                                            {reqText}
-                                                                        </span>
-                                                                    </div>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div className="text-center py-8 text-gray-500">
-                                            <FiBookOpen className="w-12 h-12 mx-auto mb-2 text-gray-300" />
-                                            No major information available
+                                
+                                {formatMajors(university.majors).length > 0 ? (
+                                    <>
+                                        {/* Major Pills with Flex Wrap */}
+                                        <div className="flex flex-wrap gap-3 mb-6">
+                                            {formatMajors(university.majors).map((major, index) => (
+                                                <button
+                                                    key={index}
+                                                    onClick={() => {
+                                                        setSelectedMajor(index);
+                                                        setShowMajorModal(true);
+                                                    }}
+                                                    className="px-4 py-2 cursor-pointer rounded-full border transition-all duration-200 hover:bg-secondary hover:text-white hover:border-secondary bg-white text-gray-700 border-gray-300"
+                                                >
+                                                    {major.name}
+                                                </button>
+                                            ))}
                                         </div>
-                                    )}
-                                </div>
+                                    </>
+                                ) : (
+                                    <div className="text-center py-8 text-gray-500">
+                                        <FiBookOpen className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+                                        No major information available
+                                    </div>
+                                )}
                             </div>
 
                             {/* Programs Section */}
@@ -975,6 +941,125 @@ const UniversityProfile = () => {
                                     </button>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Major Details Modal */}
+            {showMajorModal && selectedMajor !== null && (
+                <div 
+                    className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+                    onClick={() => setShowMajorModal(false)}
+                >
+                    <div 
+                        className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                                <FiBookOpen className="w-5 h-5 text-secondary" />
+                                Major Details
+                            </h2>
+                            <button
+                                onClick={() => setShowMajorModal(false)}
+                                className="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100"
+                            >
+                                <FiX className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {/* Modal Content */}
+                        <div className="p-6">
+                            <div className="mb-6">
+                                <h3 className="font-semibold text-black text-xl mb-4">
+                                    {formatMajors(university.majors)[selectedMajor].name}
+                                </h3>
+                                
+                                <div className="space-y-3">
+                                    {formatMajors(university.majors)[selectedMajor].ranking !== 'N/A' && (
+                                        <div className="flex items-center gap-2">
+                                            <FiAward className="w-5 h-5 text-secondary" />
+                                            <span className="text-gray-700">
+                                                <strong>Ranking:</strong> #{formatMajors(university.majors)[selectedMajor].ranking}
+                                            </span>
+                                        </div>
+                                    )}
+                                    
+                                    {formatMajors(university.majors)[selectedMajor].url && (
+                                        <div className="flex items-center gap-2">
+                                            <FiExternalLink className="w-5 h-5 text-blue-600" />
+                                            <a 
+                                                href={formatMajors(university.majors)[selectedMajor].url} 
+                                                target="_blank" 
+                                                rel="noopener noreferrer"
+                                                className="text-blue-600 hover:text-blue-800 hover:underline transition-colors duration-200"
+                                            >
+                                                Visit Major Website
+                                            </a>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                            
+                            {/* Major Requirements */}
+                            {formatMajors(university.majors)[selectedMajor].requirements && 
+                             formatMajors(university.majors)[selectedMajor].requirements.length > 0 && (
+                                <div>
+                                    <h4 className="font-medium text-black mb-4 flex items-center gap-2">
+                                        <BiAbacus className="w-5 h-5 text-secondary" />
+                                        Major Requirements
+                                    </h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {formatMajors(university.majors)[selectedMajor].requirements.map((requirement, reqIndex) => {
+                                            // Handle both string and object format
+                                            let reqText = '';
+                                            if (typeof requirement === 'string') {
+                                                reqText = requirement;
+                                            } else if (requirement && typeof requirement === 'object') {
+                                                if (requirement.type && requirement.value) {
+                                                    reqText = `${requirement.type}: ${requirement.value}`;
+                                                    if (requirement.subItem) {
+                                                        reqText += ` (${requirement.subItem})`;
+                                                    }
+                                                } else {
+                                                    reqText = 'Invalid requirement format';
+                                                }
+                                            }
+                                            
+                                            return (
+                                                <div 
+                                                    key={reqIndex} 
+                                                    className="bg-blue-50 border border-blue-200 rounded-md px-4 py-3"
+                                                >
+                                                    <span className="text-sm text-gray-700 font-medium">
+                                                        {reqText}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {(!formatMajors(university.majors)[selectedMajor].requirements || 
+                              formatMajors(university.majors)[selectedMajor].requirements.length === 0) && (
+                                <div className="text-center py-8 text-gray-500">
+                                    <BiAbacus className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+                                    <p>No specific requirements listed for this major</p>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="flex justify-end p-6 border-t border-gray-200">
+                            <button
+                                onClick={() => setShowMajorModal(false)}
+                                className="px-6 py-2 bg-secondary text-white rounded-lg hover:bg-primary transition-colors duration-200"
+                            >
+                                Close
+                            </button>
                         </div>
                     </div>
                 </div>
