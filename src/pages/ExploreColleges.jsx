@@ -936,7 +936,7 @@ const ExploreColleges = () => {
                     <div className="flex flex-col justify-between items-start gap-1">
                         <h3 className="font-bold text-lg line-clamp-2">{university.name}</h3>
                         <p className="text-black font-sm font-semibold">{university.country}</p>
-                        <p className="text-xs font-reguler text-black">{university.description}</p>
+                        <p className="text-xs font-reguler text-black line-clamp-5">{university.description}</p>
                     </div>
                 </div>
             </div>
@@ -1074,7 +1074,7 @@ const ExploreColleges = () => {
                                 bannerindex1image={BannerBg}
                                 bannerTitleClassName="px-6 sm:px-12 lg:px-0 text-white font-bold text-4xl lg:text-5xl text-center lg:text-left leading-tight"
                                 bannerTitle="Start Your Global Education Journey"
-                                bannerSubTitleClassName="text-white font-semibold text-lg"
+                                bannerSubTitleClassName="text-white font-semibold text-lg text-center xl:text-left px-6"
                                 bannerSubTitle="Use our smart filters to explore universities by location, subject, or scholarship — all in one place."
                                 buttonNavigation="/explore-colleges#explore"
                                 buttonClassName="mt-6 px-6 py-2 bg-primary text-black font-bold rounded-full hover:bg-tertiary hover:text-black transition-colors duration-500"
@@ -1085,7 +1085,7 @@ const ExploreColleges = () => {
                                 <div className="px-6 sm:px-12 lg:px-20 3xl:px-0 gap-20">
                                     <div className="w-full flex flex-col justify-between items-center xl:items-start gap-10">
                                         <div className="w-full flex flex-col xl:flex-row justify-between items-end gap-16">
-                                            <div className="w-1/2 flex flex-col justify-between items-start gap-2">
+                                            <div className="xl:w-1/2 flex flex-col justify-between items-start gap-2">
                                                 <h3 className="text-2xl sm:text-3xl text-black font-bold">Explore the Best Universities</h3>
 
                                                 <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
@@ -1149,12 +1149,14 @@ const ExploreColleges = () => {
                                         </div>
 
                                         {/* Universities List Header */}
-                                        <div className="flex justify-between gap-4 w-full items-center">
+                                        <div className="flex flex-col md:flex-row justify-between gap-4 w-full items-center">
                                             <div className="flex flex-col justify-center items-start gap-1">
                                                 <h4 className="text-lg text-black font-semibold">Universities</h4>
+
                                                 <p className="text-gray-600 text-sm">
                                                     Showing {displayedUniversities.length} universities (Page {currentPage} from {totalPages})
                                                 </p>
+
                                                 {sortOption !== 'name-asc' && (
                                                     <p className="text-blue-600 text-xs">
                                                         Sorted by: {(() => {

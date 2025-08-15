@@ -444,7 +444,7 @@ const ExploreMajors = () => {
                         bannerSubTitle="Discover academic programs organized by category and find the perfect major for your future career."
                         buttonNavigation="/explore-majors#explore"
                         buttonClassName="mt-6 px-6 py-2 bg-primary text-black font-bold rounded-full hover:bg-tertiary hover:text-black transition-colors duration-500"
-                        buttonName="Explore Categories">
+                        buttonName="Explore Major Categories">
                     </Banner>
 
                     <div id="explore" className="container mx-auto">
@@ -502,11 +502,11 @@ const ExploreMajors = () => {
                     bannerindex1image={BannerBg}
                     bannerTitleClassName="px-6 sm:px-12 lg:px-0 text-white font-bold text-4xl lg:text-5xl text-center lg:text-left leading-tight"
                     bannerTitle="Explore Academic Majors"
-                    bannerSubTitleClassName="text-white font-semibold text-lg"
+                    bannerSubTitleClassName="text-white font-semibold text-lg text-center lg:text-left"
                     bannerSubTitle="Discover academic programs organized by category and find the perfect major for your future career."
                     buttonNavigation="/explore-majors#explore"
                     buttonClassName="mt-6 px-6 py-2 bg-primary text-black font-bold rounded-full hover:bg-tertiary hover:text-black transition-colors duration-500"
-                    buttonName="Explore Categories">
+                    buttonName="Explore Major Categories">
                 </Banner>
 
                 <div id="explore" className="container mx-auto">
@@ -514,7 +514,7 @@ const ExploreMajors = () => {
                         <div className="w-full flex flex-col justify-between items-center xl:items-start gap-10">
                             {/* Header Section */}
                             <div className="w-full flex flex-col xl:flex-row justify-between items-end gap-16">
-                                <div className="w-1/2 flex flex-col justify-between items-start gap-2">
+                                <div className="xl:w-1/2 flex flex-col justify-between items-start gap-2">
                                     <h3 className="text-2xl sm:text-3xl text-black font-bold">Explore Major Categories</h3>
                                     <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
                                         Browse academic majors organized by category. Click on a category to see available majors, then click on a major to see universities offering it.
@@ -533,8 +533,9 @@ const ExploreMajors = () => {
                                     </div>
                                 </div>
 
-                                <div className="w-1/2">
-                                    <div className="flex flex-wrap justify-end items-center gap-2">
+                                <div className="w-full xl:w-1/2">
+                                    <div className="flex flex-wrap justify-center xl:justify-end items-center gap-2">
+                                        <span className="text-sm text-gray-500">Sort by:</span>
                                         <SortDropdown />
                                     </div>
                                 </div>
@@ -552,10 +553,6 @@ const ExploreMajors = () => {
                                             Search results for "{searchTerm}"
                                         </p>
                                     )}
-                                </div>
-
-                                <div className="flex items-center gap-3">
-                                    <span className="text-sm text-gray-500">Sort by:</span>
                                 </div>
                             </div>
 

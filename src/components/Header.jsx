@@ -163,7 +163,7 @@ const Header = ({ onOpenChat }) => {
             </div>
 
             {isOpen && (
-                <div className="xl:hidden z-20 fixed inset-0 bg-gradient-to-br from-secondary to-primary w-screen min-h-screen flex flex-col justify-between items-start px-6 pt-7 pb-16 sm:px-12">
+                <div className="xl:hidden z-20 fixed inset-0 bg-gradient-to-br from-secondary to-primary w-screen min-h-screen flex flex-col justify-between items-start px-6 py-10 sm:px-12">
                     <div className="flex flex-row justify-between items-center w-full">
                         <img src={LogoPear} alt="logopear" className="w-25"/>
 
@@ -171,9 +171,8 @@ const Header = ({ onOpenChat }) => {
                     </div>
 
                     <div className="flex flex-col gap-8">
-                        <div className="text-white font-bold text-lg">Menu</div>
 
-                        <ul className="flex flex-col justify-between items-start text-white font-light text-5xl gap-8">
+                        <ul className="flex flex-col justify-between items-start text-white font-light text-5xl gap-5">
                             <li onClick={() => navigate("/")}>Home</li>
                             <li onClick={() => navigate("/explore-colleges")}>Colleges</li>
                             <li onClick={() => navigate("/explore-majors")}>Majors</li>
