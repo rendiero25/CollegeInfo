@@ -1149,7 +1149,7 @@ const ExploreColleges = () => {
                                         </div>
 
                                         {/* Universities List Header */}
-                                        <div className="flex flex-col md:flex-row justify-between gap-4 w-full items-center">
+                                        <div className="flex flex-col md:flex-row justify-between gap-4 w-full items-start">
                                             <div className="flex flex-col justify-center items-start gap-1">
                                                 <h4 className="text-lg text-black font-semibold">Universities</h4>
 

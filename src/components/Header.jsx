@@ -163,7 +163,7 @@ const Header = ({ onOpenChat }) => {
             </div>
 
             {isOpen && (
-                <div className="xl:hidden z-20 fixed inset-0 bg-gradient-to-br from-secondary to-primary w-screen min-h-screen flex flex-col justify-between items-start px-6 py-10 sm:px-12">
+                <div className="xl:hidden z-90 fixed inset-0 bg-gradient-to-br from-secondary to-primary w-screen min-h-screen flex flex-col justify-between items-start px-6 py-10 sm:px-12">
                     <div className="flex flex-row justify-between items-center w-full">
                         <img src={LogoPear} alt="logopear" className="w-25"/>
 
@@ -173,13 +173,13 @@ const Header = ({ onOpenChat }) => {
                     <div className="flex flex-col gap-8">
 
                         <ul className="flex flex-col justify-between items-start text-white font-light text-5xl gap-5">
-                            <li onClick={() => navigate("/")}>Home</li>
-                            <li onClick={() => navigate("/explore-colleges")}>Colleges</li>
-                            <li onClick={() => navigate("/explore-majors")}>Majors</li>
-                            <li onClick={() => navigate("/explore-scholarships")}>Scholarships</li>
-                            <li onClick={() => navigate("/ranking")}>Ranking</li>
-                            <li onClick={() => navigate("/about")}>About</li>
-                            <li onClick={() => navigate("/contact")}>Contact</li>
+                            <li onClick={() => { navigate("/"); closeMenu(); }}>Home</li>
+                            <li onClick={() => { navigate("/explore-colleges"); closeMenu(); }}>Colleges</li>
+                            <li onClick={() => { navigate("/explore-majors"); closeMenu(); }}>Majors</li>
+                            <li onClick={() => { navigate("/explore-scholarships"); closeMenu(); }}>Scholarships</li>
+                            <li onClick={() => { navigate("/ranking"); closeMenu(); }}>Ranking</li>
+                            <li onClick={() => { navigate("/about"); closeMenu(); }}>About</li>
+                            <li onClick={() => { navigate("/contact"); closeMenu(); }}>Contact</li>
                         </ul>
                     </div>
 

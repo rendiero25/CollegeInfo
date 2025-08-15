@@ -669,34 +669,35 @@ const ManageMetadata = () => {
     return (
         <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
             {/* Header */}
-            <div className="p-6 border-b border-gray-200">
-                <div className="flex justify-between items-center mb-6">
-                    <div>
-                        <h2 className="text-xl font-bold text-black flex items-center gap-2">
+            <div className="p-4 sm:p-6 border-b border-gray-200">
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                    <div className="w-full lg:w-auto">
+                        <h2 className="text-lg sm:text-xl font-bold text-black flex items-center gap-2">
                             <FaDatabase className="text-black" />
                             Metadata Management
                         </h2>
-                        <p className="text-gray-600 mt-1">
+                        <p className="text-sm sm:text-base text-gray-600 mt-1">
                             Manage system metadata collections and their data
                             {filteredCollections.length > 0 && (
-                                <span className="ml-2">({filteredCollections.length} total collections)</span>
+                                <span className="block sm:inline sm:ml-2 mt-1 sm:mt-0">({filteredCollections.length} total collections)</span>
                             )}
                         </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 w-full lg:w-auto">
                         <button
                             onClick={handleCreateCollection}
-                            className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                            className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm sm:text-base w-full lg:w-auto"
                         >
                             <FaPlus />
-                            New Collection
+                            <span className="hidden sm:inline">New Collection</span>
+                            <span className="sm:hidden">New</span>
                         </button>
                     </div>
                 </div>
 
                 {/* Search and Sorting Info */}
                 <div className="space-y-4">
-                    <div className="relative max-w-md">
+                    <div className="relative w-full sm:max-w-md">
                         <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                         <input
                             type="text"
@@ -728,11 +729,11 @@ const ManageMetadata = () => {
 
                     {/* Pagination Info */}
                     {filteredCollections.length > ITEMS_PER_PAGE && (
-                        <div className="mt-4 flex items-center justify-between border-t pt-4">
-                            <div className="text-xs text-gray-500">
+                        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between border-t pt-4 gap-2">
+                            <div className="text-xs text-gray-500 order-2 sm:order-1">
                                 Page {currentPage} of {totalPages}
                             </div>
-                            <div className="flex items-center space-x-1">
+                            <div className="flex items-center space-x-1 order-1 sm:order-2">
                                 <button
                                     onClick={() => handlePageChange(currentPage - 1)}
                                     disabled={currentPage === 1}
@@ -741,7 +742,7 @@ const ManageMetadata = () => {
                                             ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                                             : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
                                     }`}
-                                    style={{ pointerEvents: currentPage === 1 ? 'none' : 'auto' }} // Tambahkan ini
+                                    style={{ pointerEvents: currentPage === 1 ? 'none' : 'auto' }}
                                 >
                                     <FaChevronLeft />
                                 </button>
@@ -755,7 +756,7 @@ const ManageMetadata = () => {
                                                 ? 'border-blue-500 bg-blue-500 text-white'
                                                 : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
                                         }`}
-                                        style={{ pointerEvents: 'auto' }} // Pastikan selalu bisa diklik
+                                        style={{ pointerEvents: 'auto' }}
                                     >
                                         {pageNum}
                                     </button>
@@ -764,12 +765,12 @@ const ManageMetadata = () => {
                                 <button
                                     onClick={() => handlePageChange(currentPage + 1)}
                                     disabled={currentPage === totalPages}
-                                    className={`px-34 py-1 rounded border text-xs transition-colors ${
+                                    className={`px-2 py-1 rounded border text-xs transition-colors ${
                                         currentPage === totalPages
                                             ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                                             : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
                                     }`}
-                                    style={{ pointerEvents: currentPage === totalPages ? 'none' : 'auto' }} // Tambahkan ini
+                                    style={{ pointerEvents: currentPage === totalPages ? 'none' : 'auto' }}
                                 >
                                     <FaChevronRight />
                                 </button>
@@ -781,30 +782,30 @@ const ManageMetadata = () => {
 
             {/* Error Message */}
             {error && (
-                <div className="mx-6 mt-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg flex items-center">
-                    <FaExclamationTriangle className="mr-2" />
-                    {error}
+                <div className="mx-4 sm:mx-6 mt-4 p-3 sm:p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg flex items-start sm:items-center">
+                    <FaExclamationTriangle className="mr-2 mt-0.5 sm:mt-0 flex-shrink-0" />
+                    <span className="flex-1 text-sm sm:text-base">{error}</span>
                     <button
                         onClick={() => setError('')}
-                        className="ml-auto text-red-500 hover:text-red-700"
+                        className="ml-2 text-red-500 hover:text-red-700 flex-shrink-0"
                     >
                         <FaTimes />
                     </button>
                 </div>
             )}
 
-            <div className="flex">
+            <div className="flex flex-col lg:flex-row">
                 {/* Collections List */}
-                <div className="w-1/3 border-r border-gray-200">
+                <div className="w-full lg:w-1/3 lg:border-r border-gray-200 border-b lg:border-b-0">
                     <div className="p-4">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-800 mb-4">
                             Collections ({filteredCollections.length})
                         </h3>
 
                         {filteredCollections.length === 0 ? (
-                            <div className="text-center py-8">
-                                <FaDatabase className="text-4xl text-gray-300 mx-auto mb-4" />
-                                <p className="text-gray-500">
+                            <div className="text-center py-6 sm:py-8">
+                                <FaDatabase className="text-3xl sm:text-4xl text-gray-300 mx-auto mb-4" />
+                                <p className="text-sm sm:text-base text-gray-500">
                                     {metadataCollections.length === 0
                                         ? 'No metadata collections found'
                                         : 'No collections match your search'
@@ -843,35 +844,35 @@ const ManageMetadata = () => {
                                             }`}
                                             onClick={() => loadMetadataDetails(collection.name)}
                                         >
-                                            <div className="flex justify-between items-start">
-                                                <div className="flex-1">
-                                                    <h4 className="font-medium text-gray-900">
+                                            <div className="flex flex-col sm:flex-row justify-between items-start gap-3 sm:gap-0">
+                                                <div className="flex-1 w-full sm:w-auto">
+                                                    <h4 className="font-medium text-gray-900 text-sm sm:text-base">
                                                         {collection.name}
                                                     </h4>
                                                     {collection.description && (
-                                                        <p className="text-sm text-gray-600 mt-1 truncate">
+                                                        <p className="text-xs sm:text-sm text-gray-600 mt-1 line-clamp-2 sm:truncate">
                                                             {collection.description}
                                                         </p>
                                                     )}
-                                                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                                                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mt-2 text-xs text-gray-500">
                                                         <span className="flex items-center gap-1">
                                                             <FaList />
                                                             {collection.itemCount} items
                                                         </span>
                                                         {collection.updatedAt && (
-                                                            <span>
+                                                            <span className="truncate">
                                                                 Updated: {formatDate(collection.updatedAt)}
                                                             </span>
                                                         )}
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-2 ml-2">
+                                                <div className="flex items-center gap-2 self-end sm:self-start sm:ml-2">
                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleEditCollection(collection);
                                                         }}
-                                                        className="p-1 text-gray-400 hover:text-blue-500"
+                                                        className="p-1.5 sm:p-1 text-gray-400 hover:text-blue-500"
                                                         title="Edit collection"
                                                     >
                                                         <FaEdit className="text-sm" />
@@ -881,7 +882,7 @@ const ManageMetadata = () => {
                                                             e.stopPropagation();
                                                             handleDeleteCollection(collection.name);
                                                         }}
-                                                        className={`p-1 transition-colors ${
+                                                        className={`p-1.5 sm:p-1 transition-colors text-xs sm:text-sm ${
                                                             deleteConfirm.type === 'collection' && deleteConfirm.target === collection.name
                                                                 ? 'text-white bg-red-600 px-2 py-1 rounded'
                                                                 : 'text-gray-400 hover:text-red-500'
@@ -905,11 +906,11 @@ const ManageMetadata = () => {
 
                                 {/* Collections Pagination */}
                                 {filteredCollections.length > ITEMS_PER_PAGE && (
-                                    <div className="mt-4 flex items-center justify-between border-t pt-4">
-                                        <div className="text-xs text-gray-500">
+                                    <div className="mt-4 flex flex-col sm:flex-row items-center justify-between border-t pt-4 gap-2">
+                                        <div className="text-xs text-gray-500 order-2 sm:order-1">
                                             Page {currentPage} of {totalPages}
                                         </div>
-                                        <div className="flex items-center space-x-1">
+                                        <div className="flex items-center space-x-1 order-1 sm:order-2">
                                             <button
                                                 onClick={() => handlePageChange(currentPage - 1)}
                                                 disabled={currentPage === 1}
@@ -956,54 +957,56 @@ const ManageMetadata = () => {
                 </div>
 
                 {/* Collection Details */}
-                <div className="flex-1">
+                <div className="flex-1 w-full">
                     {selectedMetadata ? (
-                        <div className="p-6">
-                            <div className="flex justify-between items-center mb-6">
-                                <div>
-                                    <h3 className="text-xl font-semibold text-gray-900">
+                        <div className="p-4 sm:p-6">
+                            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                                <div className="w-full lg:w-auto">
+                                    <h3 className="text-lg sm:text-xl font-semibold text-gray-900">
                                         {selectedMetadata.name}
                                     </h3>
                                     {selectedMetadata.description && (
-                                        <p className="text-gray-600 mt-1">
+                                        <p className="text-sm sm:text-base text-gray-600 mt-1">
                                             {selectedMetadata.description}
                                         </p>
                                     )}
-                                    <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mt-2 text-xs sm:text-sm text-gray-500">
                                         <span>{filteredItems?.length || 0} items shown</span>
                                         <span>({selectedMetadata.list?.length || 0} total items)</span>
                                         {selectedMetadata.createdAt && (
-                                            <span>Created: {formatDate(selectedMetadata.createdAt)}</span>
+                                            <span className="truncate">Created: {formatDate(selectedMetadata.createdAt)}</span>
                                         )}
                                         {selectedMetadata.updatedAt && (
-                                            <span>Updated: {formatDate(selectedMetadata.updatedAt)}</span>
+                                            <span className="truncate">Updated: {formatDate(selectedMetadata.updatedAt)}</span>
                                         )}
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
                                     <button
                                         onClick={() => {
                                             setCsvTargetCollection(selectedMetadata);
                                             setIsCSVModalOpen(true);
                                         }}
-                                        className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                                        className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm"
                                     >
                                         <FaUpload />
-                                        Add with CSV
+                                        <span className="hidden sm:inline">Add with CSV</span>
+                                        <span className="sm:hidden">CSV</span>
                                     </button>
                                     <button
                                         onClick={handleAddItem}
-                                        className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                                        className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
                                     >
                                         <FaPlus />
-                                        Add Item
+                                        <span className="hidden sm:inline">Add Item</span>
+                                        <span className="sm:hidden">Add</span>
                                     </button>
                                 </div>
                             </div>
 
                             {/* Item Search and Sorting */}
                             <div className="mb-4 space-y-2">
-                                <div className="relative max-w-md">
+                                <div className="relative w-full sm:max-w-md">
                                     <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                                     <input
                                         type="text"
@@ -1172,28 +1175,28 @@ const ManageMetadata = () => {
 
                                     {/* Items Pagination */}
                                     {filteredItems && filteredItems.length > ITEMS_PER_PAGE && (
-                                        <div className="mt-4 flex items-center justify-between border-t pt-4">
-                                            <div className="text-sm text-gray-500">
+                                        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between border-t pt-4 gap-2">
+                                            <div className="text-xs sm:text-sm text-gray-500 order-2 sm:order-1">
                                                 Page {currentItemPage} of {totalItemPages}
                                             </div>
-                                            <div className="flex items-center space-x-2">
+                                            <div className="flex items-center space-x-1 sm:space-x-2 order-1 sm:order-2">
                                                 <button
                                                     onClick={() => handleItemPageChange(currentItemPage - 1)}
                                                     disabled={currentItemPage === 1}
-                                                    className={`px-3 py-2 rounded-lg border transition-colors relative z-80 ${
+                                                    className={`px-2 sm:px-3 py-1 sm:py-2 rounded-lg border transition-colors relative z-80 ${
                                                         currentItemPage === 1
                                                             ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                                                             : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
                                                     }`}
                                                 >
-                                                    <FaChevronLeft className="text-sm" />
+                                                    <FaChevronLeft className="text-xs sm:text-sm" />
                                                 </button>
 
                                                 {getItemPageNumbers().map((pageNum) => (
                                                     <button
                                                         key={pageNum}
                                                         onClick={() => handleItemPageChange(pageNum)}
-                                                        className={`px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer ${
+                                                        className={`px-2 sm:px-3 py-1 sm:py-2 rounded-lg border text-xs sm:text-sm transition-colors cursor-pointer ${
                                                             currentItemPage === pageNum
                                                                 ? 'border-blue-500 bg-blue-500 text-white'
                                                                 : 'border-gray-300 text-gray-700 hover:bg-gray-50'
@@ -1206,13 +1209,13 @@ const ManageMetadata = () => {
                                                 <button
                                                     onClick={() => handleItemPageChange(currentItemPage + 1)}
                                                     disabled={currentItemPage === totalItemPages}
-                                                    className={`px-3 py-2 rounded-lg border transition-colors relative z-80 ${
+                                                    className={`px-2 sm:px-3 py-1 sm:py-2 rounded-lg border transition-colors relative z-80 ${
                                                         currentItemPage === totalItemPages
                                                             ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                                                             : 'border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
                                                     }`}
                                                 >
-                                                    <FaChevronRight className="text-sm" />
+                                                    <FaChevronRight className="text-xs sm:text-sm" />
                                                 </button>
                                             </div>
                                         </div>
@@ -1234,13 +1237,13 @@ const ManageMetadata = () => {
                             )}
                         </div>
                     ) : (
-                        <div className="flex items-center justify-center h-full">
+                        <div className="flex items-center justify-center h-full min-h-[400px] p-4">
                             <div className="text-center">
-                                <FaEye className="text-6xl text-gray-300 mx-auto mb-4" />
-                                <h3 className="text-lg font-medium text-gray-500 mb-2">
+                                <FaEye className="text-4xl sm:text-6xl text-gray-300 mx-auto mb-4" />
+                                <h3 className="text-base sm:text-lg font-medium text-gray-500 mb-2">
                                     Select a Collection
                                 </h3>
-                                <p className="text-gray-400">
+                                <p className="text-sm sm:text-base text-gray-400 max-w-sm mx-auto">
                                     Choose a metadata collection from the list to view and manage its items
                                 </p>
                             </div>
@@ -1252,14 +1255,14 @@ const ManageMetadata = () => {
             {/* Collection Modal */}
             {isCollectionModalOpen && createPortal(
                 <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white max-w-md w-full rounded-xl">
-                        <div className="p-6 border-b border-gray-200">
-                            <h3 className="text-lg font-semibold text-gray-900">
+                    <div className="bg-white max-w-md w-full mx-4 rounded-xl max-h-[90vh] overflow-y-auto">
+                        <div className="p-4 sm:p-6 border-b border-gray-200">
+                            <h3 className="text-base sm:text-lg font-semibold text-gray-900">
                                 {editingCollection ? 'Edit Collection' : 'New Collection'}
                             </h3>
                         </div>
 
-                        <div className="p-6 space-y-4">
+                        <div className="p-4 sm:p-6 space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Collection Name *
@@ -1299,16 +1302,16 @@ const ManageMetadata = () => {
                             </div>
                         </div>
 
-                        <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+                        <div className="p-4 sm:p-6 border-t border-gray-200 flex flex-col sm:flex-row justify-end gap-3">
                             <button
                                 onClick={() => setIsCollectionModalOpen(false)}
-                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 order-2 sm:order-1"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleSaveCollection}
-                                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
+                                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2 order-1 sm:order-2"
                             >
                                 <FaSave />
                                 {editingCollection ? 'Update' : 'Create'}
@@ -1322,18 +1325,18 @@ const ManageMetadata = () => {
             {/* Item Modal */}
             {isItemModalOpen && createPortal(
                 <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white max-w-md w-full rounded-xl">
-                        <div className="p-6 border-b border-gray-200">
-                            <h3 className="text-lg font-semibold text-gray-900">
+                    <div className="bg-white max-w-md w-full mx-4 rounded-xl max-h-[90vh] overflow-y-auto">
+                        <div className="p-4 sm:p-6 border-b border-gray-200">
+                            <h3 className="text-base sm:text-lg font-semibold text-gray-900">
                                 {editingItem ? 'Edit Item' : 'Add New Item'}
                             </h3>
-                            <p className="text-sm text-gray-600 mt-1">
+                            <p className="text-xs sm:text-sm text-gray-600 mt-1">
                                 Collection: {selectedMetadata?.name}
                             </p>
                         </div>
 
-                        <div className="p-6">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <div className="p-4 sm:p-6">
+                            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                                 Item Value *
                             </label>
                             <input
@@ -1351,17 +1354,17 @@ const ManageMetadata = () => {
                             />
                         </div>
 
-                        <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+                        <div className="p-4 sm:p-6 border-t border-gray-200 flex flex-col sm:flex-row justify-end gap-3">
                             <button
                                 onClick={() => setIsItemModalOpen(false)}
-                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 order-2 sm:order-1"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleSaveItem}
                                 disabled={!itemForm.trim()}
-                                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 flex items-center gap-2"
+                                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 flex items-center justify-center gap-2 order-1 sm:order-2"
                             >
                                 <FaSave />
                                 {editingItem ? 'Update' : 'Add'}
@@ -1375,19 +1378,19 @@ const ManageMetadata = () => {
             {/* Sub-Item Modal */}
             {isSubItemModalOpen && createPortal(
                 <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white max-w-md w-full rounded-xl">
-                        <div className="p-6 border-b border-gray-200">
-                            <h3 className="text-lg font-semibold text-gray-900">
+                    <div className="bg-white max-w-md w-full mx-4 rounded-xl max-h-[90vh] overflow-y-auto">
+                        <div className="p-4 sm:p-6 border-b border-gray-200">
+                            <h3 className="text-base sm:text-lg font-semibold text-gray-900">
                                 {editingSubItem ? 'Edit Sub-Item' : 'Add New Sub-Item'}
                             </h3>
-                            <p className="text-sm text-gray-600 mt-1">
+                            <p className="text-xs sm:text-sm text-gray-600 mt-1">
                                 Parent: {typeof selectedParentItem === 'string' ? selectedParentItem : selectedParentItem?.name}
                             </p>
                         </div>
 
-                        <div className="p-6 space-y-4">
+                        <div className="p-4 sm:p-6 space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                                     Sub-Item Name *
                                 </label>
                                 <input
@@ -1406,17 +1409,17 @@ const ManageMetadata = () => {
                             </div>
                         </div>
 
-                        <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
+                        <div className="p-4 sm:p-6 border-t border-gray-200 flex flex-col sm:flex-row justify-end gap-3">
                             <button
                                 onClick={() => setIsSubItemModalOpen(false)}
-                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 order-2 sm:order-1"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleSaveSubItem}
                                 disabled={!subItemForm.name.trim()}
-                                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 flex items-center gap-2"
+                                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-300 flex items-center justify-center gap-2 order-1 sm:order-2"
                             >
                                 <FaSave />
                                 {editingSubItem ? 'Update' : 'Add'}

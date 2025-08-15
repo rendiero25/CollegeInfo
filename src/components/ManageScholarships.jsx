@@ -608,7 +608,7 @@ const ManageScholarships = () => {
         <div className="container mx-auto bg-white rounded-3xl border border-gray-200">
             {/* Header */}
             <div className="p-6 border-b border-gray-200">
-                <div className="flex justify-between items-center mb-6">
+                <div className="flex flex-col xl:flex-row justify-between items-center mb-6">
                     <div>
                         <h2 className="text-xl font-bold text-black flex items-center gap-2">
                             <FaGraduationCap className="text-black" />
@@ -621,7 +621,7 @@ const ManageScholarships = () => {
                             )}
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2 mt-4 xl:mt-0">
                         <button
                             onClick={() => setIsCSVModalOpen(true)}
                             className="cursor-pointer flex items-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors ease duration-500"

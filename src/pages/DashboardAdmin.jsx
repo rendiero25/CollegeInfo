@@ -798,7 +798,7 @@ const DashboardAdmin = () => {
                         {/* Charts Section */}
                         <div className="flex flex-col xl:flex-row justify-between items-center gap-6">
                             {/* Popular Searches Chart */}
-                            <div className="bg-white p-6 rounded-3xl border border-gray2nd w-full xl:w-full">
+                            <div className="bg-white p-6 rounded-3xl border border-gray2nd w-full h-[30rem] xl:w-1/2">
                                 <h3 className="text-lg font-semibold text-black mb-4">
                                     Popular Searches
                                     {popularSearches.length === 0 && (
@@ -841,7 +841,7 @@ const DashboardAdmin = () => {
                             </div>
 
                             {/* Top Viewed Campuses Chart */}
-                            <div className="bg-white p-6 rounded-3xl border border-gray2nd w-full xl:w-full">
+                            <div className="bg-white p-6 rounded-3xl border border-gray2nd h-[30rem] w-full xl:w-1/2">
                                 <h3 className="text-lg font-semibold text-black mb-4">
                                     Top 5 Most Viewed Campuses
                                     {topViewedCampuses.length === 0 && (

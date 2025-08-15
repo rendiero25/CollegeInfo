@@ -267,7 +267,7 @@ const Ranking = () => {
                 bannerindex1image={BannerBg}
                 bannerTitleClassName="px-6 sm:px-12 lg:px-0 text-white font-bold text-4xl lg:text-5xl text-center lg:text-left leading-tight"
                 bannerTitle="2026 QS World University Rankings"
-                bannerSubTitleClassName="text-white font-semibold text-lg"
+                bannerSubTitleClassName="text-white font-semibold text-lg text-center xl:text-left px-6"
                 bannerSubTitle="Discover the world's top-ranked universities and find your perfect academic match"
                 buttonNavigation="/ranking#explore"
                 buttonClassName="mt-6 px-6 py-2 bg-primary text-black font-bold rounded-full hover:bg-tertiary hover:text-black transition-colors duration-500"
@@ -275,7 +275,7 @@ const Ranking = () => {
             </Banner>
 
             {/* Filter Section */}
-            <div className="bg-white mt-10 xl:mt-16 relative z-50">
+            <div className="bg-white mt-10 xl:mt-16 relative">
                 <div className="container mx-auto px-6 sm:px-12 lg:px-20 3xl:px-0 py-6">
                     <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
                         <div className="flex items-center gap-4">
@@ -376,7 +376,7 @@ const Ranking = () => {
                                     className="bg-white rounded-xl hover:shadow-md transition-shadow border border-gray2nd p-6 cursor-pointer"
                                     onClick={() => navigate(`/university/${university.id}`)}
                                 >
-                                    <div className="flex items-center gap-6">
+                                    <div className="flex flex-col xl:flex-row items-start xl:items-center gap-6">
                                         {/* Rank Badge */}
                                         <div className={`flex-shrink-0 w-16 h-16 rounded-full flex items-center justify-center ${getRankBadgeColor(university.ranking)}`}>
                                             <span className="text-xl font-bold">#{university.ranking}</span>
@@ -388,7 +388,7 @@ const Ranking = () => {
                                                 src={university.image || IfErrorImg}
                                                 alt={university.name}
                                                 onError={handleImageError}
-                                                className="w-20 h-20 rounded-lg object-cover border border-gray-200"
+                                                className="w-30 h-30 rounded-lg object-cover border border-gray-200"
                                             />
                                         </div>
 
@@ -445,71 +445,69 @@ const Ranking = () => {
                         </div>
                         
                         {/* Pagination */}
-                        {totalPages > 1 && ( 
-                            <div className="mb-10 flex flex-col justify-center items-center mt-10 gap-4 xl:mt-20">
-                                {/* Pagination Info */}
-                                <div className="text-center mt-4 text-sm text-gray-600">
-                                    Showing {Math.min((currentPage - 1) * UNIVERSITIES_PER_PAGE + 1, filteredUniversities.length)} - {Math.min(currentPage * UNIVERSITIES_PER_PAGE, filteredUniversities.length)} of {filteredUniversities.length} universities
-                                </div>
-
-                                {/* Previous Button */}
-                                <div className="flex items-center space-x-2">
-                                    <button
-                                    onClick={() => handlePageChange(currentPage - 1)}
-                                    disabled={currentPage === 1}
-                                    className={`px-3 py-2 rounded-lg flex items-center gap-1 ${
-                                        currentPage === 1
-                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                            : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-600 border border-gray-300'
-                                    }`}
-                                >
-                                    <FaChevronLeft className="text-sm" />
-                                    <span className="hidden sm:inline">Previous</span>
-                                </button>
-
-                                {/* Page Numbers */}
-                                <div className="flex gap-1">
-                                    {getPageNumbers().map((pageNum, index) => {
-                                        if (pageNum === '...') {
-                                            return (
-                                                <span key={index} className="px-3 py-2 text-gray-400">
-                                                    ...
-                                                </span>
-                                            );
-                                        }
-                                        
-                                        return (
-                                            <button
-                                                key={index}
-                                                onClick={() => handlePageChange(pageNum)}
-                                                className={`px-3 py-2 rounded-lg font-medium ${
-                                                    currentPage === pageNum
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-600 border border-gray-300'
-                                                }`}
-                                            >
-                                                {pageNum}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                {/* Next Button */}
-                                <button
-                                    onClick={() => handlePageChange(currentPage + 1)}
-                                    disabled={currentPage === totalPages}
-                                    className={`px-3 py-2 rounded-lg flex items-center gap-1 ${
-                                        currentPage === totalPages
-                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                            : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-600 border border-gray-300'
-                                    }`}
-                                >
-                                    <span className="hidden sm:inline">Next</span>
-                                    <FaChevronRight className="text-sm" />
-                                </button>
-                                </div>
+                        <div className="mb-10 flex flex-col justify-center items-center mt-10 gap-4 xl:mt-20">
+                            {/* Pagination Info */}
+                            <div className="text-center mt-4 text-sm text-gray-600">
+                                Showing {Math.min((currentPage - 1) * UNIVERSITIES_PER_PAGE + 1, filteredUniversities.length)} - {Math.min(currentPage * UNIVERSITIES_PER_PAGE, filteredUniversities.length)} of {filteredUniversities.length} universities
                             </div>
-                        )}
+
+                            {/* Previous Button */}
+                            <div className="flex items-center space-x-2">
+                                <button
+                                onClick={() => handlePageChange(currentPage - 1)}
+                                disabled={currentPage === 1}
+                                className={`px-3 py-2 rounded-lg flex items-center gap-1 ${
+                                    currentPage === 1
+                                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                        : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-600 border border-gray-300'
+                                }`}
+                            >
+                                <FaChevronLeft className="text-sm" />
+                                <span className="hidden sm:inline">Previous</span>
+                            </button>
+
+                            {/* Page Numbers */}
+                            <div className="flex gap-1">
+                                {getPageNumbers().map((pageNum, index) => {
+                                    if (pageNum === '...') {
+                                        return (
+                                            <span key={index} className="px-3 py-2 text-gray-400">
+                                                ...
+                                            </span>
+                                        );
+                                    }
+
+                                    return (
+                                        <button
+                                            key={index}
+                                            onClick={() => handlePageChange(pageNum)}
+                                            className={`px-3 py-2 rounded-lg font-medium ${
+                                                currentPage === pageNum
+                                                    ? 'bg-blue-600 text-white'
+                                                    : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-600 border border-gray-300'
+                                            }`}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Next Button */}
+                            <button
+                                onClick={() => handlePageChange(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                                className={`px-3 py-2 rounded-lg flex items-center gap-1 ${
+                                    currentPage === totalPages
+                                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                        : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-600 border border-gray-300'
+                                }`}
+                            >
+                                <span className="hidden sm:inline">Next</span>
+                                <FaChevronRight className="text-sm" />
+                            </button>
+                            </div>
+                        </div>
                     </>
                 )}
             </div>

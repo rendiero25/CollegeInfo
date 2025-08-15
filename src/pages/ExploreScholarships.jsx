@@ -678,7 +678,7 @@ const ExploreScholarships = () => {
                     bannerindex1image={BannerBg}
                     bannerTitleClassName="px-6 sm:px-12 lg:px-0 text-white font-bold text-4xl lg:text-5xl text-center lg:text-left leading-tight"
                     bannerTitle="Discover Your Dream Scholarship"
-                    bannerSubTitleClassName="text-white font-semibold text-lg"
+                    bannerSubTitleClassName="text-white font-semibold text-lg text-center xl:text-left px-6"
                     bannerSubTitle="Find the perfect scholarship opportunities from around the world, tailored to your academic goals and background."
                     buttonNavigation="/explore-scholarships#explore"
                     buttonClassName="mt-6 px-6 py-2 bg-primary text-black font-bold rounded-full hover:bg-tertiary hover:text-black transition-colors duration-500"
@@ -714,7 +714,7 @@ const ExploreScholarships = () => {
 
                             <div className="w-full xl:w-1/2">
                                 {/* Filters */}
-                                <div className="flex flex-col sm:flex-row justify-end items-center w-full gap-2">
+                                <div className="flex flex-row justify-center xl:justify-end items-center w-full gap-2">
                                     <DropdownFilter
                                         type="country"
                                         label="Countries"
@@ -730,7 +730,7 @@ const ExploreScholarships = () => {
                         </div>
 
                         {/* Scholarships Count and Sort */}
-                        <div className="flex justify-between items-start gap-4 my-10">
+                        <div className="flex flex-col xl:flex-row justify-between items-start gap-4 my-10">
                             <div className="flex flex-col justify-center items-start gap-1">
                                 <h4 className="text-lg text-black font-semibold">Scholarships</h4>
                                 <p className="text-gray-600 text-sm">

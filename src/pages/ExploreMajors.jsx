@@ -620,8 +620,14 @@ const ExploreMajors = () => {
                             )}
 
                             {/* Pagination */}
-                            {totalPages > 1 && (
-                                <div className="flex justify-center items-center gap-2 mt-10">
+                            <div className="flex flex-col items-center gap-4 w-full">
+                                {/* Pagination Info */}
+                                <div className="text-sm text-gray-500">
+                                    Showing {startIndex + 1} to {Math.min(endIndex, filteredCategories.length)} of {filteredCategories.length} categories
+                                </div>
+
+                                {/* Pagination Controls */}
+                                <div className="flex justify-center items-center gap-2">
                                     <button
                                         onClick={() => handlePageChange(currentPage - 1)}
                                         disabled={currentPage === 1}
@@ -636,7 +642,7 @@ const ExploreMajors = () => {
                                             onClick={() => handlePageChange(pageNum)}
                                             className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                                                 pageNum === currentPage
-                                                    ? 'bg-blue-600 text-white'
+                                                    ? 'bg-blue-500 text-white'
                                                     : 'border border-gray-300 hover:bg-gray-50'
                                             }`}
                                         >
@@ -652,7 +658,7 @@ const ExploreMajors = () => {
                                         <FiChevronRight />
                                     </button>
                                 </div>
-                            )}
+                            </div>
                         </div>
                     </div>
                 </div>

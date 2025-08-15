@@ -661,7 +661,7 @@ const DashboardParent = () => {
                 {/* Basic Information Section */}
                 <div className="bg-white rounded-xl border border-gray-200 mb-8">
                     <div className="p-6 border-b border-gray-200">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-8">
                             <button
                                 onClick={() => toggleSection('basicInfo')}
                                 className="flex items-center gap-3"
@@ -669,6 +669,7 @@ const DashboardParent = () => {
                                 <h3 className="text-xl font-bold text-gray-800">Basic Information</h3>
                                 {expandedSections.basicInfo ? <FaChevronUp /> : <FaChevronDown />}
                             </button>
+
                             <div className="flex gap-2">
                                 {editMode ? (
                                     <>
@@ -855,116 +856,123 @@ const DashboardParent = () => {
 
                 {/* Connected Children Section */}
                 <div className="bg-white rounded-xl border border-gray-200 mb-8">
-                    <div className="p-6 border-b border-gray-200">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <FaUsers className="text-green-500 w-6 h-6" />
-                                <h3 className="text-xl font-bold text-gray-800">Connected Children ({connectedChildren.length})</h3>
+                    <div className="p-4 sm:p-6 border-b border-gray-200">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
+                            <div className="flex items-center gap-3 w-full sm:w-auto">
+                                <FaUsers className="text-green-500 w-5 h-5 sm:w-6 sm:h-6" />
+                                <h3 className="text-lg sm:text-xl font-bold text-gray-800">
+                                    Connected Children ({connectedChildren.length})
+                                </h3>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                                 <button
                                     onClick={loadConnectedChildren}
                                     disabled={loadingConnectedChildren}
-                                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    <svg className={`w-4 h-4 ${loadingConnectedChildren ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className={`w-3 h-3 sm:w-4 sm:h-4 ${loadingConnectedChildren ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                                     </svg>
-                                    {loadingConnectedChildren ? 'Loading...' : 'Refresh'}
+                                    <span className="hidden sm:inline">{loadingConnectedChildren ? 'Loading...' : 'Refresh'}</span>
+                                    <span className="sm:hidden">{loadingConnectedChildren ? '...' : 'Refresh'}</span>
                                 </button>
                             </div>
                         </div>
                     </div>
                     
-                    <div className="p-6">
+                                            <div className="p-4 sm:p-6">
                         {loadingConnectedChildren ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                                 {Array.from({ length: 3 }).map((_, index) => (
-                                    <div key={index} className="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg border border-green-200 p-6 animate-pulse">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
+                                    <div key={index} className="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg border border-green-200 p-4 sm:p-6 animate-pulse">
+                                        <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+                                            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-200 rounded-full"></div>
                                             <div className="flex-1">
-                                                <div className="h-5 bg-gray-200 rounded w-3/4 mb-2"></div>
-                                                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                                                <div className="h-4 sm:h-5 bg-gray-200 rounded w-3/4 mb-1 sm:mb-2"></div>
+                                                <div className="h-3 sm:h-4 bg-gray-200 rounded w-1/2"></div>
                                             </div>
-                                            <div className="h-6 bg-gray-200 rounded-full w-20"></div>
+                                            <div className="h-5 sm:h-6 bg-gray-200 rounded-full w-16 sm:w-20"></div>
                                         </div>
-                                        <div className="space-y-2 mb-4">
-                                            <div className="h-4 bg-gray-200 rounded w-full"></div>
-                                            <div className="h-4 bg-gray-200 rounded w-4/5"></div>
+                                        <div className="space-y-1 sm:space-y-2 mb-3 sm:mb-4">
+                                            <div className="h-3 sm:h-4 bg-gray-200 rounded w-full"></div>
+                                            <div className="h-3 sm:h-4 bg-gray-200 rounded w-4/5"></div>
                                         </div>
-                                        <div className="flex gap-2 mb-4">
-                                            <div className="h-6 bg-gray-200 rounded-full w-16"></div>
-                                            <div className="h-6 bg-gray-200 rounded-full w-20"></div>
+                                        <div className="flex flex-wrap gap-1 sm:gap-2 mb-3 sm:mb-4">
+                                            <div className="h-5 sm:h-6 bg-gray-200 rounded-full w-12 sm:w-16"></div>
+                                            <div className="h-5 sm:h-6 bg-gray-200 rounded-full w-16 sm:w-20"></div>
                                         </div>
-                                        <div className="h-10 bg-gray-200 rounded"></div>
+                                        <div className="h-8 sm:h-10 bg-gray-200 rounded"></div>
                                     </div>
                                 ))}
                             </div>
                         ) : connectedChildren.length > 0 ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                                 {connectedChildren.map((child) => (
-                                    <div key={child.id} className="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg border border-green-200 p-6 hover:shadow-lg transition-shadow">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                                                <FaUser className="w-6 h-6 text-green-600" />
+                                    <div key={child.id} className="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg border border-green-200 p-4 sm:p-6 hover:shadow-lg transition-shadow">
+                                        <div className="flex items-start sm:items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+                                            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                                <FaUser className="w-5 h-5 sm:w-6 sm:h-6 text-green-600" />
                                             </div>
-                                            <div className="flex-1">
-                                                <h4 className="text-lg font-semibold text-gray-800">
+                                            <div className="flex-1 min-w-0">
+                                                <h4 className="text-base sm:text-lg font-semibold text-gray-800 truncate">
                                                     {child.name || child.fullName || 'Student'}
                                                 </h4>
-                                                <p className="text-gray-600 text-sm">{child.email}</p>
+                                                <p className="text-gray-600 text-xs sm:text-sm truncate">{child.email}</p>
                                             </div>
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                                <FaCheckCircle className="mr-1 w-3 h-3" />
-                                                Connected
-                                            </span>
+                                            <div className="flex-shrink-0">
+                                                <span className="inline-flex items-center px-2 sm:px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                                    <FaCheckCircle className="mr-1 w-3 h-3" />
+                                                    <span className="hidden sm:inline">Connected</span>
+                                                    <span className="sm:hidden">✓</span>
+                                                </span>
+                                            </div>
                                         </div>
 
-                                        <div className="space-y-2 mb-4">
+                                        <div className="space-y-1.5 sm:space-y-2 mb-3 sm:mb-4">
                                             {child.phone && (
-                                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                                    <FaPhone className="w-4 h-4 text-gray-400" />
-                                                    <span>{child.phone}</span>
+                                                <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-600">
+                                                    <FaPhone className="w-3 h-3 sm:w-4 sm:h-4 text-gray-400 flex-shrink-0" />
+                                                    <span className="truncate">{child.phone}</span>
                                                 </div>
                                             )}
                                             {child.dateOfBirth && (
-                                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                                    <FaBirthdayCake className="w-4 h-4 text-gray-400" />
-                                                    <span>{child.dateOfBirth}</span>
+                                                <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-600">
+                                                    <FaBirthdayCake className="w-3 h-3 sm:w-4 sm:h-4 text-gray-400 flex-shrink-0" />
+                                                    <span className="truncate">{child.dateOfBirth}</span>
                                                 </div>
                                             )}
                                             {child.address?.city && (
-                                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                                    <FaMapMarkerAlt className="w-4 h-4 text-gray-400" />
-                                                    <span>{child.address.city}</span>
+                                                <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-600">
+                                                    <FaMapMarkerAlt className="w-3 h-3 sm:w-4 sm:h-4 text-gray-400 flex-shrink-0" />
+                                                    <span className="truncate">{child.address.city}</span>
                                                 </div>
                                             )}
                                             {child.major && (
-                                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                                    <FaUserTag className="w-4 h-4 text-gray-400" />
-                                                    <span>{child.major}</span>
+                                                <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-600">
+                                                    <FaUserTag className="w-3 h-3 sm:w-4 sm:h-4 text-gray-400 flex-shrink-0" />
+                                                    <span className="truncate">{child.major}</span>
                                                 </div>
                                             )}
                                         </div>
 
-                                        <div className="pt-4 border-t border-green-200">
-                                            <div className="flex items-center justify-between text-sm">
-                                                <span className="text-gray-500">
-                                                    Connected: {child.connectionInfo?.connectedAt ? 
+                                        <div className="pt-3 sm:pt-4 border-t border-green-200">
+                                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
+                                                <span className="text-xs sm:text-sm text-gray-500 order-2 sm:order-1">
+                                                    <span className="hidden sm:inline">Connected: </span>
+                                                    {child.connectionInfo?.connectedAt ? 
                                                         new Date(child.connectionInfo.connectedAt.seconds * 1000).toLocaleDateString() : 
                                                         'Recently'
                                                     }
                                                 </span>
-                                                <div className="flex gap-1">
+                                                <div className="flex flex-wrap gap-1 order-1 sm:order-2">
                                                     {child.connectionInfo?.universitiesSharing?.length > 0 && (
-                                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
-                                                            {child.connectionInfo.universitiesSharing.length} Unis
+                                                        <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+                                                            {child.connectionInfo.universitiesSharing.length} <span className="hidden sm:inline ml-1">Unis</span>
                                                         </span>
                                                     )}
                                                     {child.connectionInfo?.scholarshipsSharing?.length > 0 && (
-                                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-purple-100 text-secondary">
-                                                            {child.connectionInfo.scholarshipsSharing.length} Scholarships
+                                                        <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs bg-purple-100 text-secondary">
+                                                            {child.connectionInfo.scholarshipsSharing.length} <span className="hidden sm:inline ml-1">Scholarships</span>
                                                         </span>
                                                     )}
                                                 </div>
@@ -974,17 +982,17 @@ const DashboardParent = () => {
                                 ))}
                             </div>
                         ) : (
-                            <div className="text-center py-8">
-                                <FaUsers className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                                <h4 className="text-lg font-medium text-gray-600 mb-2">No Connected Children Yet</h4>
-                                <p className="text-gray-500 mb-4">
+                            <div className="text-center py-6 sm:py-8">
+                                <FaUsers className="w-12 h-12 sm:w-16 sm:h-16 text-gray-300 mx-auto mb-3 sm:mb-4" />
+                                <h4 className="text-base sm:text-lg font-medium text-gray-600 mb-2">No Connected Children Yet</h4>
+                                <p className="text-sm sm:text-base text-gray-500 mb-3 sm:mb-4 px-4 sm:px-0">
                                     You haven't connected with any students yet. Send connection requests to students below to start supporting their educational journey.
                                 </p>
-                                <div className="flex items-center justify-center gap-2 text-sm text-blue-600">
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-xs sm:text-sm text-blue-600 px-4 sm:px-0">
+                                    <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                                     </svg>
-                                    Use the Child Connection section below to send requests
+                                    <span className="text-center">Use the Child Connection section below to send requests</span>
                                 </div>
                             </div>
                         )}
@@ -993,14 +1001,14 @@ const DashboardParent = () => {
 
                 {/* Child Connection Section */}
                 <div className="bg-white rounded-xl border border-gray-200 mb-8">
-                    <div className="p-6 border-b border-gray-200">
+                    <div className="p-4 sm:p-6 border-b border-gray-200">
                         <div className="flex items-center justify-between">
                             <button
                                 onClick={() => toggleSection('childConnection')}
-                                className="flex items-center gap-3"
+                                className="flex items-center gap-2 sm:gap-3"
                             >
-                                <h3 className="text-xl font-bold text-gray-800">Child Connection</h3>
-                                {expandedSections.childConnection ? <FaChevronUp /> : <FaChevronDown />}
+                                <h3 className="text-lg sm:text-xl font-bold text-gray-800">Child Connection</h3>
+                                {expandedSections.childConnection ? <FaChevronUp className="w-4 h-4 sm:w-5 sm:h-5" /> : <FaChevronDown className="w-4 h-4 sm:w-5 sm:h-5" />}
                             </button>
                         </div>
                     </div>
@@ -1011,20 +1019,20 @@ const DashboardParent = () => {
                                 initial={{ opacity: 0, height: 0 }}
                                 animate={{ opacity: 1, height: 'auto' }}
                                 exit={{ opacity: 0, height: 0 }}
-                                className="p-6"
+                                className="p-4 sm:p-6"
                             >
                                 {/* Student Selection Dropdown */}
-                                <div className="mb-6">
-                                    <div className="flex items-center gap-3 mb-3">
-                                        <FaChild className="text-secondary w-5 h-5" />
-                                        <h4 className="text-lg font-semibold text-gray-700">Select Child to Connect</h4>
+                                <div className="mb-4 sm:mb-6">
+                                    <div className="flex items-center gap-2 sm:gap-3 mb-3">
+                                        <FaChild className="text-secondary w-4 h-4 sm:w-5 sm:h-5" />
+                                        <h4 className="text-base sm:text-lg font-semibold text-gray-700">Select Child to Connect</h4>
                                     </div>
                                     <div className="relative">
                                         <select
                                             value={selectedChild?.id || selectedChild?.uid || ''}
                                             onChange={(e) => handleChildSelect(e.target.value)}
                                             disabled={loadingStudents}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-gray-700"
+                                            className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-gray-700 text-sm sm:text-base"
                                         >
                                             <option value="">
                                                 {loadingStudents ? 'Loading students...' : '-- Select a student --'}
@@ -1041,102 +1049,106 @@ const DashboardParent = () => {
 
                                 {/* Selected Child Profile */}
                                 {selectedChild && (
-                                    <div className="bg-gray-50 rounded-lg p-6 mb-6">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center">
-                                                <FaUser className="w-8 h-8 text-purple-600" />
+                                    <div className="bg-gray-50 rounded-lg p-4 sm:p-6 mb-4 sm:mb-6">
+                                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 mb-4">
+                                            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                                <FaUser className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600" />
                                             </div>
-                                            <div className="flex-1">
-                                                <h5 className="text-xl font-semibold text-gray-800">
+                                            <div className="flex-1 min-w-0">
+                                                <h5 className="text-lg sm:text-xl font-semibold text-gray-800 truncate">
                                                     {selectedChild.name || selectedChild.fullName || 'Student'}
                                                 </h5>
-                                                <p className="text-gray-600">{selectedChild.email}</p>
+                                                <p className="text-sm sm:text-base text-gray-600 truncate">{selectedChild.email}</p>
                                             </div>
-                                            <div className="text-right">
+                                            <div className="w-full sm:w-auto flex justify-end">
                                                 {connectionStatus === 'pending' && (
-                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">
+                                                    <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium bg-yellow-100 text-yellow-800">
                                                         Pending
                                                     </span>
                                                 )}
                                                 {connectionStatus === 'accept' && (
-                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
-                                                        <FaCheckCircle className="mr-1" />
-                                                        Connected
+                                                    <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium bg-green-100 text-green-800">
+                                                        <FaCheckCircle className="mr-1 w-3 h-3 sm:w-4 sm:h-4" />
+                                                        <span className="hidden sm:inline">Connected</span>
+                                                        <span className="sm:hidden">✓</span>
                                                     </span>
                                                 )}
                                                 {connectionStatus === 'reject' && (
-                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">
+                                                    <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium bg-red-100 text-red-800">
                                                         Rejected
                                                     </span>
                                                 )}
                                                 {!connectionStatus && (
-                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
-                                                        Not Connected
+                                                    <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium bg-gray-100 text-gray-800">
+                                                        <span className="hidden sm:inline">Not Connected</span>
+                                                        <span className="sm:hidden">No Connection</span>
                                                     </span>
                                                 )}
                                             </div>
                                         </div>
 
                                         {/* Student Details */}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-3 sm:mb-4">
                                             {selectedChild.phone && (
                                                 <div className="flex items-center gap-2">
-                                                    <FaPhone className="text-gray-400 w-4 h-4" />
-                                                    <span className="text-gray-600">{selectedChild.phone}</span>
+                                                    <FaPhone className="text-gray-400 w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                                                    <span className="text-sm sm:text-base text-gray-600 truncate">{selectedChild.phone}</span>
                                                 </div>
                                             )}
                                             {selectedChild.dateOfBirth && (
                                                 <div className="flex items-center gap-2">
-                                                    <FaBirthdayCake className="text-gray-400 w-4 h-4" />
-                                                    <span className="text-gray-600">{selectedChild.dateOfBirth}</span>
+                                                    <FaBirthdayCake className="text-gray-400 w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                                                    <span className="text-sm sm:text-base text-gray-600 truncate">{selectedChild.dateOfBirth}</span>
                                                 </div>
                                             )}
                                             {selectedChild.address?.city && (
                                                 <div className="flex items-center gap-2">
-                                                    <FaMapMarkerAlt className="text-gray-400 w-4 h-4" />
-                                                    <span className="text-gray-600">{selectedChild.address.city}</span>
+                                                    <FaMapMarkerAlt className="text-gray-400 w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                                                    <span className="text-sm sm:text-base text-gray-600 truncate">{selectedChild.address.city}</span>
                                                 </div>
                                             )}
                                             {selectedChild.major && (
                                                 <div className="flex items-center gap-2">
-                                                    <FaUserTag className="text-gray-400 w-4 h-4" />
-                                                    <span className="text-gray-600">{selectedChild.major}</span>
+                                                    <FaUserTag className="text-gray-400 w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                                                    <span className="text-sm sm:text-base text-gray-600 truncate">{selectedChild.major}</span>
                                                 </div>
                                             )}
                                         </div>
 
                                         {/* Send Request Button */}
                                         {!connectionStatus && (
-                                            <div className="pt-4 border-t border-gray-200">
+                                            <div className="pt-3 sm:pt-4 border-t border-gray-200">
                                                 <button
                                                     onClick={sendConnectionRequest}
                                                     disabled={sendingRequest}
-                                                    className="w-full bg-purple-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                                    className="w-full bg-purple-600 text-white py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg font-medium hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm sm:text-base"
                                                 >
                                                     {sendingRequest ? (
                                                         <>
-                                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                                                            Sending Request...
+                                                            <div className="animate-spin rounded-full h-3 w-3 sm:h-4 sm:w-4 border-b-2 border-white"></div>
+                                                            <span className="hidden sm:inline">Sending Request...</span>
+                                                            <span className="sm:hidden">Sending...</span>
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <FaUsers className="w-4 h-4" />
-                                                            Send Connection Request
+                                                            <FaUsers className="w-3 h-3 sm:w-4 sm:h-4" />
+                                                            <span className="hidden sm:inline">Send Connection Request</span>
+                                                            <span className="sm:hidden">Send Request</span>
                                                         </>
                                                     )}
                                                 </button>
-                                                <p className="text-sm text-gray-500 mt-2 text-center">
+                                                <p className="text-xs sm:text-sm text-gray-500 mt-2 text-center px-2 sm:px-0">
                                                     The student will receive a notification to accept or reject your connection request.
                                                 </p>
                                             </div>
                                         )}
 
                                         {connectionStatus === 'pending' && (
-                                            <div className="pt-4 border-t border-gray-200">
-                                                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                                                    <div className="flex items-center gap-2">
-                                                        <FaCalendar className="text-yellow-600 w-4 h-4" />
-                                                        <p className="text-yellow-800 font-medium">
+                                            <div className="pt-3 sm:pt-4 border-t border-gray-200">
+                                                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 sm:p-4">
+                                                    <div className="flex items-start sm:items-center gap-2">
+                                                        <FaCalendar className="text-yellow-600 w-4 h-4 flex-shrink-0 mt-0.5 sm:mt-0" />
+                                                        <p className="text-yellow-800 font-medium text-sm sm:text-base">
                                                             Connection request sent! Waiting for student's response.
                                                         </p>
                                                     </div>
@@ -1145,11 +1157,11 @@ const DashboardParent = () => {
                                         )}
 
                                         {connectionStatus === 'accept' && (
-                                            <div className="pt-4 border-t border-gray-200">
-                                                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                                                    <div className="flex items-center gap-2">
-                                                        <FaCheckCircle className="text-green-600 w-4 h-4" />
-                                                        <p className="text-green-800 font-medium">
+                                            <div className="pt-3 sm:pt-4 border-t border-gray-200">
+                                                <div className="bg-green-50 border border-green-200 rounded-lg p-3 sm:p-4">
+                                                    <div className="flex items-start sm:items-center gap-2">
+                                                        <FaCheckCircle className="text-green-600 w-4 h-4 flex-shrink-0 mt-0.5 sm:mt-0" />
+                                                        <p className="text-green-800 font-medium text-sm sm:text-base">
                                                             Connected! You can now share universities and scholarships with this student.
                                                         </p>
                                                     </div>
@@ -1158,11 +1170,11 @@ const DashboardParent = () => {
                                         )}
 
                                         {connectionStatus === 'reject' && (
-                                            <div className="pt-4 border-t border-gray-200">
-                                                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                                                    <div className="flex items-center gap-2">
-                                                        <FaTimes className="text-red-600 w-4 h-4" />
-                                                        <p className="text-red-800 font-medium">
+                                            <div className="pt-3 sm:pt-4 border-t border-gray-200">
+                                                <div className="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4">
+                                                    <div className="flex items-start sm:items-center gap-2">
+                                                        <FaTimes className="text-red-600 w-4 h-4 flex-shrink-0 mt-0.5 sm:mt-0" />
+                                                        <p className="text-red-800 font-medium text-sm sm:text-base">
                                                             Connection request was rejected by the student.
                                                         </p>
                                                     </div>
@@ -1174,32 +1186,32 @@ const DashboardParent = () => {
 
                                 {/* No Student Selected State */}
                                 {!selectedChild && !loadingStudents && students.length > 0 && (
-                                    <div className="text-center py-8">
-                                        <FaChild className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                                        <h4 className="text-lg font-medium text-gray-600 mb-2">Select a Student</h4>
-                                        <p className="text-gray-500">Choose a student from the dropdown above to send a connection request.</p>
+                                    <div className="text-center py-6 sm:py-8">
+                                        <FaChild className="w-12 h-12 sm:w-16 sm:h-16 text-gray-300 mx-auto mb-3 sm:mb-4" />
+                                        <h4 className="text-base sm:text-lg font-medium text-gray-600 mb-2">Select a Student</h4>
+                                        <p className="text-sm sm:text-base text-gray-500 px-4 sm:px-0">Choose a student from the dropdown above to send a connection request.</p>
                                     </div>
                                 )}
 
                                 {/* No Students Available State */}
                                 {!loadingStudents && students.length === 0 && (
-                                    <div className="text-center py-8">
-                                        <FaChild className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                                        <h4 className="text-lg font-medium text-gray-600 mb-2">No Students Available</h4>
-                                        <p className="text-gray-500">There are no students registered in the system yet.</p>
+                                    <div className="text-center py-6 sm:py-8">
+                                        <FaChild className="w-12 h-12 sm:w-16 sm:h-16 text-gray-300 mx-auto mb-3 sm:mb-4" />
+                                        <h4 className="text-base sm:text-lg font-medium text-gray-600 mb-2">No Students Available</h4>
+                                        <p className="text-sm sm:text-base text-gray-500 px-4 sm:px-0">There are no students registered in the system yet.</p>
                                     </div>
                                 )}
 
                                 {/* Loading State */}
                                 {loadingStudents && (
-                                    <div className="space-y-4 py-4">
+                                    <div className="space-y-3 sm:space-y-4 py-3 sm:py-4">
                                         {Array.from({ length: 3 }).map((_, index) => (
-                                            <div key={index} className="border border-gray-200 rounded-lg p-4 animate-pulse">
+                                            <div key={index} className="border border-gray-200 rounded-lg p-3 sm:p-4 animate-pulse">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 bg-gray-200 rounded-full"></div>
+                                                    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-full"></div>
                                                     <div className="flex-1">
-                                                        <div className="h-5 bg-gray-200 rounded w-3/4 mb-2"></div>
-                                                        <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                                                        <div className="h-4 sm:h-5 bg-gray-200 rounded w-3/4 mb-1 sm:mb-2"></div>
+                                                        <div className="h-3 sm:h-4 bg-gray-200 rounded w-1/2"></div>
                                                     </div>
                                                 </div>
                                             </div>
