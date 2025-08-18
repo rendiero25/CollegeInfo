@@ -1,4 +1,4 @@
-import { Routes, Route, BrowserRouter} from "react-router-dom"
+import { Routes, Route, HashRouter} from "react-router-dom"
 import { useState } from "react"
 import AuthProvider from "./context/AuthContext.jsx"
 import ProtectedRoute from "./components/ProtectedRoutes.jsx";
@@ -61,7 +61,7 @@ const App = () => {
 
     return(
         <AuthProvider>
-            <BrowserRouter>
+            <HashRouter>
                 <Header onOpenChat={handleOpenChat} />
                 <AuthDebugPanel />
                 <Routes>
@@ -99,7 +99,7 @@ const App = () => {
                             </ProtectedRoute>
                         }
                     />
-                    
+
                     {/* Admin Sub-routes */}
                     <Route
                         path="/admin/universities"
@@ -109,7 +109,7 @@ const App = () => {
                             </ProtectedRoute>
                         }
                     />
-                    
+
                     <Route
                         path="/admin/scholarships"
                         element={
@@ -118,7 +118,7 @@ const App = () => {
                             </ProtectedRoute>
                         }
                     />
-                    
+
                     <Route
                         path="/admin/users"
                         element={
@@ -127,7 +127,7 @@ const App = () => {
                             </ProtectedRoute>
                         }
                     />
-                    
+
                     <Route
                         path="/admin/chats"
                         element={
@@ -136,7 +136,7 @@ const App = () => {
                             </ProtectedRoute>
                         }
                     />
-                    
+
                     <Route
                         path="/admin/metadata"
                         element={
@@ -157,7 +157,7 @@ const App = () => {
                 </Routes>
                 <Footer />
                 <ChatWidget forceOpen={chatOpen} onOpenChange={handleChatOpenChange} />
-            </BrowserRouter>
+            </HashRouter>
         </AuthProvider>
     )
 }
