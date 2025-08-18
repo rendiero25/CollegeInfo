@@ -13,5 +13,5 @@ export default defineConfig({
         assetsDir: 'assets'
     },
     // Important: Configure for SPA routing
-    base: '/'
+    base: '/',
 })
