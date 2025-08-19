@@ -14,4 +14,8 @@ export default defineConfig({
     },
     // Important: Configure for SPA routing
     base: '/',
+    // Add this for development server
+    server: {
+        historyApiFallback: true
+    }
 })
