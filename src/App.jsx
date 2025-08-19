@@ -1,4 +1,4 @@
-import { Routes, Route, HashRouter} from "react-router-dom"
+import { Routes, Route, BrowserRouter} from "react-router-dom"
 import { useState } from "react"
 import AuthProvider from "./context/AuthContext.jsx"
 import ProtectedRoute from "./components/ProtectedRoutes.jsx";
@@ -61,7 +61,7 @@ const App = () => {
 
     return(
         <AuthProvider>
-            <HashRouter>
+            <BrowserRouter>
                 <Header onOpenChat={handleOpenChat} />
                 <AuthDebugPanel />
                 <Routes>
@@ -157,7 +157,7 @@ const App = () => {
                 </Routes>
                 <Footer />
                 <ChatWidget forceOpen={chatOpen} onOpenChange={handleChatOpenChange} />
-            </HashRouter>
+            </BrowserRouter>
         </AuthProvider>
     )
 }

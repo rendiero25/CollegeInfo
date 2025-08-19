@@ -122,7 +122,7 @@ const Header = ({ onOpenChat }) => {
                     <div className="hidden xl:flex">
                         <ul className="flex flex-row w-full justify-between items-center gap-6 2xl:gap-8 font-medium text-black text-lg">
                             <li onClick={() => navigate("/")} className="cursor-pointer">Home</li>
-                            <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">olleges</li>
+                            <li onClick={() => navigate("/explore-colleges")} className="cursor-pointer">Colleges</li>
                             <li onClick={() => navigate("/explore-majors")} className="cursor-pointer">Majors</li>
                             <li onClick={() => navigate("/explore-scholarships")} className="cursor-pointer">Scholarships</li>
                             <li onClick={() => navigate("/ranking")} className="cursor-pointer">Ranking</li>
