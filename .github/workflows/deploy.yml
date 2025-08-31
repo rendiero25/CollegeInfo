@@ -1,4 +1,4 @@
-name: Deploy React to VPS
+name: Deploy to VPS
 
 on:
   push:
@@ -7,17 +7,18 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Deploy to VPS via SSH
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Deploy to VPS
         uses: appleboy/ssh-action@v0.1.10
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_KEY }}
           script: |
-            cd /home/collegeinfoweb.site/public_html
-            git fetch origin main
-            git reset --hard origin/main
+            cd ${{ secrets.VPS_PATH }}
+            git pull origin main
             npm install
             npm run build
