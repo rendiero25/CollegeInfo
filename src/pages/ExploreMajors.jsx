@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { useAuth } from '../context/AuthContext';
 import { useActivityLogger } from '../hooks/useActivityLogger';
 import { 
     FaGraduationCap, 
@@ -19,6 +20,7 @@ import Banner from "../components/Banner.jsx";
 
 const ExploreMajors = () => {
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
     const { logSearch, log, logPageView } = useActivityLogger();
     
     // Main state
@@ -157,8 +159,11 @@ const ExploreMajors = () => {
 
     useEffect(() => {
         loadMajorsAndUniversities();
-        logPageView('explore-majors', 'major-categories');
-    }, [loadMajorsAndUniversities, logPageView]);
+        // Only log page view if user is authenticated
+        if (currentUser) {
+            logPageView('explore-majors', 'major-categories');
+        }
+    }, [loadMajorsAndUniversities, logPageView, currentUser]);
 
     // Filtering and sorting functions
     const applySorting = useCallback((categoriesArray, sortType) => {
@@ -194,56 +199,68 @@ const ExploreMajors = () => {
             result = majorCategories.filter(category =>
                 category.toLowerCase().includes(searchTerm.toLowerCase())
             );
-            logSearch(searchTerm, 'major-categories');
+            // Only log search if user is authenticated
+            if (currentUser) {
+                logSearch(searchTerm, 'major-categories');
+            }
         }
         
         // Apply sorting
         result = applySorting(result, sortOption);
         
         return result;
-    }, [majorCategories, searchTerm, sortOption, applySorting, logSearch]);
+    }, [majorCategories, searchTerm, sortOption, applySorting, logSearch, currentUser]);
 
     // Event handlers
     const handleCategoryClick = (category) => {
         setSelectedCategory(category);
         setIsCategoryModalOpen(true);
         
-        log({
-            type: 'view',
-            targetType: 'major_category',
-            targetId: category,
-            metadata: {
-                categoryName: category,
-                majorCount: majorsData.get(category)?.length || 0
-            }
-        });
+        // Only log if user is authenticated
+        if (currentUser) {
+            log({
+                type: 'view',
+                targetType: 'major_category',
+                targetId: category,
+                metadata: {
+                    categoryName: category,
+                    majorCount: majorsData.get(category)?.length || 0
+                }
+            });
+        }
     };
 
     const handleMajorClick = (majorName) => {
         setSelectedMajor(majorName);
         setIsMajorModalOpen(true);
         
-        log({
-            type: 'view',
-            targetType: 'major_universities',
-            targetId: majorName,
-            metadata: {
-                majorName: majorName,
-                universityCount: universitiesData.get(majorName)?.length || 0
-            }
-        });
+        // Only log if user is authenticated
+        if (currentUser) {
+            log({
+                type: 'view',
+                targetType: 'major_universities',
+                targetId: majorName,
+                metadata: {
+                    majorName: majorName,
+                    universityCount: universitiesData.get(majorName)?.length || 0
+                }
+            });
+        }
     };
 
     const handleUniversityClick = (universityId) => {
-        log({
-            type: 'click',
-            targetType: 'university',
-            targetId: universityId,
-            metadata: {
-                source: 'major_universities_modal',
-                majorName: selectedMajor
-            }
-        });
+        // Only log if user is authenticated
+        if (currentUser) {
+            log({
+                type: 'click',
+                targetType: 'university',
+                targetId: universityId,
+                metadata: {
+                    source: 'major_universities_modal',
+                    majorName: selectedMajor
+                }
+            });
+        }
         
         navigate(`/university/${universityId}`);
     };
@@ -270,13 +287,16 @@ const ExploreMajors = () => {
         dropdownOpenRef.current = newDropdownOpen;
         setDropdownOpen(newDropdownOpen);
         
-        log({
-            type: 'filter',
-            filterType: 'sort',
-            filterValue: sortType,
-            targetType: 'major_category'
-        });
-    }, [log]);
+        // Only log if user is authenticated
+        if (currentUser) {
+            log({
+                type: 'filter',
+                filterType: 'sort',
+                filterValue: sortType,
+                targetType: 'major_category'
+            });
+        }
+    }, [log, currentUser]);
 
     const handleDropdownToggle = useCallback((type) => {
         const newDropdownOpen = {
@@ -671,7 +691,7 @@ const ExploreMajors = () => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+                        className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center p-4 z-50"
                         onClick={closeCategoryModal}
                     >
                         <motion.div
@@ -744,7 +764,7 @@ const ExploreMajors = () => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+                        className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center p-4 z-50"
                         onClick={closeMajorModal}
                     >
                         <motion.div

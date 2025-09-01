@@ -32,6 +32,8 @@ const UniversityProfile = () => {
     const [userRole, setUserRole] = useState(null);
     const [selectedMajor, setSelectedMajor] = useState(null);
     const [showMajorModal, setShowMajorModal] = useState(false);
+    const [relatedScholarships, setRelatedScholarships] = useState([]);
+    const [scholarshipsLoading, setScholarshipsLoading] = useState(false);
 
     useEffect(() => {
         const fetchUniversity = async () => {
@@ -123,6 +125,64 @@ const UniversityProfile = () => {
 
         loadConnectedChildren();
     }, [currentUser]);
+
+    // Load related scholarships
+    useEffect(() => {
+        const fetchRelatedScholarships = async () => {
+            if (!university || !id) return;
+            
+            try {
+                setScholarshipsLoading(true);
+                const scholarshipsRef = collection(db, 'scholarships');
+                const scholarshipsSnapshot = await getDocs(scholarshipsRef);
+                
+                const scholarshipsData = [];
+                scholarshipsSnapshot.docs.forEach(doc => {
+                    const scholarship = { id: doc.id, ...doc.data() };
+                    
+                    console.log('Checking scholarship:', scholarship.name, 'for university ID:', id);
+                    
+                    // Check different formats of university references
+                    let isUniversityMatch = false;
+                    
+                    // New format: universities array of objects
+                    if (scholarship.universities && Array.isArray(scholarship.universities)) {
+                        isUniversityMatch = scholarship.universities.some(uni => 
+                            uni.universityId === id || uni.universityId === id.toString()
+                        );
+                        console.log('New format check:', isUniversityMatch, scholarship.universities);
+                    }
+                    
+                    // Old format: single university field
+                    if (!isUniversityMatch && scholarship.university) {
+                        isUniversityMatch = scholarship.university === id || scholarship.university === id.toString();
+                        console.log('Old format check:', isUniversityMatch, scholarship.university);
+                    }
+                    
+                    // Legacy format: universities array of strings
+                    if (!isUniversityMatch && scholarship.universities && Array.isArray(scholarship.universities)) {
+                        isUniversityMatch = scholarship.universities.includes(id) || scholarship.universities.includes(id.toString());
+                        console.log('Legacy format check:', isUniversityMatch);
+                    }
+                    
+                    if (isUniversityMatch) {
+                        console.log('✅ Adding scholarship:', scholarship.name);
+                        scholarshipsData.push(scholarship);
+                    }
+                });
+                
+                console.log('Total related scholarships found:', scholarshipsData.length);
+                setRelatedScholarships(scholarshipsData);
+            } catch (error) {
+                console.error('Error fetching related scholarships:', error);
+                setRelatedScholarships([]);
+            } finally {
+                setScholarshipsLoading(false);
+            }
+        };
+
+        fetchRelatedScholarships();
+    }, [university, id]);
 
     // Handle share university to child
     const handleShareToChild = async (child) => {
@@ -657,7 +717,7 @@ const UniversityProfile = () => {
                             <div className="text-black">Programs Offered</div>
                         </div>
                         <div className="text-center">
-                            <div className="text-3xl font-bold text-black mb-2">{university.scholarships?.length || 0}</div>
+                            <div className="text-3xl font-bold text-black mb-2">{relatedScholarships.length || 0}</div>
                             <div className="text-black">Scholarships</div>
                         </div>
                     </div>
@@ -735,25 +795,98 @@ const UniversityProfile = () => {
                             </div>
                         </div>
 
-                        {/* Scholarships */}
-                        {university.scholarships && university.scholarships.length > 0 && (
-                            <div className="bg-white rounded-2xl p-8 border border-gray2nd">
-                                <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
-                                    <FiAward className="w-6 h-6 text-secondary" />
-                                    Available Scholarships ({university.scholarships.length})
-                                </h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {university.scholarships.map((scholarship, index) => (
-                                        <div key={index} className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                                            <div className="flex items-center gap-2">
-                                                <FiAward className="w-5 h-5 text-secondary" />
-                                                <span className="font-semibold text-gray-800">{scholarship}</span>
+                        {/* Related Scholarships */}
+                        <div className="bg-white rounded-2xl p-8 border border-gray2nd">
+                            <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
+                                <FiAward className="w-6 h-6 text-secondary" />
+                                Available Scholarships ({relatedScholarships.length})
+                            </h2>
+                            {scholarshipsLoading ? (
+                                <div className="text-center py-8">
+                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-secondary mx-auto"></div>
+                                    <p className="text-gray-500 mt-2">Loading scholarships...</p>
+                                </div>
+                            ) : relatedScholarships.length > 0 ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {relatedScholarships.map((scholarship) => (
+                                        <div key={scholarship.id} className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 hover:shadow-lg transition-shadow duration-200">
+                                            <div className="flex items-start justify-between mb-3">
+                                                <div className="flex items-center gap-2 flex-1">
+                                                    <FiAward className="w-5 h-5 text-secondary flex-shrink-0" />
+                                                    <h3 className="font-bold text-gray-800 text-lg leading-tight">{scholarship.name}</h3>
+                                                </div>
+                                                <button
+                                                    onClick={() => navigate(`/scholarship/${scholarship.id}`)}
+                                                    className="ml-3 px-3 py-1.5 bg-secondary text-white text-sm font-medium rounded-lg hover:bg-primary transition-colors duration-200 flex items-center gap-1.5 flex-shrink-0"
+                                                >
+                                                    <FiExternalLink className="w-4 h-4" />
+                                                    View
+                                                </button>
                                             </div>
+                                            
+                                            {scholarship.description && (
+                                                <p className="text-gray-700 text-sm mb-4 line-clamp-3">
+                                                    {scholarship.description}
+                                                </p>
+                                            )}
+                                            
+                                            <div className="space-y-2">
+                                                {scholarship.amount && (
+                                                    <div className="flex items-center gap-2 text-sm">
+                                                        <FiDollarSign className="w-4 h-4 text-green-600" />
+                                                        <span className="font-semibold text-green-700">
+                                                            {formatCurrency(scholarship.amount)}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                
+                                                {scholarship.deadline && (
+                                                    <div className="flex items-center gap-2 text-sm">
+                                                        <FiClock className="w-4 h-4 text-orange-600" />
+                                                        <span className="text-gray-600">
+                                                            Deadline: {new Date(scholarship.deadline).toLocaleDateString('en-US', {
+                                                                year: 'numeric',
+                                                                month: 'long',
+                                                                day: 'numeric'
+                                                            })}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                
+                                                {scholarship.type && (
+                                                    <div className="flex items-center gap-2 text-sm">
+                                                        <FiTag className="w-4 h-4 text-purple-600" />
+                                                        <span className="text-purple-700 bg-purple-100 px-2 py-1 rounded-full text-xs font-medium">
+                                                            {scholarship.type}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            
+                                            {scholarship.link && (
+                                                <div className="mt-4 pt-4 border-t border-blue-200">
+                                                    <a 
+                                                        href={scholarship.link} 
+                                                        target="_blank" 
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-2 text-secondary hover:text-primary transition-colors text-sm font-medium"
+                                                    >
+                                                        <FiExternalLink className="w-4 h-4" />
+                                                        Learn More
+                                                    </a>
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
-                            </div>
-                        )}
+                            ) : (
+                                <div className="text-center py-8 text-gray-500">
+                                    <FiAward className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+                                    <p className="font-medium">No scholarships available</p>
+                                    <p className="text-sm mt-1">This university doesn't currently have any associated scholarships in our database.</p>
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                     {/* Right Column - Sidebar */}
