@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js';
 import { Pie, Bar } from 'react-chartjs-2';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, collectionGroup, doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FaUniversity, FaGraduationCap, FaUsers, FaFileAlt, FaBookmark, FaCog, FaSearch, FaEye, FaDatabase, FaChevronLeft, FaChevronRight, FaComments } from 'react-icons/fa';
 import {FaUser} from "react-icons/fa6";
@@ -22,7 +22,9 @@ const DashboardAdmin = () => {
         totalScholarships: 0,
         totalUsers: 0,
         totalApplications: 0,
-        totalBookmarks: 0
+        totalBookmarks: 0,
+        bookmarkUniversities: 0,
+        bookmarkScholarships: 0
     });
 
     const [popularSearches, setPopularSearches] = useState([]);
@@ -192,33 +194,151 @@ const DashboardAdmin = () => {
             const totalScholarships = scholarshipsSnapshot.size;
             const totalUsers = usersSnapshot.size;
 
-            // Fast approximation for large datasets
+            // Count applications from subcollections
             let totalApplications = 0;
             let totalBookmarks = 0;
+            let scholarshipBookmarks = 0;
+            let universityBookmarks = 0;
             
-            // Use smaller sample for better performance
-            const sampleSize = Math.min(10, usersSnapshot.size);
-
-            for (let i = 0; i < sampleSize; i++) {
-                const userDoc = usersSnapshot.docs[i];
-                const userData = userDoc.data();
-
-                // Count applications (nested in applicationStatus)
-                if (userData.applicationStatus && typeof userData.applicationStatus === 'object') {
-                    totalApplications += Object.keys(userData.applicationStatus).length;
+            try {
+                // Use collectionGroup to query all applicationStatus subcollections across all users
+                console.log('Checking applications using collectionGroup across ALL users...');
+                const applicationStatusSnapshot = await getDocs(collectionGroup(db, 'applicationStatus'));
+                totalApplications = applicationStatusSnapshot.size;
+                console.log(`Total applications found in subcollections from ALL users: ${totalApplications}`);
+                
+                // Log some sample application IDs if they exist
+                if (applicationStatusSnapshot.size > 0) {
+                    console.log('Sample application IDs:');
+                    applicationStatusSnapshot.docs.slice(0, 5).forEach((doc, index) => {
+                        console.log(`  [${index + 1}] Application ID: ${doc.id}, User path: ${doc.ref.path}`);
+                    });
                 }
+                
+            } catch (applicationError) {
+                console.error('Error loading applications from subcollection:', applicationError);
+                
+                // Fallback: manually count from user subcollections
+                console.log(`Using fallback method: counting applications per user for ALL ${usersSnapshot.size} users...`);
+                let fallbackApplications = 0;
+                let usersWithApplications = 0;
 
-                // Count bookmarks (nested in preferences)
-                if (userData.preferences && Array.isArray(userData.preferences)) {
-                    totalBookmarks += userData.preferences.length;
+                for (const userDoc of usersSnapshot.docs) {
+                    const userId = userDoc.id;
+                    try {
+                        const userApplicationsSnapshot = await getDocs(
+                            collection(db, 'users', userId, 'applicationStatus')
+                        );
+                        fallbackApplications += userApplicationsSnapshot.size;
+                        if (userApplicationsSnapshot.size > 0) {
+                            usersWithApplications++;
+                            console.log(`User ${userId} has ${userApplicationsSnapshot.size} applications`);
+                        }
+                    } catch (userAppError) {
+                        // Skip users without applicationStatus collection
+                        console.log(`No applications found for user ${userId}:`, userAppError.message);
+                    }
                 }
+                
+                totalApplications = fallbackApplications;
+                console.log(`Using fallback method, total applications from ALL ${usersSnapshot.size} users: ${totalApplications} (from ${usersWithApplications} users with applications)`);
             }
 
-            // Extrapolate if we sampled (with reasonable limits)
-            if (sampleSize < usersSnapshot.size && sampleSize > 0) {
-                const ratio = Math.min(usersSnapshot.size / sampleSize, 20); // Cap extrapolation
-                totalApplications = Math.round(totalApplications * ratio);
-                totalBookmarks = Math.round(totalBookmarks * ratio);
+            // Count bookmarks from specific document paths as clarified by user
+            try {
+                console.log(`🔍 Checking bookmarks from document fields across ALL ${usersSnapshot.size} users...`);
+                
+                let scholarshipBookmarks = 0;
+                let universityBookmarks = 0;
+                let usersWithScholarshipBookmarks = 0;
+                let usersWithUniversityBookmarks = 0;
+                let processedUsers = 0;
+                
+                for (const userDoc of usersSnapshot.docs) {
+                    const userId = userDoc.id;
+                    processedUsers++;
+                    
+                    if (processedUsers <= 5) {
+                        console.log(`📊 Processing user ${processedUsers}/${usersSnapshot.size}: ${userId}`);
+                    }
+                    
+                    try {
+                        // Get scholarship bookmarks document: users/{userId}/bookmark/bmScho
+                        const scholarshipDocRef = doc(db, 'users', userId, 'bookmark', 'bmScho');
+                        const scholarshipDocSnap = await getDoc(scholarshipDocRef);
+                        
+                        if (scholarshipDocSnap.exists()) {
+                            const scholarshipData = scholarshipDocSnap.data();
+                            console.log(`User ${userId} bmScho document structure:`, Object.keys(scholarshipData));
+                            console.log(`User ${userId} bmScho full data:`, scholarshipData);
+                            
+                            // Count scholarships array
+                            let userScholarshipCount = 0;
+                            
+                            if (Array.isArray(scholarshipData.scholarships)) {
+                                userScholarshipCount = scholarshipData.scholarships.length;
+                                console.log(`✅ User ${userId} has ${userScholarshipCount} scholarship bookmarks from bmScho.scholarships array`);
+                            } else {
+                                console.log(`❌ User ${userId} bmScho.scholarships is not an array or doesn't exist. Type:`, typeof scholarshipData.scholarships, 'Value:', scholarshipData.scholarships);
+                            }
+                            
+                            if (userScholarshipCount > 0) {
+                                scholarshipBookmarks += userScholarshipCount;
+                                usersWithScholarshipBookmarks++;
+                            }
+                        } else {
+                            console.log(`❌ User ${userId} does not have bmScho document`);
+                        }
+                        
+                        // Get university bookmarks document: users/{userId}/bookmark/bmUniv
+                        // Ambil data dari field universities (array)
+                        const universityDocRef = doc(db, 'users', userId, 'bookmark', 'bmUniv');
+                        const universityDocSnap = await getDoc(universityDocRef);
+                        
+                        if (universityDocSnap.exists()) {
+                            const universityData = universityDocSnap.data();
+                            console.log(`User ${userId} bmUniv document structure:`, Object.keys(universityData));
+                            console.log(`User ${userId} bmUniv full data:`, universityData);
+                            
+                            // Ambil data dari field universities yang berupa array
+                            let userUniversityCount = 0;
+                            
+                            if (Array.isArray(universityData.universities)) {
+                                userUniversityCount = universityData.universities.length;
+                                console.log(`✅ User ${userId} has ${userUniversityCount} university bookmarks from bmUniv.universities array`);
+                            } else {
+                                console.log(`❌ User ${userId} bmUniv.universities is not an array or doesn't exist. Type:`, typeof universityData.universities, 'Value:', universityData.universities);
+                            }
+                            
+                            if (userUniversityCount > 0) {
+                                universityBookmarks += userUniversityCount;
+                                usersWithUniversityBookmarks++;
+                            }
+                        } else {
+                            console.log(`❌ User ${userId} does not have bmUniv document`);
+                        }
+                        
+                    } catch (userBookmarkError) {
+                        // Skip users without bookmark documents - don't log to avoid spam
+                        if (!userBookmarkError.message.includes('not found')) {
+                            console.log(`Bookmark error for user ${userId}:`, userBookmarkError.message);
+                        }
+                    }
+                }
+
+                totalBookmarks = scholarshipBookmarks + universityBookmarks;
+                console.log(`Total bookmarks found from document fields across ALL ${usersSnapshot.size} users: ${totalBookmarks}`);
+                console.log(`  - Scholarship bookmarks: ${scholarshipBookmarks} (from ${usersWithScholarshipBookmarks} users with bmScho.scholarships)`);
+                console.log(`  - University bookmarks: ${universityBookmarks} (from ${usersWithUniversityBookmarks} users with bmUniv.universities)`);
+                
+            } catch (bookmarkError) {
+                console.error('Error loading bookmarks from document fields:', bookmarkError);
+                
+                // Set to 0 if error occurs
+                scholarshipBookmarks = 0;
+                universityBookmarks = 0;
+                totalBookmarks = 0;
+                console.log('Bookmark counting failed, setting all to 0');
             }
 
             setStats({
@@ -226,7 +346,9 @@ const DashboardAdmin = () => {
                 totalScholarships,
                 totalUsers,
                 totalApplications,
-                totalBookmarks
+                totalBookmarks,
+                bookmarkUniversities: universityBookmarks,
+                bookmarkScholarships: scholarshipBookmarks
             });
 
         } catch (error) {
