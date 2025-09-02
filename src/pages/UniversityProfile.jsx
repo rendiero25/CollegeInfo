@@ -32,6 +32,8 @@ const UniversityProfile = () => {
     const [userRole, setUserRole] = useState(null);
     const [selectedMajor, setSelectedMajor] = useState(null);
     const [showMajorModal, setShowMajorModal] = useState(false);
+    const [selectedProgram, setSelectedProgram] = useState(null);
+    const [showProgramModal, setShowProgramModal] = useState(false);
     const [relatedScholarships, setRelatedScholarships] = useState([]);
     const [scholarshipsLoading, setScholarshipsLoading] = useState(false);
 
@@ -365,7 +367,8 @@ const UniversityProfile = () => {
                 url: major.majorUrl || null,
                 category: major.majorCategory || null,
                 description: major.majorDescription || null,
-                tuitionFee: major.majorTuitionFee || null
+                tuitionFee: major.majorTuitionFee || null,
+                programs: major.majorPrograms || []
             }));
         }
         
@@ -377,13 +380,51 @@ const UniversityProfile = () => {
             url: null,
             category: null,
             description: null,
-            tuitionFee: null
+            tuitionFee: null,
+            programs: []
         }));
     };
 
     const formatPrograms = (programs) => {
         if (!programs || !Array.isArray(programs)) return [];
         return programs;
+    };
+
+    // Function to get all major programs from university majors
+    const getMajorPrograms = (majors) => {
+        if (!majors || !Array.isArray(majors)) return [];
+        
+        const programsMap = new Map();
+        
+        majors.forEach(major => {
+            if (typeof major === 'object' && major.majorPrograms && Array.isArray(major.majorPrograms)) {
+                major.majorPrograms.forEach(program => {
+                    if (!programsMap.has(program)) {
+                        programsMap.set(program, []);
+                    }
+                    programsMap.get(program).push({
+                        name: major.majorName,
+                        ranking: major.majorRanking || 'N/A',
+                        requirements: major.majorRequirements || [],
+                        url: major.majorUrl || null,
+                        category: major.majorCategory || null,
+                        description: major.majorDescription || null,
+                        tuitionFee: major.majorTuitionFee || null
+                    });
+                });
+            }
+        });
+        
+        return Array.from(programsMap.entries()).map(([program, relatedMajors]) => ({
+            program,
+            relatedMajors
+        }));
+    };
+
+    // Function to handle program click
+    const handleProgramClick = (programData) => {
+        setSelectedProgram(programData);
+        setShowProgramModal(true);
     };
 
     const formatRequirements = (requirements) => {
@@ -773,22 +814,27 @@ const UniversityProfile = () => {
                             <div>
                                 <h3 className="font-bold text-lg text-black mb-4 flex items-center gap-2">
                                     <BiCertification className="w-5 h-5 text-secondary" />
-                                    Programs Offered ({formatPrograms(university.programs).length})
+                                    Programs Offered ({getMajorPrograms(university.majors).length})
                                 </h3>
                                 <div className="flex flex-wrap gap-3">
-                                    {formatPrograms(university.programs).length > 0 ? (
-                                        formatPrograms(university.programs).map((program, index) => (
-                                            <span
+                                    {getMajorPrograms(university.majors).length > 0 ? (
+                                        getMajorPrograms(university.majors).map((programData, index) => (
+                                            <button
                                                 key={index}
-                                                className="inline-flex items-center px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg text-secondaryrounded-full text-sm font-medium"
+                                                onClick={() => handleProgramClick(programData)}
+                                                className="inline-flex items-center px-4 py-2  border border-gray2nd rounded-lg text-gray-700 text-sm hover:bg-secondary hover:text-white transition-colors duration-200 cursor-pointer"
                                             >
-                                                {program}
-                                            </span>
+                                                {/* <BiCertification className="w-4 h-4 mr-2" /> */}
+                                                {programData.program}
+                                                <span className="ml-2 px-2 py-1 text-gray-700 hover:text-white rounded-full text-xs">
+                                                    {programData.relatedMajors.length}
+                                                </span>
+                                            </button>
                                         ))
                                     ) : (
-                                        <div className="w-full text-center py-8 text-gray">
+                                        <div className="w-full text-center py-8 text-gray-500">
                                             <BiCertification className="w-12 h-12 mx-auto mb-2 text-gray-300" />
-                                            No program information available
+                                            No major program information available
                                         </div>
                                     )}
                                 </div>
@@ -1169,6 +1215,27 @@ const UniversityProfile = () => {
                                             </div>
                                         </div>
                                     )}
+                                    
+                                    {/* Major Programs Section */}
+                                    {formatMajors(university.majors)[selectedMajor].programs && 
+                                     formatMajors(university.majors)[selectedMajor].programs.length > 0 && (
+                                        <div className="flex items-start gap-2">
+                                            <BiCertification className="w-5 h-5 text-secondary mt-0.5" />
+                                            <div className="flex-1">
+                                                <strong className="text-gray-700">Available Programs:</strong>
+                                                <div className="flex flex-wrap gap-2 mt-2">
+                                                    {formatMajors(university.majors)[selectedMajor].programs.map((program, progIndex) => (
+                                                        <span
+                                                            key={progIndex}
+                                                            className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium"
+                                                        >
+                                                            {program}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                             
@@ -1225,6 +1292,119 @@ const UniversityProfile = () => {
                         <div className="flex justify-end p-6 border-t border-gray-200">
                             <button
                                 onClick={() => setShowMajorModal(false)}
+                                className="px-6 py-2 bg-secondary text-white rounded-lg hover:bg-primary transition-colors duration-200"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Program Details Modal */}
+            {showProgramModal && selectedProgram !== null && (
+                <div 
+                    className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+                    onClick={() => setShowProgramModal(false)}
+                >
+                    <div 
+                        className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                                <BiCertification className="w-5 h-5 text-secondary" />
+                                Program: {selectedProgram.program}
+                            </h2>
+                            <button
+                                onClick={() => setShowProgramModal(false)}
+                                className="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100"
+                            >
+                                <FiX className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {/* Modal Content */}
+                        <div className="p-6">
+                            <div className="mb-6">
+                                <p className="text-gray-600 mb-4">
+                                    This program is available in <strong>{selectedProgram.relatedMajors.length}</strong> major{selectedProgram.relatedMajors.length !== 1 ? 's' : ''} at this university:
+                                </p>
+                            </div>
+
+                            {/* Related Majors Grid */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {selectedProgram.relatedMajors.map((major, index) => (
+                                    <div key={index} className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4 hover:shadow-md transition-shadow duration-200">
+                                        <div className="flex items-start justify-between mb-3">
+                                            <h4 className="font-semibold text-gray-800 text-lg flex items-center gap-2">
+                                                <FaGraduationCap className="w-4 h-4 text-secondary" />
+                                                {major.name}
+                                            </h4>
+                                            {major.ranking !== 'N/A' && (
+                                                <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                                                    <FiAward className="w-3 h-3" />
+                                                    #{major.ranking}
+                                                </span>
+                                            )}
+                                        </div>
+                                        
+                                        <div className="space-y-2">
+                                            {major.category && (
+                                                <div className="flex items-center gap-2 text-sm">
+                                                    <FiTag className="w-4 h-4 text-gray-500" />
+                                                    <span className="text-gray-600">Category: {major.category}</span>
+                                                </div>
+                                            )}
+                                            
+                                            {major.tuitionFee && (
+                                                <div className="flex items-center gap-2 text-sm">
+                                                    <FiDollarSign className="w-4 h-4 text-green-600" />
+                                                    <span className="text-gray-600">Tuition: {major.tuitionFee}</span>
+                                                </div>
+                                            )}
+                                            
+                                            {major.description && (
+                                                <div className="mt-3">
+                                                    <p className="text-sm text-gray-600 line-clamp-3">
+                                                        {major.description}
+                                                    </p>
+                                                </div>
+                                            )}
+                                            
+                                            {major.url && (
+                                                <div className="mt-3">
+                                                    <a 
+                                                        href={major.url} 
+                                                        target="_blank" 
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm hover:underline transition-colors duration-200"
+                                                    >
+                                                        <FiExternalLink className="w-3 h-3" />
+                                                        Visit Major Website
+                                                    </a>
+                                                </div>
+                                            )}
+                                            
+                                            {major.requirements && major.requirements.length > 0 && (
+                                                <div className="mt-3">
+                                                    <p className="text-xs text-gray-500 flex items-center gap-1">
+                                                        <BiAbacus className="w-3 h-3" />
+                                                        {major.requirements.length} requirement{major.requirements.length !== 1 ? 's' : ''} available
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="flex justify-end p-6 border-t border-gray-200">
+                            <button
+                                onClick={() => setShowProgramModal(false)}
                                 className="px-6 py-2 bg-secondary text-white rounded-lg hover:bg-primary transition-colors duration-200"
                             >
                                 Close

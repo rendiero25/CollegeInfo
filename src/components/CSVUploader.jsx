@@ -154,6 +154,39 @@ const CSVUploader = ({
                     validationErrors.push(`Row ${index + 1}: Invalid region "${row.region}". Valid regions are: ${validRegions.join(', ')}`);
                 }
             }
+            
+            // Validate majorPrograms field within majors JSON for universities
+            if (collectionName === 'universities' && row.majors && row.majors.trim() !== '') {
+                // Only validate if it looks like JSON
+                if (row.majors.startsWith('[') && row.majors.endsWith(']')) {
+                    try {
+                        const majorsData = JSON.parse(row.majors);
+                        if (Array.isArray(majorsData)) {
+                            majorsData.forEach((major, majorIndex) => {
+                                if (major.majorPrograms && !Array.isArray(major.majorPrograms)) {
+                                    if (typeof major.majorPrograms === 'string') {
+                                        // This is OK, we can convert string to array
+                                        console.log(`Row ${index + 1}, Major ${majorIndex + 1}: majorPrograms is string, will be converted to array`);
+                                    } else {
+                                        validationErrors.push(`Row ${index + 1}, Major ${majorIndex + 1} (${major.majorName || 'Unknown'}): majorPrograms must be an array or comma-separated string`);
+                                    }
+                                }
+                                
+                                // Validate that majorPrograms contains valid program types if provided
+                                if (major.majorPrograms && Array.isArray(major.majorPrograms)) {
+                                    const validPrograms = ['Bachelor', 'Master', 'PhD', 'Certificate', 'Diploma'];
+                                    const invalidPrograms = major.majorPrograms.filter(prog => !validPrograms.includes(prog));
+                                    if (invalidPrograms.length > 0) {
+                                        validationErrors.push(`Row ${index + 1}, Major ${majorIndex + 1} (${major.majorName || 'Unknown'}): Invalid program types - ${invalidPrograms.join(', ')}. Valid programs are: ${validPrograms.join(', ')}`);
+                                    }
+                                }
+                            });
+                        }
+                    } catch (error) {
+                        validationErrors.push(`Row ${index + 1}: Invalid majors JSON format - ${error.message}`);
+                    }
+                }
+            }
         });
 
         // Limit validation errors shown (first 10)
@@ -198,7 +231,34 @@ const CSVUploader = ({
                     if (processedData.majors.startsWith('[') && processedData.majors.endsWith(']')) {
                         try {
                             // Parse JSON format for majors with ranking and requirements
-                            processedData.majors = JSON.parse(processedData.majors);
+                            const parsedMajors = JSON.parse(processedData.majors);
+                            
+                            // Validate and process each major object
+                            if (Array.isArray(parsedMajors)) {
+                                processedData.majors = parsedMajors.map(major => {
+                                    // Ensure majorPrograms is an array if it exists
+                                    if (major.majorPrograms && !Array.isArray(major.majorPrograms)) {
+                                        console.warn(`majorPrograms for ${major.majorName} is not an array, converting:`, major.majorPrograms);
+                                        if (typeof major.majorPrograms === 'string') {
+                                            major.majorPrograms = major.majorPrograms.split(',').map(p => p.trim());
+                                        } else {
+                                            major.majorPrograms = [];
+                                        }
+                                    }
+                                    
+                                    // Ensure majorPrograms is an empty array if not provided
+                                    if (!major.majorPrograms) {
+                                        major.majorPrograms = [];
+                                    }
+                                    
+                                    return major;
+                                });
+                                
+                                console.log('Processed majors with majorPrograms:', processedData.majors);
+                            } else {
+                                console.error('Parsed majors is not an array:', parsedMajors);
+                                processedData.majors = [];
+                            }
                         } catch (error) {
                             console.error('Error parsing majors JSON:', error);
                             // Fallback to simple array format
