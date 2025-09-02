@@ -45,6 +45,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const [currentMajor, setCurrentMajor] = useState('');
     const [majorRanking, setMajorRanking] = useState('');
     const [majorRequirements, setMajorRequirements] = useState([]);
+    const [majorPrograms, setMajorPrograms] = useState([]);
     const [majorUrl, setMajorUrl] = useState('');
     const [majorCategory, setMajorCategory] = useState('');
     const [majorDescription, setMajorDescription] = useState('');
@@ -54,6 +55,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
     const [editingMajorIndex, setEditingMajorIndex] = useState(-1);
     const [editMajorRanking, setEditMajorRanking] = useState('');
     const [editMajorRequirements, setEditMajorRequirements] = useState([]);
+    const [editMajorPrograms, setEditMajorPrograms] = useState([]);
     const [editMajorUrl, setEditMajorUrl] = useState('');
     const [editMajorCategory, setEditMajorCategory] = useState('');
     const [editMajorDescription, setEditMajorDescription] = useState('');
@@ -206,6 +208,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                 majorName: major.majorName,
                                 majorRanking: major.majorRanking,
                                 majorRequirements: processedRequirements,
+                                majorPrograms: major.majorPrograms || [],
                                 majorUrl: major.majorUrl || '',
                                 majorCategory: major.majorCategory || '',
                                 majorDescription: major.majorDescription || '',
@@ -219,6 +222,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                             majorName: major,
                             majorRanking: 0, // Default ranking
                             majorRequirements: [],
+                            majorPrograms: [],
                             majorUrl: '',
                             majorCategory: '',
                             majorDescription: '',
@@ -259,6 +263,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             setCurrentMajor('');
             setMajorRanking('');
             setMajorRequirements([]);
+            setMajorPrograms([]);
             setMajorUrl('');
             setMajorCategory('');
             setMajorDescription('');
@@ -266,6 +271,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             setEditingMajorIndex(-1);
             setEditMajorRanking('');
             setEditMajorRequirements([]);
+            setEditMajorPrograms([]);
             setEditMajorUrl('');
             setEditMajorCategory('');
             setEditMajorDescription('');
@@ -289,6 +295,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             setCurrentMajor('');
             setMajorRanking('');
             setMajorRequirements([]);
+            setMajorPrograms([]);
             setMajorUrl('');
             setMajorCategory('');
             setMajorDescription('');
@@ -296,6 +303,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
             setEditingMajorIndex(-1);
             setEditMajorRanking('');
             setEditMajorRequirements([]);
+            setEditMajorPrograms([]);
             setEditMajorUrl('');
             setEditMajorCategory('');
             setEditMajorDescription('');
@@ -311,10 +319,14 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         if (!formData.country.trim()) newErrors.country = 'Country is required';
         if (!formData.region.trim()) newErrors.region = 'Region is required';
         if (formData.majors.length === 0) newErrors.majors = 'At least one major is required';
-        if (formData.programs.length === 0) newErrors.programs = 'At least one program is required';
         if (!formData.ranking || formData.ranking < 1) newErrors.ranking = 'Valid ranking is required';
         if (!formData.tuitionFee || formData.tuitionFee < 0) newErrors.tuitionFee = 'Valid tuition fee is required';
         if (!formData.description.trim()) newErrors.description = 'Description is required';
+
+        console.log('=== VALIDATION CHECK ===');
+        console.log('Form data:', formData);
+        console.log('Validation errors:', newErrors);
+        console.log('Is valid:', Object.keys(newErrors).length === 0);
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -373,6 +385,18 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         });
     };
 
+    // Fungsi untuk menambahkan program ke major saat ini
+    const addProgramToMajor = (programName) => {
+        if (programName && !majorPrograms.includes(programName)) {
+            setMajorPrograms(prev => [...prev, programName]);
+        }
+    };
+
+    // Fungsi untuk menghapus program dari major saat ini
+    const removeProgramFromMajor = (programName) => {
+        setMajorPrograms(prev => prev.filter(p => p !== programName));
+    };
+
     // Fungsi untuk menambahkan major dengan ranking dan requirements
     const addMajor = () => {
         if (currentMajor && majorRanking.trim()) {
@@ -391,6 +415,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majorName: currentMajor,
                 majorRanking: rankingValue,
                 majorRequirements: [...majorRequirements],
+                majorPrograms: [...majorPrograms],
                 majorUrl: majorUrl.trim() || '',
                 majorCategory: majorCategory || '',
                 majorDescription: majorDescription.trim() || '',
@@ -417,6 +442,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 setCurrentMajor('');
                 setMajorRanking('');
                 setMajorRequirements([]);
+                setMajorPrograms([]);
                 setMajorUrl('');
                 setMajorCategory('');
                 setMajorDescription('');
@@ -448,6 +474,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majorName: majorName,
                 majorRanking: 1, // Default ranking
                 majorRequirements: [],
+                majorPrograms: [],
                 majorUrl: '',
                 majorCategory: '',
                 majorDescription: '',
@@ -512,6 +539,10 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         const requirementsToEdit = formData.majors[index].majorRequirements || [];
         console.log('Setting editMajorRequirements to:', requirementsToEdit);
         setEditMajorRequirements(requirementsToEdit);
+        
+        const programsToEdit = formData.majors[index].majorPrograms || [];
+        console.log('Setting editMajorPrograms to:', programsToEdit);
+        setEditMajorPrograms(programsToEdit);
         
         // Verify the state was set correctly
         setTimeout(() => {
@@ -624,6 +655,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         ...major, 
                         majorRanking: rankingValue, 
                         majorRequirements: [...editMajorRequirements], // Use current state
+                        majorPrograms: [...editMajorPrograms], // Use current state
                         majorUrl: editMajorUrl.trim() || '',
                         majorCategory: editMajorCategory || '',
                         majorDescription: editMajorDescription.trim() || '',
@@ -695,25 +727,26 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
         setEditingMajorIndex(-1);
         setEditMajorRanking('');
         setEditMajorRequirements([]);
+        setEditMajorPrograms([]);
         setEditMajorUrl('');
         setEditMajorCategory('');
         setEditMajorDescription('');
         setEditMajorTuitionFee('');
     };
 
-    const removeProgram = (index) => {
-        setFormData(prev => ({
-            ...prev,
-            programs: prev.programs.filter((_, i) => i !== index)
-        }));
-    };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
+        
+        console.log('=== HANDLE SUBMIT STARTED ===');
+        console.log('Form data before validation:', formData);
 
         if (!validateForm()) {
+            console.log('=== VALIDATION FAILED ===');
+            console.log('Validation errors:', errors);
             return;
         }
+        
+        console.log('=== VALIDATION PASSED ===');
 
         // Remove loading states for smoother experience
 
@@ -745,6 +778,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                     ...major, 
                                     majorRanking: rankingValue, 
                                     majorRequirements: [...editMajorRequirements], // Save current edit requirements
+                                    majorPrograms: [...editMajorPrograms], // Save current edit programs
                                     majorUrl: editMajorUrl.trim() || '',
                                     majorCategory: editMajorCategory || '',
                                     majorDescription: editMajorDescription.trim() || '',
@@ -753,6 +787,8 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                 console.log('Auto-saved major:', updatedMajor);
                                 console.log('Auto-saved major requirements:', updatedMajor.majorRequirements);
                                 console.log('Auto-saved major requirements length:', updatedMajor.majorRequirements.length);
+                                console.log('Auto-saved major programs:', updatedMajor.majorPrograms);
+                                console.log('Auto-saved major programs length:', updatedMajor.majorPrograms.length);
                                 console.log('Auto-saved majorUrl:', updatedMajor.majorUrl);
                                 console.log('Auto-saved majorCategory:', updatedMajor.majorCategory);
                                 console.log('Auto-saved majorDescription:', updatedMajor.majorDescription);
@@ -782,15 +818,18 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 majorName: major.majorName,
                 majorRanking: major.majorRanking,
                 majorRequirements: major.majorRequirements,
-                requirementsCount: major.majorRequirements?.length || 0
+                requirementsCount: major.majorRequirements?.length || 0,
+                majorPrograms: major.majorPrograms,
+                programsCount: major.majorPrograms?.length || 0
             })));
             
-            // Deep verification of requirements structure
-            console.log('=== DETAILED REQUIREMENTS VERIFICATION ===');
+            // Deep verification of requirements and programs structure
+            console.log('=== DETAILED REQUIREMENTS & PROGRAMS VERIFICATION ===');
             finalFormData.majors.forEach((major, majorIndex) => {
                 console.log(`Major ${majorIndex + 1}: ${major.majorName}`);
                 console.log(`  Ranking: ${major.majorRanking}`);
                 console.log(`  Requirements count: ${major.majorRequirements?.length || 0}`);
+                console.log(`  Programs count: ${major.majorPrograms?.length || 0}`);
                 
                 if (major.majorRequirements && major.majorRequirements.length > 0) {
                     major.majorRequirements.forEach((req, reqIndex) => {
@@ -804,16 +843,30 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                 } else {
                     console.log(`  No requirements found for ${major.majorName}`);
                 }
+                
+                if (major.majorPrograms && major.majorPrograms.length > 0) {
+                    major.majorPrograms.forEach((program, progIndex) => {
+                        console.log(`  Program ${progIndex + 1}: ${program}`);
+                    });
+                } else {
+                    console.log(`  No programs found for ${major.majorName}`);
+                }
             });
             
-            console.log('=== DETAILED MAJOR REQUIREMENTS CHECK ===');
+            console.log('=== DETAILED MAJOR REQUIREMENTS & PROGRAMS CHECK ===');
             formData.majors.forEach((major, index) => {
                 console.log(`Major ${index + 1}: ${major.majorName}`);
                 console.log(`  Ranking: ${major.majorRanking}`);
                 console.log(`  Requirements count: ${major.majorRequirements?.length || 0}`);
+                console.log(`  Programs count: ${major.majorPrograms?.length || 0}`);
                 if (major.majorRequirements && major.majorRequirements.length > 0) {
                     major.majorRequirements.forEach((req, reqIndex) => {
                         console.log(`    Requirement ${reqIndex + 1}:`, req);
+                    });
+                }
+                if (major.majorPrograms && major.majorPrograms.length > 0) {
+                    major.majorPrograms.forEach((program, progIndex) => {
+                        console.log(`    Program ${progIndex + 1}: ${program}`);
                     });
                 }
             });
@@ -1327,6 +1380,67 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                         </div>
                                     )}
 
+                                    {/* Major Programs Section */}
+                                    {currentMajor && (
+                                        <div className="border-t pt-4">
+                                            <h5 className="text-sm font-medium text-gray-700 mb-3">Available Programs for {currentMajor}</h5>
+                                            
+                                            
+                                            <div className="space-y-3">
+                                                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                                    {availablePrograms
+                                                        .filter(program => {
+                                                            const programName = typeof program === 'string' ? program : (program?.name || 'Unknown Program');
+                                                            return !majorPrograms.includes(programName);
+                                                        })
+                                                        .map((program, index) => {
+                                                            const programName = typeof program === 'string' ? program : (program?.name || 'Unknown Program');
+                                                            return (
+                                                                <button
+                                                                    key={index}
+                                                                    type="button"
+                                                                    onClick={() => addProgramToMajor(programName)}
+                                                                    className="px-3 py-2 text-sm bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+                                                                >
+                                                                    + {programName}
+                                                                </button>
+                                                            );
+                                                        })
+                                                    }
+                                                </div>
+
+                                                {/* Selected programs display */}
+                                                {majorPrograms.length > 0 && (
+                                                    <div>
+                                                        <p className="text-xs text-gray-600 mb-2">Selected Programs:</p>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {majorPrograms.map((program, index) => (
+                                                                <div
+                                                                    key={index}
+                                                                    className="flex items-center gap-1 px-2 py-1 bg-green-100 text-green-800 rounded text-xs border border-green-200"
+                                                                >
+                                                                    <span>{program}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => removeProgramFromMajor(program)}
+                                                                        className="text-green-600 hover:text-green-800"
+                                                                        title="Remove program"
+                                                                    >
+                                                                        <FaTimes className="text-xs" />
+                                                                    </button>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                <p className="text-xs text-gray-500">
+                                                    Select programs available for this major (optional)
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     {/* Tombol Add Major */}
                                     <div className="flex items-center gap-3">
                                         <button
@@ -1509,6 +1623,25 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                     </div>
                                                 )}
                                                 
+                                                {/* Major Programs */}
+                                                {major.majorPrograms && major.majorPrograms.length > 0 && (
+                                                    <div className="mt-2 pl-4 border-l-2 border-blue-300">
+                                                        <div className="text-xs font-medium text-blue-700 mb-1">
+                                                            Available Programs:
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-1">
+                                                            {major.majorPrograms.map((program, progIndex) => (
+                                                                <span
+                                                                    key={progIndex}
+                                                                    className="inline-block px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs"
+                                                                >
+                                                                    {program}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                
                                                 {/* Edit Major Requirements */}
                                                 {editingMajorIndex === index && (
                                                     <div className="mt-3 pt-3 border-t border-green-300">
@@ -1620,6 +1753,69 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                                                         )}
                                                     </div>
                                                 )}
+
+                                                {/* Edit Major Programs */}
+                                                {editingMajorIndex === index && (
+                                                    <div className="mt-3 pt-3 border-t border-blue-300">
+                                                        <h6 className="text-xs font-medium text-blue-700 mb-2">
+                                                            Edit Major Programs:
+                                                        </h6>
+                                                    
+                                                    {/* Programs selection for editing */}
+                                                    <div className="space-y-2">
+                                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-1">
+                                                            {availablePrograms
+                                                                .filter(program => {
+                                                                    const programName = typeof program === 'string' ? program : (program?.name || 'Unknown Program');
+                                                                    return !editMajorPrograms.includes(programName);
+                                                                })
+                                                                .map((program, progIndex) => {
+                                                                    const programName = typeof program === 'string' ? program : (program?.name || 'Unknown Program');
+                                                                    return (
+                                                                        <button
+                                                                            key={progIndex}
+                                                                            type="button"
+                                                                            onClick={() => setEditMajorPrograms(prev => [...prev, programName])}
+                                                                            className="px-2 py-1 text-xs bg-blue-50 text-blue-700 border border-blue-200 rounded hover:bg-blue-100 transition-colors"
+                                                                        >
+                                                                            + {programName}
+                                                                        </button>
+                                                                    );
+                                                                })
+                                                            }
+                                                        </div>
+
+                                                        {/* List edit major programs */}
+                                                        {editMajorPrograms.length > 0 && (
+                                                            <div>
+                                                                <p className="text-xs text-blue-600 mb-1">Selected Programs:</p>
+                                                                <div className="flex flex-wrap gap-1">
+                                                                    {editMajorPrograms.map((program, progIndex) => (
+                                                                        <div
+                                                                            key={progIndex}
+                                                                            className="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs border border-blue-200"
+                                                                        >
+                                                                            <span>{program}</span>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => setEditMajorPrograms(prev => prev.filter((_, i) => i !== progIndex))}
+                                                                                className="text-blue-600 hover:text-blue-800"
+                                                                                title="Remove program"
+                                                                            >
+                                                                                <FaTimes className="text-xs" />
+                                                                            </button>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        <p className="text-xs text-gray-500">
+                                                            Select programs available for this major (optional)
+                                                        </p>
+                                                    </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
@@ -1636,66 +1832,6 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
 
                         {errors.majors && (
                             <p className="text-sm text-red-600 mt-1">{errors.majors}</p>
-                        )}
-                    </div>
-
-                    {/* Programs */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Available Programs *
-                        </label>
-                        <select
-                            onChange={(e) => {
-                                if (e.target.value) {
-                                    setFormData(prev => ({
-                                        ...prev,
-                                        programs: [...prev.programs, e.target.value]
-                                    }));
-                                    e.target.value = '';
-                                }
-                            }}
-                            className="mb-3 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
-                            <option value="">Select a program to add</option>
-                            {availablePrograms
-                                .filter(program => {
-                                    const programName = typeof program === 'string' ? program : program.name;
-                                    return !formData.programs.includes(programName);
-                                })
-                                .map((program, index) => {
-                                    const programName = typeof program === 'string' ? program : program.name;
-                                    return (
-                                        <option key={index} value={programName}>
-                                            {programName}
-                                        </option>
-                                    );
-                                })
-                            }
-                        </select>
-
-                        {/* List programs yang sudah ditambahkan */}
-                        {formData.programs.length > 0 && (
-                            <div className="flex flex-wrap gap-2 mb-3">
-                                {formData.programs.map((program, index) => (
-                                    <span
-                                        key={index}
-                                        className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm"
-                                    >
-                                        {program}
-                                        <button
-                                            type="button"
-                                            onClick={() => removeProgram(index)}
-                                            className="ml-2 text-blue-600 hover:text-blue-800"
-                                        >
-                                            <FaTimes className="text-xs" />
-                                        </button>
-                                    </span>
-                                ))}
-                            </div>
-                        )}
-
-                        {errors.programs && (
-                            <p className="text-sm text-red-600 mt-1">{errors.programs}</p>
                         )}
                     </div>
 
@@ -1815,6 +1951,7 @@ const UniversityModal = ({ isOpen, onClose, university, onSave }) => {
                         </button>
                         <button
                             type="submit"
+                            onClick={() => console.log('=== SUBMIT BUTTON CLICKED ===')}
                             className="px-6 py-2 bg-blue-600 text-white cursor-pointer rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
                         >
                             {university ? 'Update University' : 'Add University'}

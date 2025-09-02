@@ -301,45 +301,47 @@ const ExploreColleges = () => {
                         console.error('Error loading countries metadata:', error);
                     }
 
-                    // Fetch programs from metadata
+                    // Fetch programs from universities > majors > majorPrograms
                     try {
-                        const programsDoc = await getDoc(doc(db, 'metadata', 'programs'));
-                        if (programsDoc.exists()) {
-                            const programsData = programsDoc.data();
-                            const programsList = programsData.list || [];
-                            // Handle both string and object format
-                            programs = programsList.map(program => 
-                                typeof program === 'string' ? program : (program?.name || program)
-                            ).filter(Boolean);
-                        }
+                        const universitiesSnapshot = await getDocs(collection(db, 'universities'));
+                        const programsSet = new Set();
+                        
+                        universitiesSnapshot.docs.forEach(doc => {
+                            const data = doc.data();
+                            if (data.majors && Array.isArray(data.majors)) {
+                                data.majors.forEach(major => {
+                                    if (typeof major === 'object' && major.majorPrograms && Array.isArray(major.majorPrograms)) {
+                                        major.majorPrograms.forEach(program => {
+                                            if (program && program.trim()) {
+                                                programsSet.add(program.trim());
+                                            }
+                                        });
+                                    }
+                                });
+                            }
+                        });
+                        
+                        programs = Array.from(programsSet).sort();
+                        console.log('Programs loaded from universities > majors > majorPrograms:', programs);
                     } catch (error) {
-                        console.error('Error loading programs metadata:', error);
+                        console.error('Error loading programs from universities:', error);
                     }
 
                     // Fallback to university data if metadata is empty
                     const q = query(collection(db, 'universities'), orderBy('ranking'));
                     const querySnapshot = await getDocs(q);
 
-                    if (countries.length === 0 || programs.length === 0) {
+                    if (countries.length === 0) {
                         const countriesSet = new Set();
-                        const programsSet = new Set();
                         
                         querySnapshot.docs.forEach(doc => {
                             const data = doc.data();
-                            if (countries.length === 0 && data.country) {
+                            if (data.country) {
                                 countriesSet.add(data.country);
-                            }
-                            if (programs.length === 0 && data.programs && Array.isArray(data.programs)) {
-                                data.programs.forEach(program => programsSet.add(program));
                             }
                         });
 
-                        if (countries.length === 0) {
-                            countries = Array.from(countriesSet).sort();
-                        }
-                        if (programs.length === 0) {
-                            programs = Array.from(programsSet).sort();
-                        }
+                        countries = Array.from(countriesSet).sort();
                     }
 
                     // Always extract majors, rankings, tuition fees, ranking majors, and requirements from university data
@@ -578,9 +580,18 @@ const ExploreColleges = () => {
                             if (!matchesSearch) return false;
                         }
                         
-                        // Programs filter
-                        if (filters.programs && (!university.programs || !university.programs.includes(filters.programs))) {
-                            return false;
+                        // Programs filter - check in majors > majorPrograms
+                        if (filters.programs) {
+                            let hasProgram = false;
+                            if (university.majors && Array.isArray(university.majors)) {
+                                hasProgram = university.majors.some(major => {
+                                    if (typeof major === 'object' && major.majorPrograms && Array.isArray(major.majorPrograms)) {
+                                        return major.majorPrograms.includes(filters.programs);
+                                    }
+                                    return false;
+                                });
+                            }
+                            if (!hasProgram) return false;
                         }
                         
                         // Majors filter - MUST pass this filter first
