@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendEmailVerification, signOut } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/config.js";
-import { FaEye, FaEyeSlash, FaUser, FaUsers } from "react-icons/fa";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { useNavigate, useLocation } from "react-router-dom";
 
@@ -11,7 +11,7 @@ import SignUpImg from "../assets/pear/have-an-account.png"
 const SignUp = () => {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [role, setRole] = useState("student"); // Default to student
+    const role = "student"; // Always student since role selection is removed
     const [emailUpdates, setEmailUpdates] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -139,14 +139,9 @@ const SignUp = () => {
                     }
                 });
             } else {
-                // If already verified (typical for Google), redirect to dashboard
-                if (role === 'student') {
-                    navigate("/dashboard-student");
-                } else if (role === 'parent') {
-                    navigate("/dashboard-parent");
-                } else {
-                    navigate("/dashboard-student");
-                }
+                // If already verified (typical for Google), redirect to onboarding
+                console.log("Google user verified, redirecting to onboarding");
+                navigate("/onboarding");
             }
         } catch (error) {
             console.error("Detailed error:", error.code, error.message);
@@ -188,44 +183,6 @@ const SignUp = () => {
 
                     <form onSubmit={handleEmailSignUp} className="w-full flex flex-col gap-8">
                         <div className="flex flex-col justify-between items-center gap-2">
-                            {/* Role Selection */}
-                            <div className="flex flex-col gap-2 w-full">
-                                <label className="text-sm font-medium text-gray-700 mb-2">Select your role:</label>
-                                <div className="flex gap-4 w-full">
-                                    <label className={`flex-1 flex items-center justify-center gap-3 p-2 border-2 rounded-xl cursor-pointer transition-all ${
-                                        role === 'student' 
-                                            ? 'border-blue-500 bg-blue-50 text-blue-700' 
-                                            : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
-                                    }`}>
-                                        <input
-                                            type="radio"
-                                            value="student"
-                                            checked={role === 'student'}
-                                            onChange={(e) => setRole(e.target.value)}
-                                            className="sr-only"
-                                        />
-                                        <FaUser className="w-3 h-3" />
-                                        <span className="font-medium">Student</span>
-                                    </label>
-                                    
-                                    <label className={`flex-1 flex items-center justify-center gap-3 p-2 border-2 rounded-xl cursor-pointer transition-all ${
-                                        role === 'parent' 
-                                            ? 'border-purple-500 bg-purple-50 text-purple-700' 
-                                            : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
-                                    }`}>
-                                        <input
-                                            type="radio"
-                                            value="parent"
-                                            checked={role === 'parent'}
-                                            onChange={(e) => setRole(e.target.value)}
-                                            className="sr-only"
-                                        />
-                                        <FaUsers className="w-5 h-5" />
-                                        <span className="font-medium">Parent</span>
-                                    </label>
-                                </div>
-                            </div>
-
                             {/* Email Input */}
                             <div className="flex flex-col gap-2 w-full">
                                 <input

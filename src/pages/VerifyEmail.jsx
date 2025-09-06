@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { auth, db } from "../firebase/config.js";
 import { sendEmailVerification } from "firebase/auth";
-import { doc, updateDoc, getDoc } from "firebase/firestore";
+import { doc, updateDoc } from "firebase/firestore";
 
 const VerifyEmail = () => {
     const [loading, setLoading] = useState(false);
@@ -15,19 +15,6 @@ const VerifyEmail = () => {
     // Get email and message from navigation state
     const email = location.state?.email || "";
     const message = location.state?.message || "Please verify your email to continue.";
-
-    const checkUserRole = async (uid) => {
-        try {
-            const userDoc = await getDoc(doc(db, "users", uid));
-            if (userDoc.exists()) {
-                return userDoc.data().role || 'student';
-            }
-            return 'student'; // Default role
-        } catch (error) {
-            console.error("Error checking user role:", error);
-            return 'student';
-        }
-    };
 
     const updateEmailVerifiedStatus = async (uid) => {
         try {
@@ -75,21 +62,11 @@ const VerifyEmail = () => {
                 // Update Firestore document
                 await updateEmailVerifiedStatus(refreshedUser.uid);
                 
-                setSuccess("Email verified successfully! Redirecting to your dashboard...");
+                setSuccess("Email verified successfully! Please complete your profile setup...");
                 
-                // Check user role and redirect accordingly
-                const userRole = await checkUserRole(refreshedUser.uid);
-                
+                // After email verification, redirect to onboarding
                 setTimeout(() => {
-                    if (userRole === 'admin') {
-                        navigate("/dashboard-admin");
-                    } else if (userRole === 'student') {
-                        navigate("/dashboard-student");
-                    } else if (userRole === 'parent') {
-                        navigate("/dashboard-parent");
-                    } else {
-                        navigate("/dashboard-student"); // Default
-                    }
+                    navigate("/onboarding");
                 }, 2000);
                 
             } else {

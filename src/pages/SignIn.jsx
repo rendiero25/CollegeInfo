@@ -81,17 +81,52 @@ const SignIn = () => {
                 return;
             }
 
-            // Check user role
+            // Check user role and onboarding status
             const userRole = await checkUserRole(user.uid);
             console.log("🔍 SignIn - User role determined:", userRole);
             console.log("🔍 SignIn - User UID:", user.uid);
             console.log("🔍 SignIn - User email:", user.email);
 
-            // Redirect based on role
+            // Admin users skip onboarding check
             if (userRole === 'admin') {
-                console.log("✅ SignIn - Redirecting to admin dashboard");
+                console.log("✅ SignIn - Admin user, redirecting to admin dashboard");
                 navigate("/dashboard-admin");
-            } else if (userRole === 'student') {
+                return;
+            }
+
+            // Check if user has completed onboarding (only for non-admin users)
+            const userDocRef = doc(db, 'users', user.uid);
+            const userDoc = await getDoc(userDocRef);
+            
+            let onboardingCompleted = false;
+            if (userDoc.exists()) {
+                const userData = userDoc.data();
+                
+                // Check if Section A and Section B data are complete (onboarding requirement)
+                const sectionAComplete = userData.name && userData.phone && userData.role;
+                const sectionBComplete = userData.collegeGoals && 
+                                       Array.isArray(userData.collegeGoals) && 
+                                       userData.collegeGoals.length > 0 &&
+                                       userData.collegeGoals[0].desiredMajor && 
+                                       userData.collegeGoals[0].desiredRegion && 
+                                       userData.collegeGoals[0].targetCountry;
+                
+                onboardingCompleted = sectionAComplete && sectionBComplete;
+                
+                console.log("🔍 SignIn - Section A complete:", sectionAComplete);
+                console.log("🔍 SignIn - Section B complete:", sectionBComplete);
+                console.log("🔍 SignIn - Onboarding completed:", onboardingCompleted);
+            }
+
+            // If onboarding not completed, redirect to onboarding
+            if (!onboardingCompleted) {
+                console.log("⚠️ SignIn - Onboarding not completed, redirecting to onboarding page");
+                navigate("/onboarding");
+                return;
+            }
+
+            // Redirect based on role after onboarding is completed
+            if (userRole === 'student') {
                 console.log("✅ SignIn - Redirecting to student dashboard");
                 navigate("/dashboard-student");
             } else if (userRole === 'parent') {

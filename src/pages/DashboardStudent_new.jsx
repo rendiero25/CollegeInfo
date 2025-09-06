@@ -743,15 +743,6 @@ const DashboardStudent = () => {
                                         </span>
                                     </div>
                                 </div>
-
-                                {/* Member Since */}
-                                <div className="flex items-center gap-3 md:col-span-2">
-                                    <FaCalendar className="text-blue-500 w-5 h-5" />
-                                    <div className="flex-1">
-                                        <label className="text-sm text-gray-500">Member Since</label>
-                                        <p className="font-medium text-gray-800">{formatDate(userData?.signupDate || userData?.createdAt)}</p>
-                                    </div>
-                                </div>
                             </div>
                         </motion.div>
                     )}

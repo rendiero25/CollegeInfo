@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useActivityLogger } from '../hooks/useActivityLogger';
+import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { 
     FaUniversity, 
@@ -20,21 +21,102 @@ const BehaviorBasedRecommendations = () => {
     });
     const [loading, setLoading] = useState(true);
     const [_error, setError] = useState(null);
+    const [lastCacheTime, setLastCacheTime] = useState(null);
+    const [significantActivityCount, setSignificantActivityCount] = useState(0);
     const { getBehaviorRecommendations, getActivityLogs } = useActivityLogger();
+    const { currentUser } = useAuth();
     const navigate = useNavigate();
+
+    // Cache configuration
+    const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes cache
+    const ACTIVITY_THRESHOLD = 10; // Refresh after 10 significant activities
+    const MIN_REFRESH_INTERVAL = 5 * 60 * 1000; // Minimum 5 minutes between refreshes
+
+    // Generate cache key based on user and login session
+    const getCacheKey = (type) => {
+        const sessionId = sessionStorage.getItem('userSessionId') || Date.now();
+        return `behaviorRec_${currentUser?.uid}_${sessionId}_${type}`;
+    };
+
+    // Check if cache is valid
+    const isCacheValid = () => {
+        if (!lastCacheTime) return false;
+        const timeSinceCache = Date.now() - lastCacheTime;
+        return timeSinceCache < CACHE_DURATION;
+    };
+
+    // Load recommendations from cache
+    const loadFromCache = () => {
+        try {
+            const universityCache = localStorage.getItem(getCacheKey('university'));
+            const scholarshipCache = localStorage.getItem(getCacheKey('scholarship'));
+            const cacheTime = localStorage.getItem(getCacheKey('timestamp'));
+
+            if (universityCache && scholarshipCache && cacheTime) {
+                const parsedUniversity = JSON.parse(universityCache);
+                const parsedScholarship = JSON.parse(scholarshipCache);
+                const parsedCacheTime = parseInt(cacheTime);
+
+                // Check if cache is still valid
+                if (Date.now() - parsedCacheTime < CACHE_DURATION) {
+                    console.log('📦 Loading recommendations from cache (valid for', 
+                        Math.round((CACHE_DURATION - (Date.now() - parsedCacheTime)) / 60000), 'more minutes)');
+                    
+                    setRecommendations({
+                        university: parsedUniversity,
+                        scholarship: parsedScholarship
+                    });
+                    setLastCacheTime(parsedCacheTime);
+                    setLoading(false);
+                    return true;
+                }
+            }
+        } catch (error) {
+            console.warn('📦 Cache loading failed:', error);
+        }
+        return false;
+    };
+
+    // Save recommendations to cache
+    const saveToCache = (universityRec, scholarshipRec) => {
+        try {
+            const timestamp = Date.now();
+            localStorage.setItem(getCacheKey('university'), JSON.stringify(universityRec));
+            localStorage.setItem(getCacheKey('scholarship'), JSON.stringify(scholarshipRec));
+            localStorage.setItem(getCacheKey('timestamp'), timestamp.toString());
+            setLastCacheTime(timestamp);
+            
+            console.log('💾 Recommendations saved to cache, valid until:', 
+                new Date(timestamp + CACHE_DURATION).toLocaleTimeString());
+        } catch (error) {
+            console.warn('💾 Cache saving failed:', error);
+        }
+    };
+
+    // Clear cache (for logout or session change)
+    const clearCache = () => {
+        try {
+            localStorage.removeItem(getCacheKey('university'));
+            localStorage.removeItem(getCacheKey('scholarship'));
+            localStorage.removeItem(getCacheKey('timestamp'));
+            setLastCacheTime(null);
+            console.log('🗑️ Recommendation cache cleared');
+        } catch (error) {
+            console.warn('🗑️ Cache clearing failed:', error);
+        }
+    };
 
     const fetchRecommendations = async () => {
         try {
             setLoading(true);
             setError(null);
             
-            console.log('🔍 BehaviorBasedRecommendations: Starting to fetch recommendations...');
-            console.log('🔍 Current timestamp:', new Date().toISOString());
-            console.log('🔍 Component mounted and about to call getBehaviorRecommendations...');
+            console.log('🔍 BehaviorBasedRecommendations: Fetching fresh recommendations...');
+            console.log('🔍 Cache status - Last update:', lastCacheTime ? new Date(lastCacheTime).toLocaleTimeString() : 'Never');
 
-            // Get user activity logs first
-            const userActivityLogs = await getActivityLogs(50);
-            console.log('📋 User activity logs:', userActivityLogs);
+            // Get user activity logs (reduced from 50 to 30 for performance)
+            const userActivityLogs = await getActivityLogs(30);
+            console.log('📋 User activity logs (last 30):', userActivityLogs.length, 'activities');
 
             // Get both university and scholarship recommendations
             console.log('🎯 Calling getBehaviorRecommendations for university...');
@@ -89,34 +171,63 @@ const BehaviorBasedRecommendations = () => {
     useEffect(() => {
         console.log('🚀 BehaviorBasedRecommendations mounted');
         
-        // Initial fetch
-        fetchRecommendations();
+        // Generate session ID for cache if not exists
+        if (!sessionStorage.getItem('userSessionId')) {
+            sessionStorage.setItem('userSessionId', Date.now().toString());
+        }
         
-        // Enhanced smart refresh: Listen for user activity events
+        // Try to load from cache first, if successful skip initial fetch
+        if (!loadFromCache()) {
+            console.log('💾 No valid cache found, fetching fresh recommendations');
+            fetchRecommendations();
+        }
+        
+        // Smart activity-based refresh with debouncing
+        let activityDebounceTimer = null;
         const handleActivityRefresh = (event) => {
             const { type, targetType } = event.detail || {};
             console.log('🎯 User activity detected:', type, targetType);
             
-            // Refresh for any meaningful activity (more aggressive)
-            if (['search', 'view_profile', 'filter', 'view_major', 'page_view'].includes(type)) {
-                console.log('🔄 Triggering immediate refresh based on user activity');
-                setTimeout(() => fetchRecommendations(), 1000); // Reduced delay to 1 second
+            // Count significant activities
+            if (['search', 'view_profile', 'filter', 'view_major'].includes(type)) {
+                setSignificantActivityCount(prev => {
+                    const newCount = prev + 1;
+                    console.log('� Significant activity count:', newCount);
+                    
+                    // Refresh only after reaching threshold AND cache is getting old
+                    if (newCount >= ACTIVITY_THRESHOLD && 
+                        (!lastCacheTime || Date.now() - lastCacheTime > MIN_REFRESH_INTERVAL)) {
+                        
+                        // Debounce to prevent rapid successive calls
+                        clearTimeout(activityDebounceTimer);
+                        activityDebounceTimer = setTimeout(() => {
+                            console.log('🔄 Activity threshold reached, refreshing recommendations');
+                            fetchRecommendations(true);
+                        }, 2000); // 2 second debounce
+                    }
+                    
+                    return newCount;
+                });
             }
         };
         
         window.addEventListener('userActivityLogged', handleActivityRefresh);
         
-        // More frequent auto-refresh for better responsiveness
+        // Less frequent auto-refresh - only when cache expires
         const refreshInterval = setInterval(() => {
-            console.log('⏰ Auto-refresh triggered (every 2 minutes for active usage)');
-            fetchRecommendations();
-        }, 2 * 60 * 1000); // 2 minutes instead of 5
+            if (!isCacheValid()) {
+                console.log('⏰ Cache expired, auto-refreshing recommendations');
+                fetchRecommendations();
+            } else {
+                console.log('⏰ Cache still valid, skipping auto-refresh');
+            }
+        }, 10 * 60 * 1000); // Check every 10 minutes instead of 2
 
-        // Additional refresh when component gains focus/visibility
+        // Refresh when page becomes visible (but respect cache)
         const handleVisibilityChange = () => {
-            if (!document.hidden) {
-                console.log('👁️ Page became visible, refreshing recommendations');
-                setTimeout(() => fetchRecommendations(), 500);
+            if (!document.hidden && !isCacheValid()) {
+                console.log('👁️ Page became visible and cache expired, refreshing recommendations');
+                setTimeout(() => fetchRecommendations(), 1000);
             }
         };
         
@@ -127,17 +238,28 @@ const BehaviorBasedRecommendations = () => {
             window.removeEventListener('userActivityLogged', handleActivityRefresh);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
             clearInterval(refreshInterval);
+            clearTimeout(activityDebounceTimer);
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // Clear cache when user changes (logout/login)
+    useEffect(() => {
+        return () => {
+            if (!currentUser) {
+                clearCache();
+            }
+        };
+    }, [currentUser, clearCache]);
     
     // Debug effect to monitor recommendations state changes
     useEffect(() => {
         console.log('📊 Recommendations state changed:', {
             university: !!recommendations.university,
-            scholarship: !!recommendations.scholarship
+            scholarship: !!recommendations.scholarship,
+            cacheTime: lastCacheTime ? new Date(lastCacheTime).toLocaleTimeString() : 'None'
         });
-    }, [recommendations]);
+    }, [recommendations, lastCacheTime]);
 
     const handleUniversityClick = (universityId) => {
         navigate(`/university/${universityId}`);
@@ -234,10 +356,6 @@ const BehaviorBasedRecommendations = () => {
                             </h3>
                             <p className="text-sm text-gray-600">Berdasarkan aktivitas pencarian Anda</p>
                         </div>
-                    </div>
-                    <div className="flex items-center text-sm text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
-                        <FaLightbulb className="mr-1" />
-                        <span>Auto-refresh</span>
                     </div>
                 </div>
 

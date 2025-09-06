@@ -62,6 +62,7 @@ const DashboardStudent = () => {
     const [activeTab, setActiveTab] = useState('profile');
     const [expandedSections, setExpandedSections] = useState({
         basicInfo: true,
+        grades: true,
         scholarshipGoals: true,
         collegeGoals: true,
         applicationStatus: false,
@@ -97,8 +98,10 @@ const DashboardStudent = () => {
         scholarships: []
     });
     const [loadingParentRecommendations, setLoadingParentRecommendations] = useState(false);
+    const [gradeData, setGradeData] = useState(null);
     const [parentConnectionRequests, setParentConnectionRequests] = useState([]);
     const [connectedParents, setConnectedParents] = useState([]);
+    const [requirements, setRequirements] = useState([]);
 
     // Tabs configuration
     const tabs = [
@@ -143,7 +146,10 @@ const DashboardStudent = () => {
                         uid: userData.uid || currentUser.uid,
                         displayName: userData.displayName || '',
                         photoURL: userData.photoURL || '',
-                        emailVerified: userData.emailVerified || false
+                        emailVerified: userData.emailVerified || false,
+                        // Include timestamp fields from database
+                        createdAt: userData.createdAt,
+                        signupDate: userData.signupDate
                     };
 
                 }
@@ -180,22 +186,20 @@ const DashboardStudent = () => {
                             collegeGoalsData = { 
                                 ...collegeGoalsData, 
                                 ...docData,
-                                budgetRange: docData.budgetRange || '',
-                                desiredDegree: docData.desiredDegree || '',
                                 desiredMajor: docData.desiredMajor || '',
-                                targetCountry: docData.targetCountry || ''
+                                targetCountry: docData.targetCountry || '',
+                                desiredRegion: docData.desiredRegion || ''
                             };
                         });
                     }
                 }
                 
                 // Ensure default structure if still empty
-                if (!collegeGoalsData.targetCountry && !collegeGoalsData.desiredMajor) {
+                if (!collegeGoalsData.targetCountry && !collegeGoalsData.desiredMajor && !collegeGoalsData.desiredRegion) {
                     collegeGoalsData = {
                         targetCountry: '',
                         desiredMajor: '',
-                        desiredDegree: '',
-                        budgetRange: ''
+                        desiredRegion: ''
                     };
                 }
                 
@@ -256,6 +260,36 @@ const DashboardStudent = () => {
                     };
                     console.log('Using default scholarshipGoalsData:', scholarshipGoalsData);
                 }
+                
+                // 4. Extract grade data from main user document (not separate document)
+                let gradesData = null;
+                console.log('=== EXTRACTING GRADE DATA FROM USER DOCUMENT ===');
+                
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    console.log('Full user data:', userData);
+                    console.log('Grade field exists?', !!userData.grade);
+                    
+                    if (userData.grade) {
+                        gradesData = userData.grade;
+                        console.log('✅ Grade data found in user document:', gradesData);
+                        console.log('Grade data keys:', Object.keys(gradesData));
+                        
+                        // Extract GPA value if it exists
+                        if (gradesData.GPA?.value) {
+                            console.log('🎯 GPA value found:', gradesData.GPA.value);
+                        }
+                    } else {
+                        console.log('❌ No grade field found in user document');
+                        console.log('� User may not have completed grade section in onboarding');
+                    }
+                } else {
+                    console.log('❌ User document does not exist');
+                }
+                
+                console.log('=== SETTING GRADE DATA ===');
+                console.log('Final gradesData to set:', gradesData);
+                setGradeData(gradesData);
                 
                 // Combine all data
                 const combinedData = {
@@ -580,7 +614,25 @@ const DashboardStudent = () => {
             try {
                 // Load countries from metadata
                 const countriesDoc = await getDoc(doc(db, 'metadata', 'countries'));
-                const countries = countriesDoc.exists() ? countriesDoc.data().list || [] : [];
+                const countriesData = countriesDoc.exists() ? countriesDoc.data().list || [] : [];
+                
+                // Filter countries to ensure they are strings
+                const countries = countriesData.filter(country => typeof country === 'string');
+
+                // Load requirements from metadata for grades editing
+                try {
+                    const requirementsDoc = await getDoc(doc(db, 'metadata', 'requirements'));
+                    if (requirementsDoc.exists()) {
+                        const requirementsData = requirementsDoc.data();
+                        setRequirements(requirementsData.list || []);
+                    } else {
+                        console.log('Requirements document not found');
+                        setRequirements([]);
+                    }
+                } catch (error) {
+                    console.error('Error loading requirements:', error);
+                    setRequirements([]);
+                }
 
                 // Load majors from universities
                 const universitiesSnapshot = await getDocs(collection(db, 'universities'));
@@ -599,13 +651,19 @@ const DashboardStudent = () => {
                         });
                     }
                     if (data.programs && Array.isArray(data.programs)) {
-                        data.programs.forEach(program => programsSet.add(program));
+                        data.programs.forEach(program => {
+                            if (typeof program === 'object' && program.name) {
+                                programsSet.add(program.name);
+                            } else if (typeof program === 'string') {
+                                programsSet.add(program);
+                            }
+                        });
                     }
                 });
 
                 setDropdownOptions({
                     majors: Array.from(majorsSet).sort(),
-                    countries: countries.sort(),
+                    countries: Array.from(new Set(countries)).sort(),
                     programs: Array.from(programsSet).sort(),
                     scholarships: []
                 });
@@ -618,9 +676,15 @@ const DashboardStudent = () => {
 
                 scholarshipsSnapshot.docs.forEach(doc => {
                     const data = doc.data();
-                    if (data.country) scholarshipCountriesSet.add(data.country);
-                    if (data.major) scholarshipMajorsSet.add(data.major);
-                    if (data.type) scholarshipTypesSet.add(data.type);
+                    if (data.country && typeof data.country === 'string') {
+                        scholarshipCountriesSet.add(data.country);
+                    }
+                    if (data.major && typeof data.major === 'string') {
+                        scholarshipMajorsSet.add(data.major);
+                    }
+                    if (data.type && typeof data.type === 'string') {
+                        scholarshipTypesSet.add(data.type);
+                    }
                 });
 
                 setScholarshipOptions({
@@ -640,29 +704,39 @@ const DashboardStudent = () => {
     // Fetch university recommendations based on college goals
     useEffect(() => {
         const fetchUniversityRecommendations = async () => {
-            if (!userData?.collegeGoals) return;
+            if (!userData?.collegeGoals && !gradeData) return;
 
-            const { desiredMajor, targetCountry, desiredDegree, budgetRange } = userData.collegeGoals;
+            const { desiredMajor, targetCountry, desiredRegion } = userData?.collegeGoals || {};
             
-            // Only fetch recommendations if at least one college goal is filled
-            if (!desiredMajor && !targetCountry && !desiredDegree && !budgetRange) {
+            // Only fetch recommendations if at least one college goal is filled OR grade data exists
+            if (!desiredMajor && !targetCountry && !desiredRegion && !gradeData) {
                 setRecommendedUniversities([]);
                 return;
             }
 
             try {
                 setLoadingRecommendations(true);
-                console.log('Fetching university recommendations based on:', userData.collegeGoals);
+                console.log('Fetching university recommendations based on:', {
+                    collegeGoals: userData?.collegeGoals,
+                    gradeData: gradeData
+                });
                 console.log('College Goals details:', {
                     desiredMajor,
                     targetCountry,
-                    desiredDegree,
-                    budgetRange
+                    desiredRegion
+                });
+                console.log('Grade Data details:', {
+                    totalGradeFields: gradeData ? Object.keys(gradeData).length : 0,
+                    gradeTypes: gradeData ? Object.keys(gradeData) : [],
+                    gradeValues: gradeData ? Object.entries(gradeData).map(([key, value]) => 
+                        `${key}: ${value?.value || 'N/A'}`).join(', ') : 'No grades',
+                    desiredMajorForMatching: desiredMajor
                 });
                 
                 // Extra debugging
                 console.log('Raw userData:', userData);
-                console.log('Raw userData.collegeGoals:', userData.collegeGoals);
+                console.log('Raw userData.collegeGoals:', userData?.collegeGoals);
+                console.log('Raw gradeData:', gradeData);
 
                 const universitiesSnapshot = await getDocs(collection(db, 'universities'));
                 const universities = universitiesSnapshot.docs.map(doc => ({
@@ -674,18 +748,18 @@ const DashboardStudent = () => {
                 const filledCriteria = [];
                 if (desiredMajor && desiredMajor.trim() !== '') filledCriteria.push('major');
                 if (targetCountry && targetCountry.trim() !== '') filledCriteria.push('country');
-                if (desiredDegree && desiredDegree.trim() !== '') filledCriteria.push('degree');
-                if (budgetRange && budgetRange.trim() !== '') filledCriteria.push('budget');
+                if (desiredRegion && desiredRegion.trim() !== '') filledCriteria.push('region');
+                if (gradeData && Object.keys(gradeData).length > 1) filledCriteria.push('academic-record');
 
-                console.log('Filled criteria that must be matched:', filledCriteria);
+                console.log('Filled criteria that will be used for matching:', filledCriteria);
 
-                // Filter universities that match ALL filled criteria
+                // Filter universities that match criteria
                 const matchedUniversities = universities.filter(uni => {
-                    let matchesAllCriteria = true;
                     let matchedCriteria = [];
                     let score = 0;
+                    let anyCollegeGoalMatch = false; // Track if ANY college goal matches
 
-                    // Check major compatibility - MUST match if desiredMajor is filled
+                    // Check major compatibility
                     if (filledCriteria.includes('major')) {
                         let majorMatch = false;
                         
@@ -703,12 +777,11 @@ const DashboardStudent = () => {
                         if (majorMatch) {
                             score += 40;
                             matchedCriteria.push('Major');
-                        } else {
-                            matchesAllCriteria = false;
+                            anyCollegeGoalMatch = true;
                         }
                     }
 
-                    // Check country compatibility - MUST match if targetCountry is filled
+                    // Check country compatibility
                     if (filledCriteria.includes('country')) {
                         let countryMatch = false;
                         
@@ -720,66 +793,155 @@ const DashboardStudent = () => {
                         if (countryMatch) {
                             score += 30;
                             matchedCriteria.push('Country');
-                        } else {
-                            matchesAllCriteria = false;
+                            anyCollegeGoalMatch = true;
                         }
                     }
 
-                    // Check degree/program compatibility - MUST match if desiredDegree is filled
-                    if (filledCriteria.includes('degree')) {
-                        let degreeMatch = false;
+                    // Check region compatibility
+                    if (filledCriteria.includes('region')) {
+                        let regionMatch = false;
                         
-                        if (uni.programs && Array.isArray(uni.programs)) {
-                            degreeMatch = uni.programs.some(program => {
-                                if (typeof program === 'string') {
-                                    return program.toLowerCase().includes(desiredDegree.toLowerCase()) ||
-                                           desiredDegree.toLowerCase().includes(program.toLowerCase());
+                        if (uni.region) {
+                            regionMatch = uni.region.toLowerCase() === desiredRegion.toLowerCase();
+                        }
+                        
+                        if (regionMatch) {
+                            score += 15;
+                            matchedCriteria.push('Region');
+                            anyCollegeGoalMatch = true;
+                        }
+                    }
+
+                    // Major-specific grade requirements matching (strict requirement)
+                    if (filledCriteria.includes('academic-record') && desiredMajor && uni.majors) {
+                        let majorRequirementsMet = false;
+                        let metRequirements = [];
+                        let majorMatchFound = false;
+                        
+                        // Find matching major and check its requirements
+                        for (const major of uni.majors) {
+                            if (typeof major === 'object' && major.majorName && major.majorRequirements) {
+                                // Check if this major matches the desired major
+                                const majorMatches = major.majorName.toLowerCase().includes(desiredMajor.toLowerCase()) ||
+                                                   desiredMajor.toLowerCase().includes(major.majorName.toLowerCase());
+                                
+                                if (majorMatches) {
+                                    majorMatchFound = true;
+                                    let allMajorRequirementsMet = true;
+                                    
+                                    console.log(`🎯 Checking requirements for major: ${major.majorName}`);
+                                    console.log('Major requirements:', major.majorRequirements);
+                                    
+                                    // Check each major-specific requirement
+                                    for (const requirement of major.majorRequirements) {
+                                        const reqType = requirement.type;
+                                        const reqMinScore = parseFloat(requirement.minScore) || 0;
+                                        
+                                        console.log(`📋 Checking requirement: ${reqType} ≥ ${reqMinScore}`);
+                                        
+                                        // Check if user has this grade type
+                                        if (gradeData[reqType] && gradeData[reqType].value) {
+                                            const userScore = parseFloat(gradeData[reqType].value);
+                                            console.log(`📊 User score: ${reqType} = ${userScore}`);
+                                            
+                                            if (userScore >= reqMinScore) {
+                                                score += 20; // Higher score for major-specific requirements
+                                                metRequirements.push(`${major.majorName} - ${reqType}: ${userScore}≥${reqMinScore}`);
+                                                console.log(`✅ Requirement met: ${reqType} ${userScore} ≥ ${reqMinScore}`);
+                                            } else {
+                                                allMajorRequirementsMet = false;
+                                                console.log(`❌ Requirement not met: ${reqType} ${userScore} < ${reqMinScore}`);
+                                                break;
+                                            }
+                                        } else {
+                                            allMajorRequirementsMet = false;
+                                            console.log(`❌ Missing grade type: ${reqType}`);
+                                            break;
+                                        }
+                                    }
+                                    
+                                    if (allMajorRequirementsMet) {
+                                        majorRequirementsMet = true;
+                                        console.log(`✅ All requirements met for major: ${major.majorName}`);
+                                        break; // Found a matching major with met requirements
+                                    } else {
+                                        console.log(`❌ Requirements not met for major: ${major.majorName}`);
+                                    }
                                 }
-                                return false;
-                            });
+                            }
                         }
                         
-                        if (degreeMatch) {
-                            score += 20;
-                            matchedCriteria.push('Program');
-                        } else {
-                            matchesAllCriteria = false;
+                        // If we found a matching major but requirements not met, skip university
+                        if (majorMatchFound && !majorRequirementsMet) {
+                            console.log(`❌ Skipping ${uni.name}: Major-specific requirements not met`);
+                            return false;
                         }
+                        
+                        // If we found a matching major and requirements are met
+                        if (majorMatchFound && majorRequirementsMet) {
+                            matchedCriteria.push('Major Requirements Met');
+                            console.log(`✅ ${uni.name}: Major-specific requirements satisfied`);
+                        }
+                        
+                        // If no matching major found but academic record exists, still consider university
+                        if (!majorMatchFound) {
+                            console.log(`⚠️ No matching major found in ${uni.name} for desired major: ${desiredMajor}`);
+                        }
+                        
+                        // Store the met requirements details for display
+                        uni.metRequirements = metRequirements;
                     }
 
-                    // Check budget compatibility - MUST match if budgetRange is filled
-                    if (filledCriteria.includes('budget')) {
-                        let budgetMatch = false;
-                        
-                        if (uni.tuitionFee) {
-                            budgetMatch = checkBudgetCompatibility(uni.tuitionFee, budgetRange);
-                        }
-                        
-                        if (budgetMatch) {
-                            score += 10;
-                            matchedCriteria.push('Budget');
-                        } else {
-                            matchesAllCriteria = false;
-                        }
-                    }
-
-                    // Only return universities that match ALL filled criteria
-                    if (matchesAllCriteria) {
-                        // Bonus points for high ranking (if ranking exists)
-                        if (uni.ranking && uni.ranking <= 100) {
-                            score += Math.max(0, 5 - (uni.ranking / 20)); // Max 5 bonus points
-                        }
-
-                        // Add properties to university object
-                        uni.compatibilityScore = score;
-                        uni.matchedCriteria = matchedCriteria;
-                        uni.requiredCriteriaCount = filledCriteria.length;
-                        uni.matchedCriteriaCount = matchedCriteria.length;
-                        
-                        return true;
+                    // Determine if university should be included based on matching criteria
+                    const collegeGoalCriteria = filledCriteria.filter(c => !['academic-record'].includes(c));
+                    const hasCollegeGoals = collegeGoalCriteria.length > 0;
+                    const hasGradeData = filledCriteria.includes('academic-record');
+                    
+                    // New logic: Include university if ANY criteria matches (not ALL)
+                    let shouldIncludeUniversity = false;
+                    
+                    // If we have college goals and at least one matches, include university
+                    if (hasCollegeGoals && anyCollegeGoalMatch) {
+                        shouldIncludeUniversity = true;
+                        console.log(`✅ Including ${uni.name}: College goal(s) matched`);
                     }
                     
-                    return false;
+                    // If we have grade data and major requirements are met, include university
+                    if (hasGradeData && matchedCriteria.includes('Major Requirements Met')) {
+                        shouldIncludeUniversity = true;
+                        console.log(`✅ Including ${uni.name}: Grade requirements met`);
+                    }
+                    
+                    // If we only have grade data (no college goals) and university has any grade-compatible features
+                    if (!hasCollegeGoals && hasGradeData) {
+                        shouldIncludeUniversity = true;
+                        console.log(`✅ Including ${uni.name}: Grade data available (no college goals specified)`);
+                    }
+                    
+                    // If no criteria filled, don't include
+                    if (!hasCollegeGoals && !hasGradeData) {
+                        shouldIncludeUniversity = false;
+                        console.log(`❌ Skipping ${uni.name}: No criteria specified`);
+                    }
+                    
+                    // Skip university if it doesn't meet any criteria
+                    if (!shouldIncludeUniversity) {
+                        console.log(`❌ Skipping ${uni.name}: No matching criteria found`);
+                        return false;
+                    }
+
+                    // Bonus points for high ranking (if ranking exists)
+                    if (uni.ranking && uni.ranking <= 100) {
+                        score += Math.max(0, 5 - (uni.ranking / 20)); // Max 5 bonus points
+                    }
+
+                    // Add properties to university object
+                    uni.compatibilityScore = score;
+                    uni.matchedCriteria = matchedCriteria;
+                    uni.requiredCriteriaCount = filledCriteria.length;
+                    uni.matchedCriteriaCount = matchedCriteria.length;
+                    
+                    return true;
                 });
 
                 // Sort by compatibility score and take top 6
@@ -789,8 +951,24 @@ const DashboardStudent = () => {
 
                 console.log('All universities:', universities.length);
                 console.log('Required criteria count:', filledCriteria.length);
-                console.log('Universities matching ALL criteria:', matchedUniversities.length);
+                console.log('Universities matching ANY criteria:', matchedUniversities.length);
                 console.log('Top 6 university recommendations:', topRecommendations);
+                
+                // Enhanced logging for matching results
+                console.log('=== UNIVERSITY MATCHING RESULTS ===');
+                console.log('Filled criteria:', filledCriteria);
+                
+                if (matchedUniversities.length > 0) {
+                    matchedUniversities.forEach((uni, index) => {
+                        console.log(`${index + 1}. ${uni.name}:`, {
+                            matchedCriteria: uni.matchedCriteria,
+                            compatibilityScore: uni.compatibilityScore,
+                            matchedCount: uni.matchedCriteriaCount,
+                            totalCriteria: uni.requiredCriteriaCount
+                        });
+                    });
+                }
+                
                 console.log('Sample university data:', universities[0]); // Log first university structure
                 
                 // Log some examples of filtered universities
@@ -815,10 +993,10 @@ const DashboardStudent = () => {
             }
         };
 
-        if (userData) {
+        if (userData || gradeData) {
             fetchUniversityRecommendations();
         }
-    }, [userData]);
+    }, [userData, gradeData]);
 
     // Fetch scholarship recommendations based on scholarship goals
     useEffect(() => {
@@ -1035,62 +1213,61 @@ const DashboardStudent = () => {
         }));
     }, [bookmarkedUniversities, bookmarkedScholarships]);
 
-    // Helper function to check budget compatibility
-    const checkBudgetCompatibility = (tuitionFee, budgetRange) => {
-        if (!tuitionFee || !budgetRange) return false;
-        
-        // Extract numeric value from tuitionFee (handle different formats)
-        let fee = 0;
-        if (typeof tuitionFee === 'string') {
-            // Remove currency symbols and commas, then parse
-            const numericValue = tuitionFee.replace(/[$,]/g, '');
-            fee = parseInt(numericValue) || 0;
-        } else if (typeof tuitionFee === 'number') {
-            fee = tuitionFee;
-        }
-        
-        // Match budget range with tuition fee
-        switch (budgetRange.toLowerCase()) {
-            case 'under $10,000':
-            case 'under-10k':
-            case 'under 10k':
-                return fee < 10000;
-            case '$10,000 - $25,000':
-            case '10k-25k':
-            case '10k to 25k':
-                return fee >= 10000 && fee <= 25000;
-            case '$25,000 - $50,000':
-            case '25k-50k':
-            case '25k to 50k':
-                return fee >= 25000 && fee <= 50000;
-            case '$50,000 - $75,000':
-            case '50k-75k':
-            case '50k to 75k':
-                return fee >= 50000 && fee <= 75000;
-            case '$75,000 - $100,000':
-            case '75k-100k':
-            case '75k to 100k':
-                return fee >= 75000 && fee <= 100000;
-            case 'over $100,000':
-            case 'above-50k':
-            case 'above 50k':
-            case 'over 100k':
-                return fee > 50000; // Adjusted to be more inclusive
-            default:
-                console.log(`Unknown budget range: ${budgetRange}, fee: ${fee}`);
-                return false; // Changed to false to be more strict
-        }
-    };
+    // Helper function to create safe edit data structure
+    const createSafeEditData = () => ({
+        name: userData?.name || '',
+        email: userData?.email || '',
+        phone: userData?.phone || '',
+        dateOfBirth: userData?.dateOfBirth || '',
+        // Use both flat and nested structure for compatibility
+        country: userData?.country || userData?.address?.country || '',
+        province: userData?.province || userData?.address?.province || '',
+        city: userData?.city || userData?.address?.city || '',
+        district: userData?.district || userData?.address?.district || '',
+        major: userData?.major || '',
+        address: {
+            street: userData?.address?.street || '',
+            city: userData?.city || userData?.address?.city || '',
+            state: userData?.address?.state || '',
+            country: userData?.country || userData?.address?.country || '',
+            province: userData?.province || userData?.address?.province || '',
+            district: userData?.district || userData?.address?.district || ''
+        },
+        collegeGoals: {
+            targetCountry: userData?.collegeGoals?.targetCountry || '',
+            desiredMajor: userData?.collegeGoals?.desiredMajor || '',
+            desiredRegion: userData?.collegeGoals?.desiredRegion || ''
+        },
+        scholarshipGoals: {
+            country: userData?.scholarshipGoals?.country || '',
+            major: userData?.scholarshipGoals?.major || '',
+            type: userData?.scholarshipGoals?.type || ''
+        },
+        grade: gradeData || {}
+    });
 
     const handleEdit = () => {
         setEditMode(true);
-        setEditData({ ...userData });
+        setEditData(createSafeEditData());
     };
 
     const handleCancel = () => {
         setEditMode(false);
-        setEditData({ ...userData });
+        setEditData(createSafeEditData());
         setSuccessMessage('');
+    };
+
+    const handleGradeChange = (requirementType, subType, value) => {
+        setEditData(prev => ({
+            ...prev,
+            grade: {
+                ...prev.grade,
+                [requirementType]: {
+                    ...prev.grade?.[requirementType],
+                    [subType]: value
+                }
+            }
+        }));
     };
 
     const handleSave = async () => {
@@ -1112,12 +1289,16 @@ const DashboardStudent = () => {
                     city: editData.address?.city || editData.city || '',
                     district: editData.address?.district || editData.district || ''
                 },
+                // Also set flat structure for backwards compatibility
+                country: editData.address?.country || editData.country || '',
+                province: editData.address?.province || editData.province || '',
+                city: editData.address?.city || editData.city || '',
+                district: editData.address?.district || editData.district || '',
                 // Store collegeGoals as array of objects to match DashboardUser.jsx structure
                 collegeGoals: [{
                     targetCountry: editData.collegeGoals?.targetCountry || '',
                     desiredMajor: editData.collegeGoals?.desiredMajor || '',
-                    desiredDegree: editData.collegeGoals?.desiredDegree || '',
-                    budgetRange: editData.collegeGoals?.budgetRange || ''
+                    desiredRegion: editData.collegeGoals?.desiredRegion || ''
                 }],
                 // Store scholarshipGoals as array of objects to match DashboardUser.jsx structure
                 scholarshipGoals: [{
@@ -1125,6 +1306,8 @@ const DashboardStudent = () => {
                     major: editData.scholarshipGoals?.major || '',
                     type: editData.scholarshipGoals?.type || ''
                 }],
+                // Save grade data
+                grade: editData.grade || {},
                 updatedAt: new Date()
             };
             
@@ -1132,6 +1315,9 @@ const DashboardStudent = () => {
             
             // Save to main users document (compatible with DashboardUser.jsx)
             await updateDoc(doc(db, 'users', currentUser.uid), updatedData);
+            
+            // Update gradeData state with the saved grade data
+            setGradeData(editData.grade || {});
             
             // Update local state with merged data, extracting objects for display
             const mergedData = { 
@@ -1555,17 +1741,27 @@ const DashboardStudent = () => {
                                         <label className="text-sm text-gray-500">Country</label>
                                         {editMode ? (
                                             <select
-                                                value={editData.country || ''}
-                                                onChange={(e) => handleInputChange('country', e.target.value)}
+                                                value={editData.address?.country || editData.country || ''}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    setEditData(prev => ({
+                                                        ...prev,
+                                                        country: value,
+                                                        address: {
+                                                            ...prev.address,
+                                                            country: value
+                                                        }
+                                                    }));
+                                                }}
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
                                                 <option value="">Select Country</option>
-                                                {dropdownOptions.countries.map(country => (
-                                                    <option key={country} value={country}>{country}</option>
+                                                {dropdownOptions.countries.map((country, index) => (
+                                                    <option key={`basic-country-${country}-${index}`} value={country}>{country}</option>
                                                 ))}
                                             </select>
                                         ) : (
-                                            <p className="font-medium text-gray-800">{userData?.country || 'Not specified'}</p>
+                                            <p className="font-medium text-gray-800">{userData?.country || userData?.address?.country || 'Not specified'}</p>
                                         )}
                                     </div>
                                 </div>
@@ -1578,12 +1774,22 @@ const DashboardStudent = () => {
                                         {editMode ? (
                                             <input
                                                 type="text"
-                                                value={editData.province || ''}
-                                                onChange={(e) => handleInputChange('province', e.target.value)}
+                                                value={editData.address?.province || editData.province || ''}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    setEditData(prev => ({
+                                                        ...prev,
+                                                        province: value,
+                                                        address: {
+                                                            ...prev.address,
+                                                            province: value
+                                                        }
+                                                    }));
+                                                }}
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
-                                            <p className="font-medium text-gray-800">{userData?.province || 'Not specified'}</p>
+                                            <p className="font-medium text-gray-800">{userData?.province || userData?.address?.province || 'Not specified'}</p>
                                         )}
                                     </div>
                                 </div>
@@ -1596,12 +1802,22 @@ const DashboardStudent = () => {
                                         {editMode ? (
                                             <input
                                                 type="text"
-                                                value={editData.city || ''}
-                                                onChange={(e) => handleInputChange('city', e.target.value)}
+                                                value={editData.address?.city || editData.city || ''}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    setEditData(prev => ({
+                                                        ...prev,
+                                                        city: value,
+                                                        address: {
+                                                            ...prev.address,
+                                                            city: value
+                                                        }
+                                                    }));
+                                                }}
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
-                                            <p className="font-medium text-gray-800">{userData?.city || 'Not specified'}</p>
+                                            <p className="font-medium text-gray-800">{userData?.city || userData?.address?.city || 'Not specified'}</p>
                                         )}
                                     </div>
                                 </div>
@@ -1614,12 +1830,22 @@ const DashboardStudent = () => {
                                         {editMode ? (
                                             <input
                                                 type="text"
-                                                value={editData.district || ''}
-                                                onChange={(e) => handleInputChange('district', e.target.value)}
+                                                value={editData.address?.district || editData.district || ''}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    setEditData(prev => ({
+                                                        ...prev,
+                                                        district: value,
+                                                        address: {
+                                                            ...prev.address,
+                                                            district: value
+                                                        }
+                                                    }));
+                                                }}
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             />
                                         ) : (
-                                            <p className="font-medium text-gray-800">{userData?.district || 'Not specified'}</p>
+                                            <p className="font-medium text-gray-800">{userData?.district || userData?.address?.district || 'Not specified'}</p>
                                         )}
                                     </div>
                                 </div>
@@ -1653,15 +1879,178 @@ const DashboardStudent = () => {
                                         </span>
                                     </div>
                                 </div>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
 
-                                {/* Member Since */}
-                                <div className="flex items-center gap-3 md:col-span-2">
-                                    <FaCalendar className="text-secondary w-5 h-5" />
-                                    <div className="flex-1">
-                                        <label className="text-sm text-gray-500">Member Since</label>
-                                        <p className="font-medium text-gray-800">{formatDate(userData?.signupDate || userData?.createdAt)}</p>
+            {/* Grades Section */}
+            <div className="bg-white rounded-xl border border-gray2nd">
+                <div className="p-6 border-b border-gray2nd">
+                    <button
+                        onClick={() => setExpandedSections(prev => ({...prev, grades: !prev.grades}))}
+                        className="w-full flex items-center justify-between text-left"
+                    >
+                        <div className="flex items-center space-x-3">
+                            <div className="w-10 h-10 rounded-lg flex items-center justify-center">
+                                <svg className="w-8 h-8 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-semibold text-gray-900">Grades</h2>
+                            </div>
+                        </div>
+                        <svg 
+                            className={`w-5 h-5 text-gray-400 transform transition-transform duration-200 ${
+                                expandedSections.grades ? 'rotate-180' : ''
+                            }`}
+                            fill="none" 
+                            stroke="currentColor" 
+                            viewBox="0 0 24 24"
+                        >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                </div>
+                
+                <AnimatePresence>
+                    {expandedSections.grades && (
+                        <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="overflow-hidden"
+                        >
+                            <div className="p-6">
+                                {editMode ? (
+                                    /* Edit Mode - Grade Requirements Form */
+                                    <div className="space-y-6">
+                                        <div className="mb-4">
+                                            <h3 className="text-lg font-semibold text-gray-900 mb-2">Edit Grade Information</h3>
+                                            <p className="text-sm text-gray-600">Update your academic performance records</p>
+                                        </div>
+                                        
+                                        {requirements.length > 0 ? (
+                                            <div className="space-y-6">
+                                                {requirements.map((requirement, reqIndex) => (
+                                                    <div key={reqIndex} className="p-4 border border-gray-200 rounded-lg bg-gray-50">
+                                                        <h4 className="text-lg font-medium text-gray-800 mb-4">
+                                                            {typeof requirement === 'object' ? requirement.name : requirement}
+                                                        </h4>
+                                                        
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                            {/* Main requirement input */}
+                                                            <div>
+                                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                                    {typeof requirement === 'object' ? requirement.name : requirement}
+                                                                </label>
+                                                                <input
+                                                                    type="text"
+                                                                    value={editData.grade?.[typeof requirement === 'object' ? requirement.name : requirement]?.value || ''}
+                                                                    onChange={(e) => handleGradeChange(
+                                                                        typeof requirement === 'object' ? requirement.name : requirement, 
+                                                                        'value', 
+                                                                        e.target.value
+                                                                    )}
+                                                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                                    placeholder={`Enter your ${(typeof requirement === 'object' ? requirement.name : requirement).toLowerCase()}`}
+                                                                />
+                                                            </div>
+                                                            
+                                                            {/* Sub-items inputs */}
+                                                            {requirement.subItems && requirement.subItems.map((subItem, subIndex) => (
+                                                                <div key={subIndex}>
+                                                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                                        {typeof subItem === 'object' ? subItem.name : subItem}
+                                                                    </label>
+                                                                    <input
+                                                                        type="text"
+                                                                        value={editData.grade?.[typeof requirement === 'object' ? requirement.name : requirement]?.[typeof subItem === 'object' ? subItem.name : subItem] || ''}
+                                                                        onChange={(e) => handleGradeChange(
+                                                                            typeof requirement === 'object' ? requirement.name : requirement, 
+                                                                            typeof subItem === 'object' ? subItem.name : subItem, 
+                                                                            e.target.value
+                                                                        )}
+                                                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                                        placeholder={`Enter ${(typeof subItem === 'object' ? subItem.name : subItem).toLowerCase()}`}
+                                                                    />
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-8 text-gray-500">
+                                                <p>No grade requirements available. Please check metadata/requirements in Firestore.</p>
+                                            </div>
+                                        )}
                                     </div>
-                                </div>
+                                ) : (
+                                    /* View Mode - Display Grade Data */
+                                    gradeData ? (
+                                        <div className="space-y-4">
+                                            {/* GPA Display */}
+                                            {gradeData.GPA?.value && (
+                                                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                                    <div className="flex items-center justify-between">
+                                                        <div className="flex items-center space-x-3">
+                                                            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                                                <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                                </svg>
+                                                            </div>
+                                                            <div>
+                                                                <h3 className="text-lg font-semibold text-gray-900">Overall GPA</h3>
+                                                                <p className="text-sm text-gray-600">Your cumulative grade point average</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="text-3xl font-bold text-blue-600">
+                                                            {gradeData.GPA.value}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            
+                                            {/* Other Grade Information */}
+                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                {Object.entries(gradeData).map(([key, value]) => {
+                                                    // Skip GPA field as it's displayed separately
+                                                    if (key === 'GPA' || !value || typeof value !== 'object') return null;
+                                                    
+                                                    return (
+                                                        <div key={`grade-info-${key}`} className="bg-gray-50 py-2 px-4 rounded-lg border">
+                                                            <h4 className="font-medium text-gray-900 mb-3">
+                                                                {key}
+                                                            </h4>
+                                                            <div className="space-y-2">
+                                                                {Object.entries(value).map(([subKey, subValue]) => (
+                                                                    <div key={`${key}-${subKey}`} className="flex justify-between">
+                                                                        <span className="text-sm text-gray-600 capitalize">{subKey}:</span>
+                                                                        <span className="text-xl font-bold text-secondary">{String(subValue)}</span>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="text-center py-8">
+                                            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                                <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 7h.01M9 12h.01M15 12h.01M9 16h.01M15 16h.01" />
+                                                </svg>
+                                            </div>
+                                            <h3 className="text-lg font-medium text-gray-900 mb-2">No Grades Available</h3>
+                                            <p className="text-gray-600">Your academic grades will appear here once added to your profile.</p>
+                                        </div>
+                                    )
+                                )}
                             </div>
                         </motion.div>
                     )}
@@ -1703,8 +2092,8 @@ const DashboardStudent = () => {
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
                                                 <option value="">Select Country</option>
-                                                {dropdownOptions.countries.map(country => (
-                                                    <option key={country} value={country}>{country}</option>
+                                                {dropdownOptions.countries.map((country, index) => (
+                                                    <option key={`target-country-${country}-${index}`} value={country}>{country}</option>
                                                 ))}
                                             </select>
                                         ) : (
@@ -1725,8 +2114,8 @@ const DashboardStudent = () => {
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
                                                 <option value="">Select Major</option>
-                                                {dropdownOptions.majors.map(major => (
-                                                    <option key={major} value={major}>{major}</option>
+                                                {dropdownOptions.majors.map((major, index) => (
+                                                    <option key={`desired-major-${major}-${index}`} value={major}>{major}</option>
                                                 ))}
                                             </select>
                                         ) : (
@@ -1735,52 +2124,27 @@ const DashboardStudent = () => {
                                     </div>
                                 </div>
 
-                                {/* Desired Degree */}
+                                {/* Desired Region */}
                                 <div className="flex items-center gap-3">
-                                    <FaGraduationCap className="text-secondary w-5 h-5" />
+                                    <FaMapMarkerAlt className="text-secondary w-5 h-5" />
                                     <div className="flex-1">
-                                        <label className="text-sm text-gray-500">Desired Degree</label>
+                                        <label className="text-sm text-gray-500">Desired Region</label>
                                         {editMode ? (
                                             <select
-                                                value={editData.collegeGoals?.desiredDegree || ''}
-                                                onChange={(e) => handleInputChange('collegeGoals.desiredDegree', e.target.value)}
+                                                value={editData.collegeGoals?.desiredRegion || ''}
+                                                onChange={(e) => handleInputChange('collegeGoals.desiredRegion', e.target.value)}
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             >
-                                                <option value="">Select Degree</option>
-                                                {dropdownOptions.programs.map(program => (
-                                                    <option key={program} value={program}>{program}</option>
-                                                ))}
+                                                <option value="">Select Region</option>
+                                                <option value="Asia">Asia</option>
+                                                <option value="Africa">Africa</option>
+                                                <option value="North America">North America</option>
+                                                <option value="South America">South America</option>
+                                                <option value="Europe">Europe</option>
+                                                <option value="Oceania">Oceania</option>
                                             </select>
                                         ) : (
-                                            <p className="font-medium text-gray-800">{userData?.collegeGoals?.desiredDegree || 'Not specified'}</p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Budget Range */}
-                                <div className="flex items-center gap-3 md:col-span-2">
-                                    <FaDollarSign className="text-secondary w-5 h-5" />
-                                    <div className="flex-1">
-                                        <label className="text-sm text-gray-500">Budget Range</label>
-                                        {editMode ? (
-                                            <select
-                                                value={editData.collegeGoals?.budgetRange || ''}
-                                                onChange={(e) => handleInputChange('collegeGoals.budgetRange', e.target.value)}
-                                                className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                            >
-                                                <option value="">Select Budget Range</option>
-                                                <option value="under-10k">Under $10,000</option>
-                                                <option value="10k-25k">$10,000 - $25,000</option>
-                                                <option value="25k-50k">$25,000 - $50,000</option>
-                                                <option value="above-50k">Above $50,000</option>
-                                            </select>
-                                        ) : (
-                                            <p className="font-medium text-gray-800">
-                                                {userData?.collegeGoals?.budgetRange ? 
-                                                    userData.collegeGoals.budgetRange.replace('-', ' - ').replace('k', ',000').replace('under', 'Under $').replace('above', 'Above $') :
-                                                    'Not specified'
-                                                }
-                                            </p>
+                                            <p className="font-medium text-gray-800">{userData?.collegeGoals?.desiredRegion || 'Not specified'}</p>
                                         )}
                                     </div>
                                 </div>
@@ -1825,8 +2189,8 @@ const DashboardStudent = () => {
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                                             >
                                                 <option value="">Select Country</option>
-                                                {scholarshipOptions.countries.map(country => (
-                                                    <option key={country} value={country}>{country}</option>
+                                                {scholarshipOptions.countries.map((country, index) => (
+                                                    <option key={`scholarship-country-${country}-${index}`} value={country}>{country}</option>
                                                 ))}
                                             </select>
                                         ) : (
@@ -1847,8 +2211,8 @@ const DashboardStudent = () => {
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                                             >
                                                 <option value="">Select Major</option>
-                                                {scholarshipOptions.majors.map(major => (
-                                                    <option key={major} value={major}>{major}</option>
+                                                {scholarshipOptions.majors.map((major, index) => (
+                                                    <option key={`scholarship-major-${major}-${index}`} value={major}>{major}</option>
                                                 ))}
                                             </select>
                                         ) : (
@@ -1869,8 +2233,8 @@ const DashboardStudent = () => {
                                                 className="w-full mt-1 px-3 py-2 border border-gray2nd rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                                             >
                                                 <option value="">Select Type</option>
-                                                {scholarshipOptions.types.map(type => (
-                                                    <option key={type} value={type}>{type}</option>
+                                                {scholarshipOptions.types.map((type, index) => (
+                                                    <option key={`scholarship-type-${type}-${index}`} value={type}>{type}</option>
                                                 ))}
                                             </select>
                                         ) : (
@@ -2103,30 +2467,25 @@ const DashboardStudent = () => {
                             <h3 className="text-xl font-bold text-gray-800">Recommended Universities for You</h3>
                         </div>
                         <p className="text-gray-600 mt-1">
-                            Based on your college goals - showing only universities that match ALL your specified criteria
+                            Based on your college goals and academic performance - showing universities that match your specified criteria
                         </p>
-                        {userData?.collegeGoals && (
+                        {(userData?.collegeGoals || gradeData) && (
                             <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                                 <div className="flex flex-wrap gap-2 text-sm">
                                     <span className="font-medium text-secondary">Active Filters:</span>
-                                    {userData.collegeGoals.targetCountry && (
+                                    {userData?.collegeGoals?.targetCountry && (
                                         <span className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
                                             📍 {userData.collegeGoals.targetCountry}
                                         </span>
                                     )}
-                                    {userData.collegeGoals.desiredMajor && (
+                                    {userData?.collegeGoals?.desiredMajor && (
                                         <span className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
                                             🎓 {userData.collegeGoals.desiredMajor}
                                         </span>
                                     )}
-                                    {userData.collegeGoals.desiredDegree && (
-                                        <span className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
-                                            🎯 {userData.collegeGoals.desiredDegree}
-                                        </span>
-                                    )}
-                                    {userData.collegeGoals.budgetRange && (
-                                        <span className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
-                                            💰 {userData.collegeGoals.budgetRange}
+                                    {gradeData && Object.keys(gradeData).length > 1 && (
+                                        <span className="bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs">
+                                            📝 Academic Records Available
                                         </span>
                                     )}
                                 </div>
@@ -2189,11 +2548,77 @@ const DashboardStudent = () => {
                                             </div>
                                             {university.matchedCriteria && university.matchedCriteria.length > 0 && (
                                                 <div className="flex flex-wrap gap-1 mt-2">
-                                                    {university.matchedCriteria.map((criteria, idx) => (
-                                                        <span key={idx} className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
-                                                            ✓ {criteria}
-                                                        </span>
-                                                    ))}
+                                                    {university.matchedCriteria.map((criteria, idx) => {
+                                                        // Check if this is a major requirement match and show detailed requirements
+                                                        if (criteria === 'Major Requirements Met' && university.metRequirements && university.metRequirements.length > 0) {
+                                                            return (
+                                                                <div key={`major-req-${idx}`} className="w-full">
+                                                                    <div className="bg-green-50 border border-green-200 rounded-lg p-2 mb-1">
+                                                                        <div className="text-xs font-medium text-green-800 mb-1">
+                                                                            ✅ Major Requirements Met:
+                                                                        </div>
+                                                                        <div className="flex flex-wrap gap-1">
+                                                                            {university.metRequirements.map((reqDetail, reqIdx) => {
+                                                                                // Extract major name and test details for better display
+                                                                                // Format: "Computer Science - SAT: 1520≥1500"
+                                                                                const parts = reqDetail.split(' - ');
+                                                                                let majorName = '';
+                                                                                let testDetail = reqDetail;
+                                                                                
+                                                                                if (parts.length > 1) {
+                                                                                    majorName = parts[0];
+                                                                                    testDetail = parts[1];
+                                                                                }
+                                                                                
+                                                                                const [testType, scoreDetail] = testDetail.split(': ');
+                                                                                let testIcon = '📊'; // Default icon
+                                                                                let bgColor = 'bg-green-100';
+                                                                                let textColor = 'text-green-700';
+                                                                                
+                                                                                // Set different icons and colors for different test types
+                                                                                if (testType.toLowerCase().includes('ielts') || testType.toLowerCase().includes('toefl')) {
+                                                                                    testIcon = '🗣️'; // Speaking/Language icon
+                                                                                    bgColor = 'bg-blue-100';
+                                                                                    textColor = 'text-blue-700';
+                                                                                } else if (testType.toLowerCase().includes('sat') || testType.toLowerCase().includes('act')) {
+                                                                                    testIcon = '🎓'; // Academic icon
+                                                                                    bgColor = 'bg-purple-100';
+                                                                                    textColor = 'text-purple-700';
+                                                                                } else if (testType.toLowerCase().includes('gre') || testType.toLowerCase().includes('gmat')) {
+                                                                                    testIcon = '🔬'; // Graduate icon
+                                                                                    bgColor = 'bg-indigo-100';
+                                                                                    textColor = 'text-indigo-700';
+                                                                                } else if (testType.toLowerCase().includes('gpa')) {
+                                                                                    testIcon = '📈'; // GPA icon
+                                                                                    bgColor = 'bg-emerald-100';
+                                                                                    textColor = 'text-emerald-700';
+                                                                                }
+                                                                                
+                                                                                return (
+                                                                                    <span key={`req-${reqIdx}`} className={`${bgColor} ${textColor} px-2 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1`}>
+                                                                                        <span>{testIcon}</span>
+                                                                                        <span className="font-semibold">{testType}:</span>
+                                                                                        <span>{scoreDetail}</span>
+                                                                                        {majorName && (
+                                                                                            <span className="text-xs opacity-75">({majorName})</span>
+                                                                                        )}
+                                                                                    </span>
+                                                                                );
+                                                                            })}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        }
+                                                        // Regular criteria (Major, Country, Region)
+                                                        else {
+                                                            return (
+                                                                <span key={idx} className="bg-blue-100 text-secondary px-2 py-1 rounded-full text-xs">
+                                                                    ✓ {criteria}
+                                                                </span>
+                                                            );
+                                                        }
+                                                    })}
                                                 </div>
                                             )}
                                         </div>
@@ -2214,35 +2639,8 @@ const DashboardStudent = () => {
                         ) : (
                             <div className="text-center py-8">
                                 <FaLightbulb className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                                <p className="text-gray-500 mb-2">No universities match ALL your criteria</p>
-                                <p className="text-gray-400 text-sm mb-4">Try adjusting your college goals or add more options to see recommendations</p>
-                                
-                                {/* Debug info for College Goals */}
-                                {userData?.collegeGoals && (
-                                    <div className="bg-gray-50 border border-gray2nd rounded-lg p-4 max-w-md mx-auto">
-                                        <h4 className="font-semibold text-gray-700 mb-2">Your College Goals:</h4>
-                                        <div className="text-sm text-gray-600 space-y-1">
-                                            <p>Target Country: {userData.collegeGoals.targetCountry || 'Not specified'}</p>
-                                            <p>Desired Major: {userData.collegeGoals.desiredMajor || 'Not specified'}</p>
-                                            <p>Desired Degree: {userData.collegeGoals.desiredDegree || 'Not specified'}</p>
-                                            <p>Budget Range: {userData.collegeGoals.budgetRange || 'Not specified'}</p>
-                                        </div>
-                                        <div className="mt-3 p-2 bg-yellow-50 border border-yellow-200 rounded">
-                                            <p className="text-xs text-yellow-800">
-                                                <strong>Note:</strong> Universities must match ALL specified criteria to appear in recommendations.
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-                                
-                                <div className="mt-4 flex justify-center">
-                                    <button
-                                        onClick={() => setActiveTab('profile')}
-                                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
-                                    >
-                                        Edit College Goals
-                                    </button>
-                                </div>
+                                <p className="text-gray-500 mb-2">No universities match your criteria</p>
+                                <p className="text-gray-400 text-sm mb-4">Try adjusting your college goals or add more academic information to see better recommendations</p>
                             </div>
                         )}
                     </div>

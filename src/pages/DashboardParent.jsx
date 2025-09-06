@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, limit, where, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useNavigate } from 'react-router-dom';
+import { doc, getDoc, updateDoc, collection, getDocs, query, orderBy, where, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { createNotification } from '../services/NotificationService';
+import { useBookmark } from '../hooks/useBookmark';
 import { 
     FaUser, 
     FaEnvelope, 
@@ -23,13 +25,16 @@ import {
     FaChild,
     FaHistory,
     FaFileAlt,
-    FaBookmark
+    FaBookmark,
+    FaUniversity
 } from 'react-icons/fa';
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'motion/react';
 
 const DashboardParent = () => {
     const { currentUser, loading: authLoading } = useAuth();
+    const { getAllBookmarks } = useBookmark();
+    const navigate = useNavigate();
     const [userData, setUserData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [editMode, setEditMode] = useState(false);
@@ -38,8 +43,16 @@ const DashboardParent = () => {
         basicInfo: true,
         childConnection: true
     });
-    const [recentActivities, setRecentActivities] = useState([]);
     const [successMessage, setSuccessMessage] = useState('');
+    
+    // Tab system state
+    const [activeTab, setActiveTab] = useState('profile');
+    
+    // Applications and Bookmarks data
+    const [applications, setApplications] = useState([]);
+    const [bookmarks, setBookmarks] = useState([]);
+    const [loadingApplications, setLoadingApplications] = useState(false);
+    const [loadingBookmarks, setLoadingBookmarks] = useState(false);
     
     // Child connection states
     const [students, setStudents] = useState([]);
@@ -61,21 +74,6 @@ const DashboardParent = () => {
                     const data = userDoc.data();
                     setUserData(data);
                     setEditData(data);
-                    
-                    // Get recent activities (limit 5)
-                    const activityLogsRef = collection(db, 'users', currentUser.uid, 'activityLogs');
-                    const recentActivitiesQuery = query(
-                        activityLogsRef,
-                        orderBy('timestamp', 'desc'),
-                        limit(5)
-                    );
-                    const recentActivitiesSnapshot = await getDocs(recentActivitiesQuery);
-                    const activities = recentActivitiesSnapshot.docs.map(doc => ({
-                        id: doc.id,
-                        ...doc.data()
-                    }));
-                    
-                    setRecentActivities(activities);
                 }
                 
             } catch (error) {
@@ -378,6 +376,62 @@ const DashboardParent = () => {
         loadConnectedChildren();
     }, [loadStudents, loadConnectedChildren]);
 
+    // Load applications data
+    const loadApplications = useCallback(async () => {
+        if (!currentUser?.uid) return;
+        
+        try {
+            setLoadingApplications(true);
+            console.log('🔍 Loading applications...');
+            
+            const applicationsRef = collection(db, 'users', currentUser.uid, 'applications');
+            const applicationsQuery = query(applicationsRef, orderBy('submittedAt', 'desc'));
+            const snapshot = await getDocs(applicationsQuery);
+            
+            const applicationsData = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            
+            setApplications(applicationsData);
+            console.log('✅ Applications loaded:', applicationsData.length);
+        } catch (error) {
+            console.error('❌ Error loading applications:', error);
+        } finally {
+            setLoadingApplications(false);
+        }
+    }, [currentUser?.uid]);
+
+    // Load bookmarks data
+    const loadBookmarks = useCallback(async () => {
+        if (!currentUser?.uid) return;
+        
+        try {
+            setLoadingBookmarks(true);
+            console.log('🔍 Loading bookmarks...');
+            
+            // Use the same method as DashboardStudent
+            const bookmarks = await getAllBookmarks();
+            const bookmarkedUniversitiesData = bookmarks.universities || [];
+            
+            setBookmarks(bookmarkedUniversitiesData);
+            console.log('✅ Bookmarks loaded:', bookmarkedUniversitiesData.length);
+        } catch (error) {
+            console.error('❌ Error loading bookmarks:', error);
+        } finally {
+            setLoadingBookmarks(false);
+        }
+    }, [currentUser?.uid, getAllBookmarks]);
+
+    // Load applications and bookmarks when component mounts or tab changes
+    useEffect(() => {
+        if (activeTab === 'applications') {
+            loadApplications();
+        } else if (activeTab === 'bookmarks') {
+            loadBookmarks();
+        }
+    }, [activeTab, loadApplications, loadBookmarks]);
+
     const handleSaveProfile = async () => {
         try {
             await updateDoc(doc(db, 'users', currentUser.uid), editData);
@@ -443,16 +497,6 @@ const DashboardParent = () => {
         const completedFields = fields.filter(field => field && field.toString().trim() !== '').length;
         return Math.round((completedFields / fields.length) * 100);
     };
-
-    const getStats = () => {
-        return {
-            totalApplications: 0,
-            totalBookmarks: 0,
-            totalActivities: recentActivities.length
-        };
-    };
-
-    const stats = getStats();
 
     if (authLoading || loading) {
         return (
@@ -627,79 +671,98 @@ const DashboardParent = () => {
                     </div>
                 )}
 
-                {/* Stats Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                    <div className="bg-white rounded-xl p-6 border border-gray-200">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm font-medium text-gray-600">Applications Tracked</p>
-                                <p className="text-3xl font-bold text-secondary">{stats.totalApplications}</p>
-                            </div>
-                            <FaFileAlt className="w-8 h-8 text-secondary" />
-                        </div>
-                    </div>
-                    <div className="bg-white rounded-xl p-6 border border-gray-200">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm font-medium text-gray-600">Bookmarked Universities</p>
-                                <p className="text-3xl font-bold text-secondary">{stats.totalBookmarks}</p>
-                            </div>
-                            <FaBookmark className="w-8 h-8 text-secondary" />
-                        </div>
-                    </div>
-                    <div className="bg-white rounded-xl p-6 border border-gray-200">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm font-medium text-gray-600">Total Activities</p>
-                                <p className="text-3xl font-bold text-secondary">{stats.totalActivities}</p>
-                            </div>
-                            <FaHistory className="w-8 h-8 text-secondary" />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Basic Information Section */}
+                {/* Tab Navigation */}
                 <div className="bg-white rounded-xl border border-gray-200 mb-8">
-                    <div className="p-6 border-b border-gray-200">
-                        <div className="flex items-center justify-between gap-8">
+                    <div className="border-b border-gray-200">
+                        <nav className="flex space-x-8 px-6">
                             <button
-                                onClick={() => toggleSection('basicInfo')}
-                                className="flex items-center gap-3"
+                                onClick={() => setActiveTab('profile')}
+                                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                                    activeTab === 'profile'
+                                        ? 'border-blue-500 text-blue-600'
+                                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                }`}
                             >
-                                <h3 className="text-xl font-bold text-gray-800">Basic Information</h3>
-                                {expandedSections.basicInfo ? <FaChevronUp /> : <FaChevronDown />}
+                                <div className="flex items-center cursor-pointer gap-2">
+                                    <FaUser className="w-4 h-4" />
+                                    Profil
+                                </div>
                             </button>
-
-                            <div className="flex gap-2">
-                                {editMode ? (
-                                    <>
-                                        <button
-                                            onClick={handleSaveProfile}
-                                            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
-                                        >
-                                            <FaSave />
-                                            Save
-                                        </button>
-                                        <button
-                                            onClick={handleCancel}
-                                            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
-                                        >
-                                            <FaTimes />
-                                            Cancel
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button
-                                        onClick={handleEdit}
-                                        className="flex items-center gap-2 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium hover:bg-blue-200 transition-colors"
-                                    >
-                                        <FaEdit />
-                                        Edit Profile
-                                    </button>
-                                )}
-                            </div>
-                        </div>
+                            <button
+                                onClick={() => setActiveTab('applications')}
+                                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                                    activeTab === 'applications'
+                                        ? 'border-blue-500 text-blue-600'
+                                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                }`}
+                            >
+                                <div className="flex items-center cursor-pointer gap-2">
+                                    <FaFileAlt className="w-4 h-4" />
+                                    Applications Tracked
+                                </div>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('bookmarks')}
+                                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                                    activeTab === 'bookmarks'
+                                        ? 'border-blue-500 text-blue-600'
+                                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                }`}
+                            >
+                                <div className="flex items-center gap-2 cursor-pointer">
+                                    <FaUniversity className="w-4 h-4" />
+                                    Bookmarked Universities
+                                </div>
+                            </button>
+                        </nav>
                     </div>
+
+                    {/* Tab Content */}
+                    <div className="p-6">
+                        {activeTab === 'profile' && (
+                            <div>
+                                {/* Profile Tab Content - Basic Information */}
+                                <div className="bg-gray-50 rounded-xl border border-gray-200 mb-8">
+                                    <div className="p-6 border-b border-gray-200">
+                                        <div className="flex items-center justify-between gap-8">
+                                            <button
+                                                onClick={() => toggleSection('basicInfo')}
+                                                className="flex items-center gap-3"
+                                            >
+                                                <h3 className="text-xl font-bold text-gray-800">Basic Information</h3>
+                                                {expandedSections.basicInfo ? <FaChevronUp /> : <FaChevronDown />}
+                                            </button>
+
+                                            <div className="flex gap-2">
+                                                {editMode ? (
+                                                    <>
+                                                        <button
+                                                            onClick={handleSaveProfile}
+                                                            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+                                                        >
+                                                            <FaSave />
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            onClick={handleCancel}
+                                                            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
+                                                        >
+                                                            <FaTimes />
+                                                            Cancel
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <button
+                                                        onClick={handleEdit}
+                                                        className="flex items-center gap-2 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium hover:bg-blue-200 transition-colors"
+                                                    >
+                                                        <FaEdit />
+                                                        Edit Profile
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
 
                     <AnimatePresence>
                         {expandedSections.basicInfo && (
@@ -908,7 +971,7 @@ const DashboardParent = () => {
                         ) : connectedChildren.length > 0 ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                                 {connectedChildren.map((child) => (
-                                    <div key={child.id} className="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg border border-green-200 p-4 sm:p-6 hover:shadow-lg transition-shadow">
+                                    <div key={child.id} className="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg border border-green-200 p-4 sm:p-6 hover:shadow-md transition-shadow">
                                         <div className="flex items-start sm:items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
                                             <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
                                                 <FaUser className="w-5 h-5 sm:w-6 sm:h-6 text-green-600" />
@@ -1221,6 +1284,155 @@ const DashboardParent = () => {
                             </motion.div>
                         )}
                     </AnimatePresence>
+                </div>
+                                {/* End of Profile Tab - Connected Children Section */}
+                            </div>
+                        )}
+
+                        {activeTab === 'applications' && (
+                            <div>
+                                {/* Applications Tab Content */}
+                                {loadingApplications ? (
+                                    <div className="space-y-4">
+                                        {Array.from({ length: 3 }).map((_, index) => (
+                                            <div key={index} className="bg-gray-50 rounded-lg p-6 animate-pulse">
+                                                <div className="flex items-start justify-between">
+                                                    <div className="flex-1">
+                                                        <div className="h-5 bg-gray-200 rounded w-1/2 mb-2"></div>
+                                                        <div className="h-4 bg-gray-200 rounded w-3/4 mb-4"></div>
+                                                        <div className="flex gap-2">
+                                                            <div className="h-6 bg-gray-200 rounded w-20"></div>
+                                                            <div className="h-6 bg-gray-200 rounded w-24"></div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="h-8 bg-gray-200 rounded w-16"></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : applications.length > 0 ? (
+                                    <div className="space-y-4">
+                                        {applications.map((application) => (
+                                            <div key={application.id} className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-200 p-6">
+                                                <div className="flex items-start justify-between">
+                                                    <div className="flex-1">
+                                                        <h4 className="text-lg font-semibold text-gray-800 mb-2">
+                                                            {application.universityName || 'University Name'}
+                                                        </h4>
+                                                        <p className="text-gray-600 mb-2">
+                                                            {application.program || 'Program not specified'}
+                                                        </p>
+                                                        <div className="flex items-center gap-4 text-sm text-gray-500">
+                                                            <span>Applied: {application.submittedAt?.toDate?.()?.toLocaleDateString() || 'Date not available'}</span>
+                                                            <span>Status: {application.status || 'Pending'}</span>
+                                                        </div>
+                                                        <div className="flex gap-2 mt-3">
+                                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                                                application.status === 'accepted' ? 'bg-green-100 text-green-800' :
+                                                                application.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                                                                'bg-yellow-100 text-yellow-800'
+                                                            }`}>
+                                                                {application.status || 'Pending'}
+                                                            </span>
+                                                            {application.priority && (
+                                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                                    {application.priority} Priority
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <div className="ml-4">
+                                                        <FaFileAlt className="w-8 h-8 text-blue-500" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-12">
+                                        <FaFileAlt className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                                        <h3 className="text-lg font-medium text-gray-600 mb-2">No Applications Tracked</h3>
+                                        <p className="text-gray-500">Your child's college applications will appear here when they start applying.</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'bookmarks' && (
+                            <div>
+                                {/* Bookmarks Tab Content */}
+                                {loadingBookmarks ? (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {Array.from({ length: 6 }).map((_, index) => (
+                                            <div key={index} className="bg-white rounded-lg border border-gray-200 p-6 animate-pulse">
+                                                <div className="flex items-center gap-3 mb-4">
+                                                    <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
+                                                    <div className="flex-1">
+                                                        <div className="h-5 bg-gray-200 rounded w-3/4 mb-2"></div>
+                                                        <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <div className="h-4 bg-gray-200 rounded w-full"></div>
+                                                    <div className="h-4 bg-gray-200 rounded w-5/6"></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : bookmarks.length > 0 ? (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {bookmarks.map((university, index) => (
+                                            <div 
+                                                key={index} 
+                                                onClick={() => navigate(`/university/${university.id}`)}
+                                                className="bg-white rounded-lg border border-gray-200 hover:shadow-lg hover:border-blue-300 transition-all cursor-pointer p-6"
+                                            >
+                                                <div className="flex items-center gap-3 mb-4">
+                                                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                                        <FaUniversity className="w-6 h-6 text-blue-600" />
+                                                    </div>
+                                                    <div className="flex-1">
+                                                        <h4 className="font-semibold text-gray-800 truncate hover:text-blue-600 transition-colors">
+                                                            {university.name || 'University Name'}
+                                                        </h4>
+                                                        <p className="text-sm text-gray-600 truncate">
+                                                            {university.country || 'Location not specified'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="space-y-2 text-sm text-gray-600">
+                                                    <p><span className="font-medium">Type:</span> {university.type || 'Not specified'}</p>
+                                                    <p><span className="font-medium">Ranking:</span> {university.ranking || 'Not ranked'}</p>
+                                                    {university.location && (
+                                                        <p><span className="font-medium">Location:</span> {university.location}</p>
+                                                    )}
+                                                </div>
+                                                
+                                                <div className="flex gap-2 mt-4">
+                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                                        <FaBookmark className="w-3 h-3 mr-1" />
+                                                        Bookmarked
+                                                    </span>
+                                                    {university.type && (
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                            {university.type}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-12">
+                                        <FaUniversity className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                                        <h3 className="text-lg font-medium text-gray-600 mb-2">No Universities Bookmarked</h3>
+                                        <p className="text-gray-500">Universities bookmarked by your child will appear here.</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

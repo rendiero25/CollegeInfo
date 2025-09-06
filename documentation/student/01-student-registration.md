@@ -192,11 +192,158 @@ Common error scenarios and solutions:
 3. Welcome message displayed
 4. Initial setup prompts
 
+### **Email Verification Process**
+1. User receives verification email
+2. Clicks verification link
+3. Account status updated to verified
+4. Automatic redirect to onboarding process
+
+### **Onboarding Process (New Users)**
+
+After successful email verification, new users are guided through a comprehensive onboarding process to set up their profile and goals.
+
+#### **Step 1: Welcome & Introduction**
+- Welcome message and platform introduction
+- Overview of features and benefits
+- Progress indicator showing onboarding steps
+
+#### **Step 2: Basic Profile Information**
+```javascript
+// Required Profile Fields:
+{
+  basicInfo: {
+    name: "Already filled from registration",
+    email: "Already filled from registration",
+    phone: "Optional phone number",
+    dateOfBirth: "Date of birth for age verification",
+    gender: "Gender selection (optional)"
+  },
+  
+  address: {
+    country: "Country of residence",
+    province: "State/Province",
+    city: "City name", 
+    district: "District/Area (optional)",
+    postalCode: "Postal/ZIP code"
+  }
+}
+```
+
+#### **Step 3: Education Information**
+```javascript
+// Education Details:
+{
+  education: {
+    currentLevel: "High School / Undergraduate / Graduate",
+    institution: "Current school/university name",
+    gpa: "Current GPA or equivalent",
+    graduationYear: "Expected graduation year",
+    fieldOfStudy: "Current field of study (if applicable)"
+  }
+}
+```
+
+#### **Step 4: College Goals Setup**
+```javascript
+// College Goals Configuration:
+{
+  collegeGoals: {
+    desiredMajor: "Preferred field of study",
+    targetCountry: "Preferred country for studies", 
+    desiredRegion: "Specific region/state preference",
+    budgetRange: "Expected budget for education",
+    universityType: "Public/Private/Research preferences",
+    startDate: "Intended start date"
+  }
+}
+```
+
+#### **Step 5: Academic Records (Grades)**
+```javascript
+// Academic Performance Data:
+{
+  grade: {
+    GPA: { value: "4.0", scale: "4.0" },
+    SAT: { value: "1520", maxScore: "1600" },
+    TOEFL: { value: "105", maxScore: "120" },
+    IELTS: { value: "7.5", maxScore: "9.0" },
+    // Additional standardized test scores
+  }
+}
+```
+
+#### **Step 6: Scholarship Goals (Optional)**
+```javascript
+// Scholarship Preferences:
+{
+  scholarshipGoals: {
+    country: "Target country for scholarships",
+    major: "Field of study for scholarship",
+    type: "Merit/Need-based/Athletic/etc.",
+    deadlineAwareness: "Notification preferences"
+  }
+}
+```
+
+#### **Step 7: Onboarding Completion**
+- Summary of entered information
+- Profile completion percentage calculation
+- Welcome to dashboard message
+- First recommendations generation
+
+### **Onboarding Features**
+
+#### **Smart Skip Logic**
+- Users can skip optional sections
+- Required fields must be completed
+- Progress saved automatically
+- Can return to complete later
+
+#### **Role-Specific Flow**
+- **Students**: Full onboarding with goals and grades
+- **Parents**: Simplified onboarding, can connect to student accounts later
+- **Google OAuth Users**: Some fields pre-populated from Google profile
+
+#### **Validation & Error Handling**
+```javascript
+// Field Validation:
+- Required field indicators
+- Real-time validation feedback
+- Format validation (email, phone, GPA)
+- Dropdown options for standardized fields
+- Date picker for graduation years
+```
+
+#### **Progress Tracking**
+```javascript
+// Profile Completion Calculation:
+const calculateProfileCompletion = (userData) => {
+  const totalFields = 25; // Total possible profile fields
+  const completedFields = countCompletedFields(userData);
+  return Math.round((completedFields / totalFields) * 100);
+};
+```
+
+### **Post-Onboarding Benefits**
+
+#### **Immediate Platform Access**
+- Personalized university recommendations
+- Scholarship suggestions based on profile
+- Customized dashboard experience
+- Access to all platform features
+
+#### **Data-Driven Features**
+- Grade-based university matching
+- Country/major preference filtering
+- Budget-appropriate suggestions
+- Timeline-aware recommendations
+
 ### **Next Steps for Students**
-1. **Email Verification**: Check email and click verification link
-2. **Profile Setup**: Complete profile information
-3. **Goal Setting**: Define college and scholarship preferences
-4. **Platform Exploration**: Start exploring universities and scholarships
+1. **Profile Review**: Verify all entered information
+2. **Explore Recommendations**: Check suggested universities and scholarships
+3. **Bookmark Favorites**: Save interesting opportunities
+4. **Connect with Parents**: Invite parents to view profile (optional)
+5. **Start Applications**: Begin application processes
 
 ## 📊 **Registration Analytics**
 
@@ -218,7 +365,8 @@ Common error scenarios and solutions:
 
 ### **Frontend Components**
 - `SignUp.jsx`: Main registration form
-- `VerifyEmail.jsx`: Email verification interface
+- `VerifyEmail.jsx`: Email verification interface  
+- `OnboardingPage.jsx`: Comprehensive profile setup process
 - Form validation utilities
 - Firebase authentication integration
 
@@ -226,6 +374,8 @@ Common error scenarios and solutions:
 - Firebase Authentication
 - Firestore user document creation
 - Email verification service
+- Onboarding data validation
+- Profile completion calculation
 - Security rules enforcement
 
 ### **Dependencies**
@@ -247,7 +397,32 @@ Common error scenarios and solutions:
 1. Check internet connection
 2. Verify all required fields are filled
 3. Try refreshing the page
-4. Clear browser cache
+### **Onboarding Issues**
+**Symptoms**: Onboarding process not starting after verification
+**Causes**:
+- Browser session expired
+- Incomplete email verification
+- JavaScript errors
+
+**Solutions**:
+1. Refresh browser and try again
+2. Ensure email is fully verified
+3. Clear browser cache
+4. Check browser console for errors
+5. Try logging out and back in
+
+### **Profile Data Not Saving**
+**Symptoms**: Onboarding information disappears
+**Causes**:
+- Network connectivity issues
+- Browser closing during process
+- Session timeout
+
+**Solutions**:
+1. Check internet connection stability
+2. Complete onboarding in one session
+3. Save progress by moving between steps
+4. Contact support if data consistently lost
 
 ### **Email Not Received**
 **Symptoms**: Verification email doesn't arrive
@@ -281,8 +456,11 @@ Common error scenarios and solutions:
 - Use a valid, frequently-checked email address
 - Create a strong, memorable password
 - Complete email verification promptly
-- Provide accurate profile information
-- Set up profile goals for better recommendations
+- Provide accurate profile information during onboarding
+- Complete all onboarding steps for best recommendations
+- Set up profile goals for personalized suggestions
+- Take time to enter accurate academic records
+- Review profile completion percentage regularly
 
 ### **For System Administrators**
 - Monitor registration completion rates
@@ -296,10 +474,13 @@ Common error scenarios and solutions:
 - [Student Login Process](./02-student-login.md)
 - [Email Verification](./03-email-verification.md)
 - [Profile Management](./04-profile-management.md)
+- [Goal Setting](./10-goal-setting.md)
+- [Grade Management](./15-grade-management.md)
+- [University Recommendations](./16-university-recommendations.md)
 - [Dashboard Overview](./08-dashboard-overview.md)
 
 ---
 
-**Last Updated**: December 2024  
-**Version**: 1.0  
+**Last Updated**: September 2025  
+**Version**: 2.0 - Added Comprehensive Onboarding Process Documentation  
 **Maintained by**: Development Team

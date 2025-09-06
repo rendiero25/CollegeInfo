@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase/config.js";
 import NotificationDropdown from "./NotificationDropdown.jsx";
 
@@ -9,7 +9,7 @@ import { CgMenuGridO } from "react-icons/cg";
 import { IoCloseSharp } from "react-icons/io5";
 import { FaUserGraduate } from "react-icons/fa6";
 import { RxDividerVertical } from "react-icons/rx";
-import {useNavigate} from "react-router-dom";
+import {useNavigate, useLocation} from "react-router-dom";
 import { BiLogOut } from "react-icons/bi";
 import { FaUserShield } from "react-icons/fa";
 
@@ -21,19 +21,26 @@ const Header = ({ onOpenChat }) => {
     const closeMenu = () => {setIsOpen(false)}
 
     const navigate = useNavigate();
+    const location = useLocation();
     const { currentUser, userRole, logout, loading } = useAuth();
 
-    // Fetch user data when currentUser changes
+    // Fetch user data when currentUser changes with real-time updates
     useEffect(() => {
-        const fetchUserData = async () => {
-            if (currentUser) {
-                try {
-                    const userDoc = await getDoc(doc(db, "users", currentUser.uid));
+        let unsubscribe = null;
+
+        if (currentUser) {
+            try {
+                // Set up real-time listener for user document
+                const userDocRef = doc(db, "users", currentUser.uid);
+                unsubscribe = onSnapshot(userDocRef, (userDoc) => {
                     if (userDoc.exists()) {
                         setUserData(userDoc.data());
+                        console.log('Header: User data updated in real-time', userDoc.data());
+                    } else {
+                        setUserData(null);
                     }
-                } catch (error) {
-                    console.error("Error fetching user data:", error);
+                }, (error) => {
+                    console.error("Error listening to user data:", error);
                     
                     // Handle specific Firebase errors gracefully
                     if (error.code === 'permission-denied') {
@@ -48,13 +55,22 @@ const Header = ({ onOpenChat }) => {
                     
                     // Set userData to null on error to prevent UI issues
                     setUserData(null);
-                }
-            } else {
+                });
+            } catch (error) {
+                console.error("Error setting up user data listener:", error);
                 setUserData(null);
             }
-        };
+        } else {
+            setUserData(null);
+        }
 
-        fetchUserData();
+        // Cleanup function to unsubscribe from listener
+        return () => {
+            if (unsubscribe) {
+                unsubscribe();
+                console.log('Header: Unsubscribed from user data listener');
+            }
+        };
     }, [currentUser]);
 
     const handleSignOut = async () => {
@@ -69,6 +85,12 @@ const Header = ({ onOpenChat }) => {
 
     const handleAuthClick = () => {
         if (currentUser) {
+            // Prevent navigation if user is on onboarding page
+            if (location.pathname === '/onboarding') {
+                console.log('Navigation prevented: User is completing onboarding');
+                return;
+            }
+            
             // Navigate based on user role
             if (userRole === 'admin') {
                 navigate("/dashboard-admin");

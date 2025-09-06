@@ -12,6 +12,7 @@ import SignUp from "./pages/SignUp.jsx"
 import ForgetPassword from "./pages/ForgetPassword.jsx"
 import ResetPasswordSuccess from "./pages/ResetPasswordSuccess.jsx"
 import VerifyEmail from "./pages/VerifyEmail.jsx"
+import OnboardingPage from "./pages/OnboardingPage.jsx"
 import DashboardStudent from "./pages/DashboardStudent.jsx"
 import DashboardParent from "./pages/DashboardParent.jsx"
 import AuthDebugPanel from "./components/AuthDebugPanel.jsx"
@@ -71,6 +72,14 @@ const App = () => {
                     <Route path="/forgot-password" element={<ForgetPassword />} />
                     <Route path="/reset-password-success" element={<ResetPasswordSuccess />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />
+                    <Route 
+                        path="/onboarding" 
+                        element={
+                            <ProtectedRoute>
+                                <OnboardingPage />
+                            </ProtectedRoute>
+                        } 
+                    />
 
                     <Route
                         path="/dashboard-student"
