@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase/config.js";
+import { auth, db, ensureConnection, retryFirebaseOperation } from "../firebase/config.js";
 import { useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
@@ -23,22 +23,30 @@ const SignIn = () => {
         try {
             console.log("Checking admin role for UID:", uid);
 
-            // Check if UID exists in admins collection
-            const adminDocRef = doc(db, "admins", uid);
-            const adminDoc = await getDoc(adminDocRef);
+            // Ensure Firebase connection for hosting
+            await ensureConnection();
 
-            if (adminDoc.exists()) {
-                console.log("User is admin:", adminDoc.data());
+            // Check if UID exists in admins collection with retry
+            const adminData = await retryFirebaseOperation(async () => {
+                const adminDocRef = doc(db, "admins", uid);
+                const adminDoc = await getDoc(adminDocRef);
+                return adminDoc.exists() ? adminDoc.data() : null;
+            });
+
+            if (adminData) {
+                console.log("User is admin:", adminData);
                 return 'admin';
             } else {
                 console.log("User is not admin, checking users collection...");
 
-                // Check if user exists in users collection and get actual role
-                const userDocRef = doc(db, "users", uid);
-                const userDoc = await getDoc(userDocRef);
+                // Check if user exists in users collection and get actual role with retry
+                const userData = await retryFirebaseOperation(async () => {
+                    const userDocRef = doc(db, "users", uid);
+                    const userDoc = await getDoc(userDocRef);
+                    return userDoc.exists() ? userDoc.data() : null;
+                });
 
-                if (userDoc.exists()) {
-                    const userData = userDoc.data();
+                if (userData) {
                     console.log("🔍 SignIn - User found in users collection:", userData);
                     console.log("🔍 SignIn - User role from data:", userData.role);
                     // Return actual role from user document (student, parent, etc.)
@@ -95,13 +103,14 @@ const SignIn = () => {
             }
 
             // Check if user has completed onboarding (only for non-admin users)
-            const userDocRef = doc(db, 'users', user.uid);
-            const userDoc = await getDoc(userDocRef);
+            const userData = await retryFirebaseOperation(async () => {
+                const userDocRef = doc(db, 'users', user.uid);
+                const userDoc = await getDoc(userDocRef);
+                return userDoc.exists() ? userDoc.data() : null;
+            });
             
             let onboardingCompleted = false;
-            if (userDoc.exists()) {
-                const userData = userDoc.data();
-                
+            if (userData) {
                 // Check if Section A and Section B data are complete (onboarding requirement)
                 const sectionAComplete = userData.name && userData.phone && userData.role;
                 const sectionBComplete = userData.collegeGoals && 
@@ -193,18 +202,27 @@ const SignIn = () => {
         setError("");
 
         try {
+            // Ensure connection before attempting auth
+            await ensureConnection();
+            
             const provider = new GoogleAuthProvider();
             console.log("Attempting Google sign in...");
 
-            const result = await signInWithPopup(auth, provider);
+            const result = await retryFirebaseOperation(async () => {
+                return await signInWithPopup(auth, provider);
+            });
+            
             console.log("Google sign in successful:", result.user.uid);
 
-            // Check if user document exists in Firestore
+            // Check if user document exists in Firestore with retry
             console.log("Checking if user document exists...");
-            const userRef = doc(db, "users", result.user.uid);
-            const userDoc = await getDoc(userRef);
+            const userData = await retryFirebaseOperation(async () => {
+                const userRef = doc(db, "users", result.user.uid);
+                const userDoc = await getDoc(userRef);
+                return userDoc.exists() ? userDoc.data() : null;
+            });
 
-            if (!userDoc.exists()) {
+            if (!userData) {
                 // User has never registered before, sign them out and redirect to signup
                 console.log("User document not found - user needs to sign up first");
                 await signOut(auth);
@@ -242,6 +260,10 @@ const SignIn = () => {
             } else if (error.code === 'auth/cancelled-popup-request') {
                 console.log("Popup request was cancelled");
                 // Don't show error message
+            } else if (error.message.includes('offline') || error.message.includes('network')) {
+                // Hosting connectivity issues
+                setError("Connection issue detected. Please check your internet connection and try again.");
+                console.error("Firebase hosting connectivity issue:", error);
             } else {
                 // Show error for other cases
                 setError(`Google Sign-in Error: ${error.message}`);

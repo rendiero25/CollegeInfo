@@ -6,8 +6,7 @@ import {
     deleteDoc,
     doc
 } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
-import { db, functions, auth } from '../firebase/config';
+import { db, auth, retryFirebaseOperation, ensureConnection } from '../firebase/config';
 import UserModal from './UserModal';
 import {
     FaUser,
@@ -297,59 +296,28 @@ const ManageUsers = () => {
             console.log('User ID to delete:', userId);
             console.log('Current auth user:', auth.currentUser?.uid);
             
-            // Create callable function
-            const deleteUserFunction = httpsCallable(functions, 'deleteUser');
+            // Ensure Firebase connection for hosting environment
+            await ensureConnection();
             
-            console.log('📞 Calling Cloud Function...');
+            console.log('�️ Deleting user from Firestore...');
             
-            // Call Cloud Function to delete user from both Auth and Firestore
-            const result = await deleteUserFunction({ userId });
+            // Delete user document from Firestore with retry
+            await retryFirebaseOperation(async () => {
+                await deleteDoc(doc(db, 'users', userId));
+            });
             
-            console.log('📥 Cloud Function response:', result.data);
+            console.log('✅ User deleted from Firestore successfully');
             
-            if (result.data.success) {
-                await loadUsers();
-                setDeleteConfirm(null);
-                alert(`✅ ${result.data.message}`);
-            } else {
-                throw new Error(result.data.message || 'Unknown error occurred');
-            }
+            // Reload users list
+            await loadUsers();
+            setDeleteConfirm(null);
+            alert('✅ User deleted from database successfully.\n\n⚠️ Note: User authentication record still exists.\nFor complete removal, delete from Firebase Console:\nAuthentication > Users > Find user > Delete');
             
         } catch (err) {
-            console.error('❌ Error details:', err);
-            console.error('Error code:', err.code);
-            console.error('Error message:', err.message);
-            
-            // Check specific error types
-            if (err.code === 'functions/not-found') {
-                setError('Cloud Function not found. Please deploy functions first.');
-                alert('⚠️ Cloud Function not deployed.\n\nPlease run: firebase deploy --only functions\n\nUsing fallback deletion...');
-            } else if (err.code === 'functions/unauthenticated') {
-                setError('Authentication required. Please login again.');
-                alert('🔐 Please login again as admin.');
-            } else if (err.code === 'functions/permission-denied') {
-                setError('Permission denied. Admin role required.');
-                alert('🚫 Only admin users can delete other users.\n\nPlease ensure your account has admin role.');
-            } else if (err.code === 'functions/internal') {
-                setError('Internal function error. Check deployment.');
-                alert(`⚠️ Cloud Function Error\n\nThe delete function isn't working properly. This usually means:\n\n1. Functions not deployed yet\n2. Admin role missing in database\n\n🚀 QUICK FIX:\nRun these commands:\n\nfirebase login\nfirebase use college-info-943a6\nfirebase deploy --only functions\n\nThen try deleting again.\n\nUsing fallback deletion for now...`);
-            } else {
-                setError(`Function error: ${err.message}`);
-                alert(`❌ Function Error: ${err.message}\n\nUsing fallback deletion...`);
-            }
-            
-            // Fallback to Firestore-only deletion
-            try {
-                console.log('🔄 Attempting fallback deletion...');
-                await deleteDoc(doc(db, 'users', userId));
-                await loadUsers();
-                setDeleteConfirm(null);
-                alert('✅ User deleted from database.\n\n⚠️ Note: Please manually delete from Firebase Console:\nAuthentication > Users > Find user > Delete');
-            } catch (fallbackErr) {
-                console.error('💥 Fallback deletion failed:', fallbackErr);
-                setError('Failed to delete user completely. Please try again.');
-                setDeleteConfirm(null);
-            }
+            console.error('❌ Error deleting user:', err);
+            setError(`Failed to delete user: ${err.message}`);
+            setDeleteConfirm(null);
+            alert(`❌ Failed to delete user: ${err.message}`);
         }
     };
 

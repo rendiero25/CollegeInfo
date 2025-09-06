@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "deploy": "npm run build && firebase deploy",
     "deploy:hosting": "npm run build && firebase deploy --only hosting",
-    "deploy:functions": "firebase deploy --only functions",
+    "deploy:hosting-fix": "deploy-hosting-fix.bat",
     "deploy:complete": "npm run build && firebase deploy",
     "deploy:cyberpanel": "npm run build && deploy-cyberpanel.bat",
     "serve:local": "firebase serve --only hosting",
