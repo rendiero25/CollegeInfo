@@ -1,0 +1,14 @@
+{
+  "name": "firebase-dev-watcher",
+  "description": "Auto-deploy Firebase Functions on file changes",
+  "scripts": {
+    "watch": "nodemon --watch functions --ext js --exec \"firebase deploy --only functions\"",
+    "dev": "concurrently \"npm run watch\" \"firebase emulators:start --only functions\"",
+    "deploy": "firebase deploy --only functions",
+    "emulate": "firebase emulators:start --only functions"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "concurrently": "^8.2.0"
+  }
+}

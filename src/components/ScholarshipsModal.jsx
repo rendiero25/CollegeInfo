@@ -29,7 +29,13 @@ const UniversityTableRow = ({
     const handleAddMajor = () => {
         if (selectedMajor) {
             console.log(`Adding major "${selectedMajor}" to university index ${universityIndex}`);
-            onAddMajor(universityIndex, selectedMajor);
+            if (selectedMajor === "ALL_MAJORS") {
+                // Add all available majors at once
+                onAddMajor(universityIndex, "ALL_MAJORS", availableMajors);
+            } else {
+                // Add single major
+                onAddMajor(universityIndex, selectedMajor);
+            }
             setSelectedMajor('');
         }
     };
@@ -38,30 +44,31 @@ const UniversityTableRow = ({
         <tr className="hover:bg-gray-50">
             <td className="px-6 py-4 whitespace-nowrap">
                 <div className="flex items-center">
-                    <FaUniversity className="text-blue-500 mr-2" />
-                    <div>
-                        <div className="text-sm font-medium text-gray-900">
+                    <FaUniversity className="text-blue-500 mr-2 flex-shrink-0" />
+                    <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-gray-900 truncate" title={displayName}>
                             {displayName}
                         </div>
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-gray-500 truncate">
                             ID: {university.universityId} | {university.majors.length} major{university.majors.length !== 1 ? 's' : ''}
                         </div>
                     </div>
                 </div>
             </td>
             <td className="px-6 py-4">
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1 max-w-xs">
                     {university.majors && university.majors.length > 0 ? (
                         university.majors.map((major, majorIndex) => (
                             <span
                                 key={`${universityIndex}-${majorIndex}-${major}`}
-                                className="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-800 rounded-md text-xs"
+                                className="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-800 rounded-md text-xs max-w-[120px]"
+                                title={major}
                             >
-                                {major}
+                                <span className="truncate">{major}</span>
                                 <button
                                     type="button"
                                     onClick={() => onRemoveMajor(universityIndex, majorIndex)}
-                                    className="ml-1 text-blue-600 hover:text-blue-800"
+                                    className="ml-1 text-blue-600 hover:text-blue-800 flex-shrink-0"
                                     disabled={isLoading}
                                     title={`Remove ${major}`}
                                 >
@@ -84,12 +91,18 @@ const UniversityTableRow = ({
                             disabled={isLoading}
                         >
                             <option value="">Select major...</option>
+                            {availableMajors.length > 1 && (
+                                <option value="ALL_MAJORS" className="font-semibold text-blue-600">
+                                    🎯 Add All Majors ({availableMajors.length})
+                                </option>
+                            )}
                             {availableMajors.map((major, index) => {
                                 // Handle both string and object formats with null safety
                                 const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+                                const truncatedName = majorName.length > 25 ? majorName.substring(0, 22) + '...' : majorName;
                                 return (
-                                    <option key={`${universityIndex}-available-${index}`} value={majorName}>
-                                        {majorName}
+                                    <option key={`${universityIndex}-available-${index}`} value={majorName} title={majorName}>
+                                        {truncatedName}
                                     </option>
                                 );
                             })}
@@ -98,9 +111,21 @@ const UniversityTableRow = ({
                             type="button"
                             onClick={handleAddMajor}
                             disabled={!selectedMajor || isLoading}
-                            className="px-2 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 disabled:bg-gray-300"
+                            className={`px-2 py-1 text-white text-xs rounded disabled:bg-gray-300 ${
+                                selectedMajor === "ALL_MAJORS" 
+                                    ? "bg-green-500 hover:bg-green-600" 
+                                    : "bg-blue-500 hover:bg-blue-600"
+                            }`}
+                            title={selectedMajor === "ALL_MAJORS" ? "Add all available majors" : "Add selected major"}
                         >
-                            <FaPlus className="text-xs" />
+                            {selectedMajor === "ALL_MAJORS" ? (
+                                <span className="flex items-center gap-1">
+                                    <FaPlus className="text-xs" />
+                                    All
+                                </span>
+                            ) : (
+                                <FaPlus className="text-xs" />
+                            )}
                         </button>
                     </div>
                 ) : (
@@ -472,6 +497,66 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                 uni => uni.universityId === currentUniversity
             );
 
+            if (currentMajor === "ALL_MAJORS") {
+                // Handle "Add All Majors" case
+                const availableMajors = availableMajorsForCurrent.filter(major => {
+                    const existingUniversity = formData.universities.find(
+                        uni => uni.universityId === currentUniversity
+                    );
+                    return !existingUniversity || !existingUniversity.majors.includes(major);
+                });
+
+                if (availableMajors.length === 0) {
+                    setErrors(prev => ({
+                        ...prev,
+                        universities: `All majors are already added to ${selectedUniversity.name}`
+                    }));
+                    setTimeout(() => {
+                        setErrors(prev => ({
+                            ...prev,
+                            universities: undefined
+                        }));
+                    }, 3000);
+                    return;
+                }
+
+                if (existingUniversityIndex >= 0) {
+                    // University exists, add all available majors
+                    const existingUniversity = formData.universities[existingUniversityIndex];
+                    const updatedUniversities = [...formData.universities];
+                    updatedUniversities[existingUniversityIndex] = {
+                        ...existingUniversity,
+                        majors: [...existingUniversity.majors, ...availableMajors]
+                    };
+                    
+                    setFormData(prev => ({
+                        ...prev,
+                        universities: updatedUniversities
+                    }));
+
+                    setSuccessMessage(`✅ Added ALL ${availableMajors.length} majors to ${selectedUniversity.name}! (${existingUniversity.majors.length + availableMajors.length} majors total)`);
+                } else {
+                    // Add new university with all majors
+                    const newUniversity = {
+                        universityId: currentUniversity,
+                        universityName: selectedUniversity.name,
+                        majors: [...availableMajors]
+                    };
+
+                    setFormData(prev => ({
+                        ...prev,
+                        universities: [...prev.universities, newUniversity]
+                    }));
+
+                    setSuccessMessage(`✅ Added NEW university: ${selectedUniversity.name} with ALL ${availableMajors.length} majors!`);
+                }
+
+                setCurrentMajor('');
+                setTimeout(() => setSuccessMessage(''), 4000);
+                return;
+            }
+
+            // Handle single major addition (existing logic)
             if (existingUniversityIndex >= 0) {
                 // University exists, add major if not already present
                 const existingUniversity = formData.universities[existingUniversityIndex];
@@ -581,41 +666,82 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
     };
 
     // Add specific major to specific university (for editing existing universities)
-    const addMajorToSpecificUniversity = (universityIndex, newMajor) => {
+    const addMajorToSpecificUniversity = (universityIndex, newMajor, availableMajors = null) => {
         if (!newMajor.trim()) return;
 
         console.log('=== ADDING MAJOR TO SPECIFIC UNIVERSITY (TABLE EDIT) ===');
         console.log('University index:', universityIndex);
         console.log('New major:', newMajor);
+        console.log('Available majors:', availableMajors);
         console.log('Current universities before update:', formData.universities.length);
 
         const updatedUniversities = [...formData.universities];
         const university = updatedUniversities[universityIndex];
         
-        if (!university.majors.includes(newMajor)) {
-            university.majors = [...university.majors, newMajor];
+        if (newMajor === "ALL_MAJORS" && availableMajors && availableMajors.length > 0) {
+            // Add all available majors at once
+            const majorsToAdd = availableMajors.filter(major => {
+                const majorName = typeof major === 'string' ? major : (major?.name || major?.majorName || 'Unknown Major');
+                return !university.majors.includes(majorName);
+            });
             
-            console.log('Updated university:', university);
-            console.log('New majors for this university:', university.majors);
-            
-            setFormData(prev => ({
-                ...prev,
-                universities: updatedUniversities
-            }));
-            
-            setSuccessMessage(`✅ Added ${newMajor} to ${university.universityName}! (${university.majors.length} majors total)`);
-            setTimeout(() => setSuccessMessage(''), 2000);
-        } else {
-            setErrors(prev => ({
-                ...prev,
-                universities: `${newMajor} is already added to ${university.universityName}`
-            }));
-            setTimeout(() => {
+            if (majorsToAdd.length > 0) {
+                const normalizedMajors = majorsToAdd.map(major => 
+                    typeof major === 'string' ? major : (major?.name || major?.majorName || 'Unknown Major')
+                );
+                
+                university.majors = [...university.majors, ...normalizedMajors];
+                
+                console.log('Added all majors:', normalizedMajors);
+                console.log('Updated university:', university);
+                console.log('New majors for this university:', university.majors);
+                
+                setFormData(prev => ({
+                    ...prev,
+                    universities: updatedUniversities
+                }));
+                
+                setSuccessMessage(`✅ Added ALL ${normalizedMajors.length} majors to ${university.universityName}! (${university.majors.length} majors total)`);
+                setTimeout(() => setSuccessMessage(''), 3000);
+            } else {
                 setErrors(prev => ({
                     ...prev,
-                    universities: undefined
+                    universities: `All majors are already added to ${university.universityName}`
                 }));
-            }, 3000);
+                setTimeout(() => {
+                    setErrors(prev => ({
+                        ...prev,
+                        universities: undefined
+                    }));
+                }, 3000);
+            }
+        } else if (newMajor !== "ALL_MAJORS") {
+            // Add single major (existing logic)
+            if (!university.majors.includes(newMajor)) {
+                university.majors = [...university.majors, newMajor];
+                
+                console.log('Updated university:', university);
+                console.log('New majors for this university:', university.majors);
+                
+                setFormData(prev => ({
+                    ...prev,
+                    universities: updatedUniversities
+                }));
+                
+                setSuccessMessage(`✅ Added ${newMajor} to ${university.universityName}! (${university.majors.length} majors total)`);
+                setTimeout(() => setSuccessMessage(''), 2000);
+            } else {
+                setErrors(prev => ({
+                    ...prev,
+                    universities: `${newMajor} is already added to ${university.universityName}`
+                }));
+                setTimeout(() => {
+                    setErrors(prev => ({
+                        ...prev,
+                        universities: undefined
+                    }));
+                }, 3000);
+            }
         }
     };
 
@@ -807,15 +933,15 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                         <form onSubmit={handleSubmit} className="space-y-6">
                     {/* General Error Message */}
                     {errors.general && (
-                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-                            {errors.general}
+                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded overflow-hidden">
+                            <p className="break-words">{errors.general}</p>
                         </div>
                     )}
 
                     {/* Success Message */}
                     {successMessage && (
-                        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
-                            {successMessage}
+                        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded overflow-hidden">
+                            <p className="break-words">{successMessage}</p>
                         </div>
                     )}
 
@@ -841,7 +967,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                 disabled={isLoading}
                             />
                             {errors.name && (
-                                <p className="text-sm text-red-600 mt-1">{errors.name}</p>
+                                <p className="text-sm text-red-600 mt-1 break-words">{errors.name}</p>
                             )}
                         </div>
 
@@ -867,7 +993,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                 })}
                             </select>
                             {errors.country && (
-                                <p className="text-sm text-red-600 mt-1">{errors.country}</p>
+                                <p className="text-sm text-red-600 mt-1 break-words">{errors.country}</p>
                             )}
                         </div>
 
@@ -893,7 +1019,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                 })}
                             </select>
                             {errors.type && (
-                                <p className="text-sm text-red-600 mt-1">{errors.type}</p>
+                                <p className="text-sm text-red-600 mt-1 break-words">{errors.type}</p>
                             )}
                         </div>
 
@@ -910,7 +1036,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                 disabled={isLoading}
                             />
                             {errors.link && (
-                                <p className="text-sm text-red-600 mt-1">{errors.link}</p>
+                                <p className="text-sm text-red-600 mt-1 break-words">{errors.link}</p>
                             )}
                         </div>
                     </div>
@@ -967,11 +1093,15 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                         disabled={isLoading}
                                     >
                                         <option value="">Choose a university...</option>
-                                        {universities.map((university) => (
-                                            <option key={university.id} value={university.id}>
-                                                {university.name} - {university.country}
-                                            </option>
-                                        ))}
+                                        {universities.map((university) => {
+                                            const displayText = `${university.name} - ${university.country}`;
+                                            const truncatedText = displayText.length > 50 ? displayText.substring(0, 47) + '...' : displayText;
+                                            return (
+                                                <option key={university.id} value={university.id} title={displayText}>
+                                                    {truncatedText}
+                                                </option>
+                                            );
+                                        })}
                                     </select>
                                     {currentUniversity && (
                                         <button
@@ -1000,45 +1130,65 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                             disabled={isLoading}
                                         >
                                             <option value="">Select a major...</option>
-                                            {availableMajorsForCurrent
-                                                .filter(major => {
-                                                    // Filter out majors that are already added to the current university
-                                                    const existingUniversity = formData.universities.find(
-                                                        uni => uni.universityId === currentUniversity
-                                                    );
-                                                    return !existingUniversity || !existingUniversity.majors.includes(major);
-                                                })
-                                                .map((major, index) => {
-                                                    // Handle both string and object formats with null safety
-                                                    const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
-                                                    return (
-                                                        <option key={index} value={majorName}>
-                                                            {majorName}
-                                                        </option>
-                                                    );
-                                                })
-                                            }
+                                            {(() => {
+                                                const availableMajors = availableMajorsForCurrent
+                                                    .filter(major => {
+                                                        // Filter out majors that are already added to the current university
+                                                        const existingUniversity = formData.universities.find(
+                                                            uni => uni.universityId === currentUniversity
+                                                        );
+                                                        return !existingUniversity || !existingUniversity.majors.includes(major);
+                                                    });
+                                                
+                                                return (
+                                                    <>
+                                                        {availableMajors.length > 1 && (
+                                                            <option value="ALL_MAJORS" className="font-semibold text-green-600">
+                                                                🎯 Add All Majors ({availableMajors.length})
+                                                            </option>
+                                                        )}
+                                                        {availableMajors.map((major, index) => {
+                                                            // Handle both string and object formats with null safety
+                                                            const majorName = typeof major === 'string' ? major : (major?.name || 'Unknown Major');
+                                                            const truncatedName = majorName.length > 40 ? majorName.substring(0, 37) + '...' : majorName;
+                                                            return (
+                                                                <option key={index} value={majorName} title={majorName}>
+                                                                    {truncatedName}
+                                                                </option>
+                                                            );
+                                                        })}
+                                                    </>
+                                                );
+                                            })()}
                                         </select>
 
                                         <button
                                             type="button"
                                             onClick={addMajorToUniversity}
                                             disabled={!currentMajor || isLoading}
-                                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1"
+                                            className={`px-4 py-2 text-white rounded-lg disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-1 ${
+                                                currentMajor === "ALL_MAJORS" 
+                                                    ? "bg-green-500 hover:bg-green-600" 
+                                                    : "bg-blue-500 hover:bg-blue-600"
+                                            }`}
+                                            title={currentMajor === "ALL_MAJORS" ? "Add all available majors at once" : "Add selected major"}
                                         >
                                             <FaPlus className="text-sm" />
-                                            Add Major
+                                            {currentMajor === "ALL_MAJORS" ? "Add All Majors" : "Add Major"}
                                         </button>
                                     </div>
                                     
                                     {/* Current university status */}
                                     <div className="mt-3 p-2 bg-blue-50 border border-blue-200 rounded-lg">
                                         <div className="flex justify-between items-center">
-                                            <div>
+                                            <div className="min-w-0 flex-1">
                                                 <p className="text-xs text-blue-800">
-                                                    <strong>Working on:</strong> {universities.find(uni => uni.id === currentUniversity)?.name}
+                                                    <strong>Working on:</strong> 
+                                                    <span className="truncate ml-1" title={universities.find(uni => uni.id === currentUniversity)?.name}>
+                                                        {universities.find(uni => uni.id === currentUniversity)?.name}
+                                                    </span>
                                                     {formData.universities.find(uni => uni.universityId === currentUniversity) && (
-                                                        <span className="ml-2 bg-blue-200 px-2 py-1 rounded text-xs">
+                                                        <span className="ml-2 bg-blue-200 px-2 py-1 rounded text-xs flex-shrink-0">
                                                             {formData.universities.find(uni => uni.universityId === currentUniversity).majors.length} major(s) added
                                                         </span>
                                                     )}
@@ -1100,16 +1250,16 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                                         <table className="min-w-full divide-y divide-gray-200">
                                             <thead className="bg-gray-50">
                                                 <tr>
-                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/4">
                                                         University
                                                     </th>
-                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-2/5">
                                                         Majors ({formData.universities.reduce((total, uni) => total + uni.majors.length, 0)} total)
                                                     </th>
-                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/5">
                                                         Add Major
                                                     </th>
-                                                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
                                                         Actions
                                                     </th>
                                                 </tr>
@@ -1192,7 +1342,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                         )}
 
                         {errors.universities && (
-                            <p className="text-sm text-red-600 mt-1">{errors.universities}</p>
+                            <p className="text-sm text-red-600 mt-1 break-words">{errors.universities}</p>
                         )}
                     </div>
 
@@ -1210,7 +1360,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                             disabled={isLoading}
                         />
                         {errors.description && (
-                            <p className="text-sm text-red-600 mt-1">{errors.description}</p>
+                            <p className="text-sm text-red-600 mt-1 break-words">{errors.description}</p>
                         )}
                     </div>
 
@@ -1267,7 +1417,7 @@ const ScholarshipModal = ({ isOpen, onClose, scholarship, onSave, universities: 
                             )}
 
                             {errors.eligibility && (
-                                <p className="text-sm text-red-600">{errors.eligibility}</p>
+                                <p className="text-sm text-red-600 break-words">{errors.eligibility}</p>
                             )}
                         </div>
                     </div>

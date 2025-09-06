@@ -84,6 +84,12 @@ const ExploreColleges = () => {
                 return sortedUniversities.sort((a, b) => (a.ranking || 999) - (b.ranking || 999));
             case 'ranking-desc':
                 return sortedUniversities.sort((a, b) => (b.ranking || 0) - (a.ranking || 0));
+            case 'top-100':
+                // Filter and sort top 100 universities by ranking (1-100), limit to exactly 100
+                return sortedUniversities
+                    .filter(university => university.ranking && university.ranking <= 100)
+                    .sort((a, b) => (a.ranking || 999) - (b.ranking || 999))
+                    .slice(0, 100);
             case 'country-asc':
                 return sortedUniversities.sort((a, b) => (a.country || '').localeCompare(b.country || ''));
             case 'country-desc':
@@ -194,12 +200,6 @@ const ExploreColleges = () => {
             rankingMajors: filterOptions.rankingMajors || [],
             requirements: filterOptions.requirements || []
         };
-        
-        // DEBUG: Log filter options state
-        console.log('=== FILTER OPTIONS STATE ===');
-        console.log('Full filterOptions:', filterOptions);
-        console.log('Requirements from filterOptions:', filterOptions.requirements);
-        console.log('Final options object:', options);
         
         return options;
     }, [filterOptions]);
@@ -322,7 +322,6 @@ const ExploreColleges = () => {
                         });
                         
                         programs = Array.from(programsSet).sort();
-                        console.log('Programs loaded from universities > majors > majorPrograms:', programs);
                     } catch (error) {
                         console.error('Error loading programs from universities:', error);
                     }
@@ -351,41 +350,28 @@ const ExploreColleges = () => {
                     const rankingMajorsSet = new Set();
                     const requirementsSet = new Set();
                     
-                    // DEBUG: Log first few universities structure
-                    console.log('=== UNIVERSITY DATA STRUCTURE DEBUG ===');
-                    querySnapshot.docs.slice(0, 3).forEach((doc, index) => {
-                        const data = doc.data();
-                        console.log(`🏫 University ${index + 1}: ${data.name}`);
-                        console.log('   Full data:', data);
-                        if (data.majors) {
-                            console.log('   Majors:', data.majors);
-                            if (Array.isArray(data.majors)) {
-                                data.majors.forEach((major, majorIndex) => {
-                                    console.log(`   📚 Major ${majorIndex + 1}:`, major);
-                                    if (typeof major === 'object' && major.majorRequirements) {
-                                        console.log(`       ✅ Has majorRequirements:`, major.majorRequirements);
-                                    }
-                                });
-                            }
-                        }
-                    });
-                    
                     querySnapshot.docs.forEach(doc => {
                         const data = doc.data();
-                        if (data.ranking) {
-                            rankingsSet.add(data.ranking);
+                        // Normalize ranking data to prevent duplicates from different data types
+                        if (data.ranking !== null && data.ranking !== undefined && data.ranking !== '') {
+                            const normalizedRanking = Number(data.ranking);
+                            if (!isNaN(normalizedRanking) && normalizedRanking > 0) {
+                                rankingsSet.add(normalizedRanking);
+                            }
                         }
                         if (data.majors && Array.isArray(data.majors)) {
                             data.majors.forEach(major => {
                                 if (typeof major === 'object' && major.majorName) {
                                     majorsSet.add(major.majorName);
                                     // Extract ranking majors if available
-                                    if (major.majorRanking) {
-                                        rankingMajorsSet.add(major.majorRanking);
+                                    if (major.majorRanking !== null && major.majorRanking !== undefined && major.majorRanking !== '') {
+                                        const normalizedMajorRanking = Number(major.majorRanking);
+                                        if (!isNaN(normalizedMajorRanking) && normalizedMajorRanking > 0) {
+                                            rankingMajorsSet.add(normalizedMajorRanking);
+                                        }
                                     }
                                     // Extract requirements if available
                                     if (major.majorRequirements && Array.isArray(major.majorRequirements)) {
-                                        console.log(`🔍 Found requirements in ${data.name} > ${major.majorName}:`, major.majorRequirements);
                                         major.majorRequirements.forEach(req => {
                                             // Handle new format: {type, subItem, value}
                                             if (typeof req === 'object' && req.type && req.value) {
@@ -395,25 +381,24 @@ const ExploreColleges = () => {
                                                 }
                                                 requirementText += ` ${req.value}`;
                                                 requirementsSet.add(requirementText);
-                                                console.log(`   ➕ Added requirement: "${requirementText}"`);
                                             }
                                             // Handle old format: string
                                             else if (typeof req === 'string' && req.trim()) {
                                                 requirementsSet.add(req.trim());
-                                                console.log(`   ➕ Added requirement: "${req.trim()}"`);
                                             }
                                         });
-                                    } else {
-                                        console.log(`❌ No requirements in ${data.name} > ${major.majorName}`);
                                     }
                                 } else if (typeof major === 'string') {
                                     majorsSet.add(major);
                                 }
                             });
                         }
-                        // Extract tuition fees
-                        if (data.tuitionFee) {
-                            tuitionFeesSet.add(data.tuitionFee);
+                        // Extract tuition fees with normalization
+                        if (data.tuitionFee !== null && data.tuitionFee !== undefined && data.tuitionFee !== '') {
+                            const normalizedTuitionFee = Number(data.tuitionFee);
+                            if (!isNaN(normalizedTuitionFee) && normalizedTuitionFee > 0) {
+                                tuitionFeesSet.add(normalizedTuitionFee);
+                            }
                         }
                     });
 
@@ -423,31 +408,9 @@ const ExploreColleges = () => {
                     const rankingMajors = Array.from(rankingMajorsSet).sort((a, b) => a - b);
                     const requirements = Array.from(requirementsSet).sort();
 
-                    // DEBUG: Log requirements data
-                    console.log('=== REQUIREMENTS DEBUG ===');
-                    console.log('Requirements Set:', requirementsSet);
-                    console.log('Requirements Array:', requirements);
-                    console.log('Total requirements found:', requirements.length);
-                    
-                    // DEBUG: Log sample majors with requirements
-                    console.log('=== SAMPLE MAJORS WITH REQUIREMENTS ===');
-                    let sampleCounter = 0;
-                    querySnapshot.docs.forEach(doc => {
-                        const data = doc.data();
-                        if (data.majors && Array.isArray(data.majors) && sampleCounter < 3) {
-                            data.majors.forEach(major => {
-                                if (typeof major === 'object' && major.majorRequirements && Array.isArray(major.majorRequirements) && major.majorRequirements.length > 0) {
-                                    console.log(`📋 ${data.name} > ${major.majorName}:`, major.majorRequirements);
-                                    sampleCounter++;
-                                }
-                            });
-                        }
-                    });
-                    
                     // FALLBACK: If no requirements found, add sample data for testing
                     let finalRequirements = requirements;
                     if (requirements.length === 0) {
-                        console.log('⚠️ No requirements found in database, using sample data');
                         finalRequirements = [
                             "IELTS Reading < 6.0",
                             "IELTS Writing > 6.5", 
@@ -471,7 +434,6 @@ const ExploreColleges = () => {
                             "GRE Quantitative < 160",
                             "GRE Writing > 4.0"
                         ];
-                        console.log('📝 Using sample requirements:', finalRequirements);
                     }
 
                     setFilterOptions({
@@ -762,15 +724,6 @@ const ExploreColleges = () => {
     const DropdownFilter = ({ type, label, placeholder }) => {
         const availableOptions = getAvailableOptions[type] || [];
         
-        // DEBUG: Log requirements options specifically
-        if (type === 'requirements') {
-            console.log('=== REQUIREMENTS DROPDOWN DEBUG ===');
-            console.log('Type:', type);
-            console.log('Available options:', availableOptions);
-            console.log('Filter options requirements:', filterOptions.requirements);
-            console.log('getAvailableOptions object:', getAvailableOptions);
-        }
-        
         // Add safety checks for state
         const isOpen = dropdownOpen[type] || false;
         const currentFilter = filters[type] || '';
@@ -806,9 +759,19 @@ const ExploreColleges = () => {
                                     </button>
                                     {availableOptions.length > 0 ? (
                                         availableOptions.map((option, index) => {
-                                            // Handle both string and object format
-                                            const optionValue = typeof option === 'string' ? option : (option?.name || 'Unknown');
-                                            const optionDisplay = typeof option === 'string' ? option : (option?.name || 'Unknown');
+                                            // Handle different data types properly
+                                            let optionValue, optionDisplay;
+                                            
+                                            if (typeof option === 'string' || typeof option === 'number') {
+                                                optionValue = option.toString();
+                                                optionDisplay = option.toString();
+                                            } else if (typeof option === 'object' && option !== null) {
+                                                optionValue = option?.name || option?.value || 'Unknown';
+                                                optionDisplay = option?.name || option?.value || 'Unknown';
+                                            } else {
+                                                optionValue = 'Unknown';
+                                                optionDisplay = 'Unknown';
+                                            }
                                             
                                             return (
                                                 <button
@@ -841,6 +804,7 @@ const ExploreColleges = () => {
             { value: 'name-desc', label: '🔤 Name Z-A' },
             { value: 'ranking-asc', label: '🏆 Best Ranking First' },
             { value: 'ranking-desc', label: '📉 Worst Ranking First' },
+            { value: 'top-100', label: '🎯 Top 100' },
             { value: 'country-asc', label: '🌍 Country A-Z' },
             { value: 'country-desc', label: '🌍 Country Z-A' },
             { value: 'tuition-asc', label: '💰 Tuition Low to High' },
@@ -1176,6 +1140,7 @@ const ExploreColleges = () => {
                                                                 { value: 'name-desc', label: 'Name Z-A' },
                                                                 { value: 'ranking-asc', label: 'Best Ranking First' },
                                                                 { value: 'ranking-desc', label: 'Worst Ranking First' },
+                                                                { value: 'top-100', label: 'Top 100 Universities' },
                                                                 { value: 'country-asc', label: 'Country A-Z' },
                                                                 { value: 'country-desc', label: 'Country Z-A' },
                                                                 { value: 'tuition-asc', label: 'Tuition Low to High' },

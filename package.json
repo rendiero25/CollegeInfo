@@ -5,9 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:auto": "smart-deploy.bat",
+    "dev:auto-cyber": "dev-auto-deploy-cyber.bat",
+    "dev:auto-firebase": "dev-auto-deploy-firebase.bat",
+    "dev:watch": "concurrently \"npm run dev\" \"npm run watch:firebase\"",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && firebase deploy",
+    "deploy:hosting": "npm run build && firebase deploy --only hosting",
+    "deploy:functions": "firebase deploy --only functions",
+    "deploy:complete": "npm run build && firebase deploy",
+    "deploy:cyberpanel": "npm run build && deploy-cyberpanel.bat",
+    "serve:local": "firebase serve --only hosting",
+    "emulate": "firebase emulators:start",
+    "watch:firebase": "nodemon --config nodemon-deploy.json",
+    "watch:cyber": "nodemon --config nodemon-cyber.json"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.10",
@@ -31,10 +44,13 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
+    "chokidar-cli": "^3.0.0",
+    "concurrently": "^8.2.2",
     "eslint": "^9.25.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",
+    "nodemon": "^3.1.10",
     "vite": "^6.3.5"
   }
 }
