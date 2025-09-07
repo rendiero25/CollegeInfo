@@ -19,6 +19,7 @@ const ExploreColleges = () => {
         programs: '',
         ranking: '',
         majors: '',
+        categoryMajors: '',
         tuitionFee: '',
         rankingMajors: '',
         requirements: ''
@@ -30,6 +31,7 @@ const ExploreColleges = () => {
         programs: [],
         rankings: [],
         majors: [],
+        categoryMajors: [],
         tuitionFees: [],
         rankingMajors: [],
         requirements: []
@@ -39,6 +41,7 @@ const ExploreColleges = () => {
         programs: false,
         ranking: false,
         majors: false,
+        categoryMajors: false,
         tuitionFee: false,
         rankingMajors: false,
         requirements: false,
@@ -196,6 +199,7 @@ const ExploreColleges = () => {
             programs: filterOptions.programs || [],
             ranking: filterOptions.rankings || [],
             majors: filterOptions.majors || [],
+            categoryMajors: filterOptions.categoryMajors || [],
             tuitionFee: filterOptions.tuitionFees || [],
             rankingMajors: filterOptions.rankingMajors || [],
             requirements: filterOptions.requirements || []
@@ -241,6 +245,7 @@ const ExploreColleges = () => {
                         programs: false,
                         ranking: false,
                         majors: false,
+                        categoryMajors: false,
                         tuitionFee: false,
                         rankingMajors: false,
                         requirements: false
@@ -343,11 +348,12 @@ const ExploreColleges = () => {
                         countries = Array.from(countriesSet).sort();
                     }
 
-                    // Always extract majors, rankings, tuition fees, ranking majors, and requirements from university data
+                    // Always extract majors, rankings, tuition fees, ranking majors, category majors, and requirements from university data
                     const majorsSet = new Set();
                     const rankingsSet = new Set();
                     const tuitionFeesSet = new Set();
                     const rankingMajorsSet = new Set();
+                    const categoryMajorsSet = new Set();
                     const requirementsSet = new Set();
                     
                     querySnapshot.docs.forEach(doc => {
@@ -363,6 +369,12 @@ const ExploreColleges = () => {
                             data.majors.forEach(major => {
                                 if (typeof major === 'object' && major.majorName) {
                                     majorsSet.add(major.majorName);
+                                    
+                                    // Extract category majors if available
+                                    if (major.majorCategory && typeof major.majorCategory === 'string') {
+                                        categoryMajorsSet.add(major.majorCategory);
+                                    }
+                                    
                                     // Extract ranking majors if available
                                     if (major.majorRanking !== null && major.majorRanking !== undefined && major.majorRanking !== '') {
                                         const normalizedMajorRanking = Number(major.majorRanking);
@@ -406,6 +418,7 @@ const ExploreColleges = () => {
                     rankings = Array.from(rankingsSet).sort((a, b) => a - b);
                     const tuitionFees = Array.from(tuitionFeesSet).sort((a, b) => a - b);
                     const rankingMajors = Array.from(rankingMajorsSet).sort((a, b) => a - b);
+                    const categoryMajors = Array.from(categoryMajorsSet).sort();
                     const requirements = Array.from(requirementsSet).sort();
 
                     // FALLBACK: If no requirements found, add sample data for testing
@@ -441,6 +454,7 @@ const ExploreColleges = () => {
                         programs: programs,
                         rankings: rankings,
                         majors: majors,
+                        categoryMajors: categoryMajors,
                         tuitionFees: tuitionFees,
                         rankingMajors: rankingMajors,
                         requirements: finalRequirements
@@ -523,7 +537,7 @@ const ExploreColleges = () => {
                 }));
                 
                 // Apply client-side filtering
-                if (searchTerm.trim() || filters.programs || filters.majors || filters.ranking || filters.tuitionFee || filters.rankingMajors || filters.requirements) {
+                if (searchTerm.trim() || filters.programs || filters.majors || filters.categoryMajors || filters.ranking || filters.tuitionFee || filters.rankingMajors || filters.requirements) {
                     universitiesData = universitiesData.filter(university => {
                         // Search filter
                         if (searchTerm.trim()) {
@@ -567,6 +581,32 @@ const ExploreColleges = () => {
                                 }
                             }
                             if (!hasMajor) return false;
+                        }
+                        
+                        // Category majors filter - check majorCategory
+                        if (filters.categoryMajors) {
+                            let hasCategoryMajor = false;
+                            if (university.majors && Array.isArray(university.majors)) {
+                                // If majors filter is also set, only check majors that match the major filter
+                                if (filters.majors) {
+                                    hasCategoryMajor = university.majors.some(major => {
+                                        if (typeof major === 'object' && major.majorName && major.majorCategory) {
+                                            return major.majorName === filters.majors && 
+                                                   major.majorCategory === filters.categoryMajors;
+                                        }
+                                        return false;
+                                    });
+                                } else {
+                                    // If no majors filter, check any major with the category
+                                    hasCategoryMajor = university.majors.some(major => {
+                                        if (typeof major === 'object' && major.majorCategory) {
+                                            return major.majorCategory === filters.categoryMajors;
+                                        }
+                                        return false;
+                                    });
+                                }
+                            }
+                            if (!hasCategoryMajor) return false;
                         }
                         
                         // Ranking majors filter - ONLY check if majors filter passed AND this filter is set
@@ -719,6 +759,133 @@ const ExploreColleges = () => {
         }
 
         return pages;
+    };
+
+    // Function to get match criteria for a university
+    const getMatchCriteria = (university) => {
+        const matches = [];
+        
+        // Check search term matches
+        if (searchTerm.trim()) {
+            const search = searchTerm.toLowerCase().trim();
+            if (university.name?.toLowerCase().includes(search)) {
+                matches.push(`University name: "${searchTerm}"`);
+            }
+            if (university.country?.toLowerCase().includes(search)) {
+                matches.push(`Country: "${searchTerm}"`);
+            }
+            if (university.programs && university.programs.some(program =>
+                program.toLowerCase().includes(search)
+            )) {
+                matches.push(`Program: "${searchTerm}"`);
+            }
+            if (university.majors && university.majors.some(major => {
+                if (typeof major === 'object' && major.majorName) {
+                    return major.majorName.toLowerCase().includes(search);
+                }
+                return major.toLowerCase().includes(search);
+            })) {
+                matches.push(`Major: "${searchTerm}"`);
+            }
+        }
+        
+        // Check filter matches
+        if (filters.country && university.country === filters.country) {
+            matches.push(`Country: ${filters.country}`);
+        }
+        
+        if (filters.programs && university.majors && Array.isArray(university.majors)) {
+            const hasProgram = university.majors.some(major => {
+                if (typeof major === 'object' && major.majorPrograms && Array.isArray(major.majorPrograms)) {
+                    return major.majorPrograms.includes(filters.programs);
+                }
+                return false;
+            });
+            if (hasProgram) {
+                matches.push(`Program: ${filters.programs}`);
+            }
+        }
+        
+        if (filters.majors && university.majors) {
+            let hasMajor = false;
+            if (university.majors.length > 0 && typeof university.majors[0] === 'object' && university.majors[0].majorName) {
+                hasMajor = university.majors.some(major => major.majorName === filters.majors);
+            } else {
+                hasMajor = university.majors.includes(filters.majors);
+            }
+            if (hasMajor) {
+                matches.push(`Major: ${filters.majors}`);
+            }
+        }
+        
+        if (filters.categoryMajors && university.majors && Array.isArray(university.majors)) {
+            const hasCategoryMajor = university.majors.some(major => {
+                if (typeof major === 'object' && major.majorCategory) {
+                    if (filters.majors) {
+                        return major.majorName === filters.majors && 
+                               major.majorCategory === filters.categoryMajors;
+                    } else {
+                        return major.majorCategory === filters.categoryMajors;
+                    }
+                }
+                return false;
+            });
+            if (hasCategoryMajor) {
+                matches.push(`Category: ${filters.categoryMajors}`);
+            }
+        }
+        
+        if (filters.ranking && Number(university.ranking) === Number(filters.ranking)) {
+            matches.push(`University Ranking: #${filters.ranking}`);
+        }
+        
+        if (filters.tuitionFee && Number(university.tuitionFee) === Number(filters.tuitionFee)) {
+            matches.push(`Tuition Fee: $${filters.tuitionFee.toLocaleString()}`);
+        }
+        
+        if (filters.rankingMajors && university.majors && Array.isArray(university.majors)) {
+            const hasRankingMajor = university.majors.some(major => {
+                if (typeof major === 'object' && major.majorRanking) {
+                    if (filters.majors) {
+                        return major.majorName === filters.majors && 
+                               Number(major.majorRanking) === Number(filters.rankingMajors);
+                    } else {
+                        return Number(major.majorRanking) === Number(filters.rankingMajors);
+                    }
+                }
+                return false;
+            });
+            if (hasRankingMajor) {
+                matches.push(`Major Ranking: #${filters.rankingMajors}`);
+            }
+        }
+        
+        if (filters.requirements && university.majors && Array.isArray(university.majors)) {
+            const hasRequirement = university.majors.some(major => {
+                if (typeof major === 'object' && major.majorRequirements && Array.isArray(major.majorRequirements)) {
+                    if (filters.majors && major.majorName !== filters.majors) {
+                        return false;
+                    }
+                    return major.majorRequirements.some(req => {
+                        if (typeof req === 'object' && req.type && req.value) {
+                            let requirementText = req.type;
+                            if (req.subItem) {
+                                requirementText += ` ${req.subItem}`;
+                            }
+                            requirementText += ` ${req.value}`;
+                            return requirementText === filters.requirements;
+                        }
+                        return req === filters.requirements;
+                    });
+                }
+                return false;
+            });
+            if (hasRequirement) {
+                matches.push(`Requirement: ${filters.requirements}`);
+            }
+        }
+        
+        return matches;
     };
 
     const DropdownFilter = ({ type, label, placeholder }) => {
@@ -893,8 +1060,8 @@ const ExploreColleges = () => {
     );
 
     const UniversityCard = ({ university }) => (
-        <div className="bg-white h-[27rem] flex flex-col justify-between items-center rounded-2xl border-1 border-gray2nd overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02]">
-            <div className="flex flex-col justify-between items-start gap-2">
+        <div className="bg-white h-full min-h-[27rem] flex flex-col justify-between items-center rounded-2xl border-1 border-gray2nd overflow-hidden hover:shadow-lg transition-all duration-300 ease-out hover:scale-[1.02]">
+            <div className="flex flex-col justify-between items-start gap-2 flex-grow">
                 <div className="relative w-full">
                     <img
                         src={university.image || '/placeholder-university.jpg'}
@@ -907,11 +1074,36 @@ const ExploreColleges = () => {
                     </div>
                 </div>
 
-                <div className="p-4 flex flex-col justify-between items-start gap-2">
-                    <div className="flex flex-col justify-between items-start gap-1">
+                <div className="p-4 flex flex-col justify-between items-start gap-2 flex-grow">
+                    <div className="flex flex-col justify-between items-start gap-1 flex-grow">
                         <h3 className="font-bold text-lg line-clamp-2">{university.name}</h3>
                         <p className="text-black font-sm font-semibold">{university.country}</p>
-                        <p className="text-xs font-reguler text-black line-clamp-5">{university.description}</p>
+                        <p className="text-xs font-reguler text-black line-clamp-3">{university.description}</p>
+                        
+                        {/* Match Criteria Section */}
+                        {(() => {
+                            const matches = getMatchCriteria(university);
+                            return matches.length > 0 && (
+                                <div className="w-full mt-3 pt-3 border-t border-gray-200">
+                                    <p className="text-xs font-semibold text-green-600 mb-2">✓ Matches your filters:</p>
+                                    <div className="flex flex-wrap gap-1">
+                                        {matches.slice(0, 2).map((match, index) => (
+                                            <span 
+                                                key={index}
+                                                className="inline-block bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full"
+                                            >
+                                                {match}
+                                            </span>
+                                        ))}
+                                        {matches.length > 2 && (
+                                            <span className="inline-block bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded-full">
+                                                +{matches.length - 2} more
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })()}
                     </div>
                 </div>
             </div>
@@ -1083,7 +1275,7 @@ const ExploreColleges = () => {
 
                                             <div className="w-full">
                                                 {/* Filters */}
-                                                <div className="flex flex-wrap justify-start items-center gap-2 w-fit">
+                                                <div className="flex flex-wrap justify-end items-center gap-2 w-fit">
                                                     <DropdownFilter
                                                         type="country"
                                                         label="Negara"
@@ -1098,6 +1290,11 @@ const ExploreColleges = () => {
                                                         type="majors"
                                                         label="Jurusan"
                                                         placeholder="Majors"
+                                                    />
+                                                    <DropdownFilter
+                                                        type="categoryMajors"
+                                                        label="Category Majors"
+                                                        placeholder="Category Majors"
                                                     />
                                                     <DropdownFilter
                                                         type="ranking"

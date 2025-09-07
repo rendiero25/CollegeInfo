@@ -19,6 +19,7 @@ import AuthDebugPanel from "./components/AuthDebugPanel.jsx"
 import DashboardAdmin from "./pages/DashboardAdmin.jsx"
 import ExploreColleges from "./pages/ExploreColleges.jsx"
 import ExploreMajors from "./pages/ExploreMajors.jsx"
+import MajorDetail from "./pages/MajorDetail.jsx"
 import ExploreScholarships from "./pages/ExploreScholarships.jsx"
 import UniversityProfile from "./pages/UniversityProfile.jsx"
 import ScholarshipProfile from "./pages/ScholarshipProfile.jsx"
@@ -157,6 +158,7 @@ const App = () => {
 
                     <Route path="/explore-colleges" element={<ExploreColleges />} />
                     <Route path="/explore-majors" element={<ExploreMajors />} />
+                    <Route path="/major/:universityId/:majorName" element={<MajorDetail />} />
                     <Route path="/university/:id" element={<UniversityProfile />} />
                     <Route path="/explore-scholarships" element={<ExploreScholarships />} />
                     <Route path="/scholarship/:id" element={<ScholarshipProfile />} />

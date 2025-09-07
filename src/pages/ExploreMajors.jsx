@@ -12,7 +12,7 @@ import {
     FaBookOpen,
     FaList
 } from 'react-icons/fa';
-import { FiSearch, FiStar, FiChevronDown, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiSearch, FiStar, FiChevronDown, FiChevronLeft, FiChevronRight, FiCheck, FiList } from 'react-icons/fi';
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'motion/react';
 import BannerBg from "../assets/images/contents/bannerexploremajors.png";
@@ -26,6 +26,7 @@ const ExploreMajors = () => {
     // Main state
     const [majorCategories, setMajorCategories] = useState([]);
     const [majorsData, setMajorsData] = useState(new Map()); // category -> majors map
+    const [allMajorsData, setAllMajorsData] = useState([]); // all majors with metadata
     const [universitiesData, setUniversitiesData] = useState(new Map()); // major -> universities map
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -43,11 +44,53 @@ const ExploreMajors = () => {
     
     // Sorting state
     const [sortOption, setSortOption] = useState('name-asc');
-    const [dropdownOpen, setDropdownOpen] = useState({ sort: false });
+    const [dropdownOpen, setDropdownOpen] = useState({ 
+        sort: false,
+        categoryMajors: false,
+        country: false,
+        university: false,
+        universityRanking: false,
+        tuitionFee: false,
+        programs: false,
+        rankingMajors: false,
+        requirements: false
+    });
+    
+    // Filter state
+    const [filters, setFilters] = useState({
+        categoryMajors: [],
+        country: '',
+        university: '',
+        universityRanking: '',
+        tuitionFee: '',
+        programs: [],
+        rankingMajors: [],
+        requirements: []
+    });
+    const [filterOptions, setFilterOptions] = useState({
+        categoryMajors: [],
+        countries: [],
+        universities: [],
+        universityRankings: [],
+        tuitionFees: [],
+        programs: [],
+        rankingMajors: [],
+        requirements: []
+    });
     
     // Refs
     const dropdownRefs = useRef({});
-    const dropdownOpenRef = useRef({ sort: false });
+    const dropdownOpenRef = useRef({ 
+        sort: false,
+        categoryMajors: false,
+        country: false,
+        university: false,
+        universityRanking: false,
+        tuitionFee: false,
+        programs: false,
+        rankingMajors: false,
+        requirements: false
+    });
 
     // Load major categories from metadata
     const loadMajorCategories = useCallback(async () => {
@@ -142,12 +185,196 @@ const ExploreMajors = () => {
                 majorsDataMap.set(category, Array.from(majorsSet).sort());
             });
 
+            // Create all majors list with detailed metadata (each major from each university)
+            const allMajors = [];
+            
+            snapshot.docs.forEach(doc => {
+                const data = doc.data();
+                const university = {
+                    id: doc.id,
+                    name: data.name || 'Unknown University',
+                    country: data.country || 'Unknown',
+                    ranking: data.ranking || 'N/A',
+                    image: typeof data.image === 'string' ? data.image : (data.image?.url || ''),
+                    url: data.url || '',
+                    website: data.website || ''
+                };
+
+                if (data.majors && Array.isArray(data.majors)) {
+                    data.majors.forEach(major => {
+                        let majorData = {
+                            majorName: '',
+                            majorCategory: 'Other',
+                            majorRanking: 'N/A',
+                            majorDescription: '',
+                            majorPrograms: [],
+                            majorRequirements: [],
+                            majorTuitionFee: '',
+                            majorUrl: ''
+                        };
+
+                        // Handle both old format (string) and new format (object)
+                        if (typeof major === 'string') {
+                            majorData.majorName = major;
+                        } else if (typeof major === 'object' && major.majorName) {
+                            majorData = {
+                                majorName: major.majorName || '',
+                                majorCategory: major.majorCategory || 'Other',
+                                majorRanking: major.majorRanking && !isNaN(Number(major.majorRanking)) ? Number(major.majorRanking) : 'N/A',
+                                majorDescription: major.majorDescription || '',
+                                majorPrograms: major.majorPrograms || [],
+                                majorRequirements: major.majorRequirements || [],
+                                majorTuitionFee: major.majorTuitionFee || '',
+                                majorUrl: major.majorUrl || ''
+                            };
+                        }
+
+                        if (majorData.majorName) {
+                            // Create unique major entry for each university
+                            allMajors.push({
+                                id: `${university.id}-${majorData.majorName.replace(/\s+/g, '-').toLowerCase()}`,
+                                ...majorData,
+                                university: university,
+                                country: university.country,
+                                universityName: university.name,
+                                universityId: university.id,
+                                universityUrl: university.url || university.website,
+                                universityRanking: university.ranking,
+                                universityTuitionFee: data.tuitionFee || 'N/A'
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Sort all majors by name
+            allMajors.sort((a, b) => a.majorName.localeCompare(b.majorName));
+
+            // Extract filter options from universities data
+            const categoryMajorsSet = new Set();
+            const majorsSet = new Set();
+            const programsSet = new Set();
+            const rankingMajorsSet = new Set();
+            const requirementsSet = new Set();
+
+            snapshot.docs.forEach(doc => {
+                const data = doc.data();
+                if (data.majors && Array.isArray(data.majors)) {
+                    data.majors.forEach(major => {
+                        if (typeof major === 'object' && major.majorName) {
+                            // Category majors
+                            if (major.majorCategory) {
+                                categoryMajorsSet.add(major.majorCategory);
+                            }
+                            
+                            // Majors
+                            majorsSet.add(major.majorName);
+                            
+                            // Programs
+                            if (major.majorPrograms && Array.isArray(major.majorPrograms)) {
+                                major.majorPrograms.forEach(program => {
+                                    if (typeof program === 'string') {
+                                        programsSet.add(program);
+                                    }
+                                });
+                            }
+                            
+                            // Ranking majors
+                            if (major.majorRanking && !isNaN(Number(major.majorRanking))) {
+                                const rankingNumber = Number(major.majorRanking);
+                                rankingMajorsSet.add(rankingNumber);
+                                console.log('Added ranking:', rankingNumber, 'for major:', major.majorName, 'at university:', data.name);
+                            } else {
+                                console.log('Skipped ranking for major:', major.majorName, 'ranking value:', major.majorRanking, 'type:', typeof major.majorRanking);
+                            }
+                            
+                            // Requirements
+                            if (major.majorRequirements && Array.isArray(major.majorRequirements)) {
+                                major.majorRequirements.forEach(req => {
+                                    if (typeof req === 'object' && req.type && req.value) {
+                                        let requirementText = req.type;
+                                        if (req.subItem) {
+                                            requirementText += ` ${req.subItem}`;
+                                        }
+                                        requirementText += ` ${req.value}`;
+                                        requirementsSet.add(requirementText);
+                                    } else if (typeof req === 'string' && req.trim()) {
+                                        requirementsSet.add(req.trim());
+                                    }
+                                });
+                            }
+                        } else if (typeof major === 'string') {
+                            majorsSet.add(major);
+                        }
+                    });
+                }
+            });
+
+            // Extract additional filter data
+            const countriesSet = new Set();
+            const universitiesSet = new Set();
+            const universityRankingsSet = new Set();
+            const tuitionFeesSet = new Set();
+            
+            snapshot.docs.forEach(doc => {
+                const data = doc.data();
+                
+                // Extract countries
+                if (data.country) {
+                    countriesSet.add(data.country);
+                }
+                
+                // Extract universities
+                if (data.name) {
+                    universitiesSet.add(data.name);
+                }
+                
+                // Extract university rankings
+                if (data.ranking !== null && data.ranking !== undefined && data.ranking !== '') {
+                    const normalizedRanking = Number(data.ranking);
+                    if (!isNaN(normalizedRanking) && normalizedRanking > 0) {
+                        universityRankingsSet.add(normalizedRanking);
+                    }
+                }
+                
+                // Extract tuition fees
+                if (data.tuitionFee !== null && data.tuitionFee !== undefined && data.tuitionFee !== '') {
+                    const normalizedTuitionFee = Number(data.tuitionFee);
+                    if (!isNaN(normalizedTuitionFee) && normalizedTuitionFee > 0) {
+                        tuitionFeesSet.add(normalizedTuitionFee);
+                    }
+                }
+            });
+
+            // Set filter options
+            setFilterOptions({
+                categoryMajors: Array.from(categoryMajorsSet).sort(),
+                countries: Array.from(countriesSet).sort(),
+                universities: Array.from(universitiesSet).sort(),
+                universityRankings: Array.from(universityRankingsSet).sort((a, b) => a - b),
+                tuitionFees: Array.from(tuitionFeesSet).sort((a, b) => a - b),
+                programs: Array.from(programsSet).sort(),
+                rankingMajors: Array.from(rankingMajorsSet).sort((a, b) => a - b),
+                requirements: Array.from(requirementsSet).sort()
+            });
+
+            console.log('Ranking Majors Options:', Array.from(rankingMajorsSet).sort((a, b) => a - b));
+            console.log('Sample major with ranking:', allMajors.find(m => m.majorRanking !== 'N/A'));
+            console.log('All majors sample (first 5):', allMajors.slice(0, 5).map(m => ({
+                name: m.majorName,
+                ranking: m.majorRanking,
+                type: typeof m.majorRanking,
+                university: m.universityName
+            })));
+
             setMajorCategories(categories);
             setMajorsData(majorsDataMap);
+            setAllMajorsData(allMajors);
             setUniversitiesData(universitiesMap);
             
             console.log('Loaded categories:', categories.length);
             console.log('Loaded majors data:', majorsDataMap);
+            console.log('Loaded all majors:', allMajors.length);
             console.log('Loaded universities data:', universitiesMap.size);
         } catch (err) {
             console.error('Error loading data:', err);
@@ -191,25 +418,150 @@ const ExploreMajors = () => {
         }
     }, [majorsData]);
 
-    const filterCategories = useCallback(() => {
-        let result = majorCategories;
+    const applySortingToMajors = useCallback((majorsArray, sortType) => {
+        const sortedMajors = [...majorsArray];
+        
+        switch (sortType) {
+            case 'name-asc':
+                return sortedMajors.sort((a, b) => a.majorName.localeCompare(b.majorName));
+            case 'name-desc':
+                return sortedMajors.sort((a, b) => b.majorName.localeCompare(a.majorName));
+            case 'majors-desc':
+                return sortedMajors.sort((a, b) => {
+                    const rankingA = a.majorRanking === 'N/A' ? 999 : parseInt(a.majorRanking);
+                    const rankingB = b.majorRanking === 'N/A' ? 999 : parseInt(b.majorRanking);
+                    return rankingA - rankingB; // Lower ranking number = better rank
+                });
+            case 'majors-asc':
+                return sortedMajors.sort((a, b) => {
+                    const rankingA = a.majorRanking === 'N/A' ? 999 : parseInt(a.majorRanking);
+                    const rankingB = b.majorRanking === 'N/A' ? 999 : parseInt(b.majorRanking);
+                    return rankingB - rankingA; // Higher ranking number = worse rank
+                });
+            default:
+                return sortedMajors;
+        }
+    }, []);
+
+    const filterMajors = useCallback(() => {
+        let result = allMajorsData;
         
         // Apply search filter
         if (searchTerm.trim()) {
-            result = majorCategories.filter(category =>
-                category.toLowerCase().includes(searchTerm.toLowerCase())
+            result = allMajorsData.filter(major =>
+                major.majorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                major.majorCategory.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                major.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                major.universityName.toLowerCase().includes(searchTerm.toLowerCase())
             );
             // Only log search if user is authenticated
             if (currentUser) {
-                logSearch(searchTerm, 'major-categories');
+                logSearch(searchTerm, 'majors');
             }
         }
         
+        // Apply filters based on major criteria
+        if (filters.categoryMajors && filters.categoryMajors.length > 0) {
+            result = result.filter(major => 
+                filters.categoryMajors.includes(major.majorCategory)
+            );
+        }
+        
+        // Apply country filter
+        if (filters.country && filters.country.trim()) {
+            result = result.filter(major => 
+                major.country === filters.country
+            );
+        }
+        
+        // Apply university filter
+        if (filters.university && filters.university.trim()) {
+            result = result.filter(major => 
+                major.universityName === filters.university
+            );
+        }
+        
+        // Apply university ranking filter
+        if (filters.universityRanking && filters.universityRanking.trim()) {
+            result = result.filter(major => 
+                major.universityRanking && Number(major.universityRanking) === Number(filters.universityRanking)
+            );
+        }
+        
+        // Apply tuition fee filter
+        if (filters.tuitionFee && filters.tuitionFee.trim()) {
+            result = result.filter(major => 
+                major.universityTuitionFee && Number(major.universityTuitionFee) === Number(filters.tuitionFee)
+            );
+        }
+        
+        if (filters.programs && filters.programs.length > 0) {
+            result = result.filter(major => {
+                return major.majorPrograms && major.majorPrograms.some(program =>
+                    filters.programs.includes(program)
+                );
+            });
+        }
+        
+        if (filters.rankingMajors && filters.rankingMajors.length > 0) {
+            console.log('=== RANKING MAJORS FILTER DEBUG ===');
+            console.log('Filter values:', filters.rankingMajors, 'Types:', filters.rankingMajors.map(v => typeof v));
+            console.log('Sample majors before ranking filter:', result.slice(0, 5).map(m => ({
+                name: m.majorName, 
+                ranking: m.majorRanking, 
+                type: typeof m.majorRanking,
+                university: m.universityName
+            })));
+            
+            result = result.filter(major => {
+                // Handle 'N/A' rankings
+                if (major.majorRanking === 'N/A' || major.majorRanking === null || major.majorRanking === undefined) {
+                    return false; // Don't include N/A rankings in numeric filters
+                }
+                
+                // Convert both values to numbers for consistent comparison
+                const majorRankingNum = Number(major.majorRanking);
+                if (isNaN(majorRankingNum)) {
+                    console.log('Invalid ranking value:', major.majorRanking, 'for major:', major.majorName);
+                    return false;
+                }
+                
+                // Check if any filter value matches
+                const matches = filters.rankingMajors.some(filterValue => {
+                    const filterNum = Number(filterValue);
+                    const isMatch = majorRankingNum === filterNum;
+                    if (isMatch) {
+                        console.log('✓ Match found:', {
+                            majorName: major.majorName, 
+                            majorRanking: major.majorRanking, 
+                            majorRankingNum, 
+                            filterValue: filterValue,
+                            filterNum
+                        });
+                    }
+                    return isMatch;
+                });
+                
+                return matches;
+            });
+            
+            console.log('Results after ranking filter:', result.length);
+            console.log('=== END RANKING MAJORS FILTER DEBUG ===');
+        }
+        
+        if (filters.requirements && filters.requirements.length > 0) {
+            result = result.filter(major => {
+                return major.majorRequirements && major.majorRequirements.some(req =>
+                    filters.requirements.includes(req)
+                );
+            });
+        }
+        
         // Apply sorting
-        result = applySorting(result, sortOption);
+        result = applySortingToMajors(result, sortOption);
         
         return result;
-    }, [majorCategories, searchTerm, sortOption, applySorting, logSearch, currentUser]);
+    }, [allMajorsData, searchTerm, sortOption, filters, applySortingToMajors, logSearch, currentUser]);
 
     // Event handlers
     const handleCategoryClick = (category) => {
@@ -248,6 +600,27 @@ const ExploreMajors = () => {
         }
     };
 
+    const handleMajorInfoClick = (major) => {
+        // Open major detail page in new tab
+        const url = `/major/${major.universityId}/${encodeURIComponent(major.majorName)}`;
+        window.open(url, '_blank');
+        
+        // Only log if user is authenticated
+        if (currentUser) {
+            log({
+                type: 'click',
+                targetType: 'major_detail',
+                targetId: major.id,
+                metadata: {
+                    majorName: major.majorName,
+                    universityName: major.universityName,
+                    majorCategory: major.majorCategory,
+                    openedInNewTab: true
+                }
+            });
+        }
+    };
+
     const handleUniversityClick = (universityId) => {
         // Only log if user is authenticated
         if (currentUser) {
@@ -277,6 +650,60 @@ const ExploreMajors = () => {
     };
 
     // Dropdown handlers
+    const handleDropdownToggle = useCallback((type) => {
+        try {
+            const newDropdownOpen = {
+                ...dropdownOpenRef.current,
+                [type]: !dropdownOpenRef.current[type]
+            };
+            dropdownOpenRef.current = newDropdownOpen;
+            setDropdownOpen(newDropdownOpen);
+        } catch (error) {
+            console.error('Error in handleDropdownToggle:', error);
+        }
+    }, []);
+
+    const handleFilterChange = useCallback((filterType, value) => {
+        console.log('Filter change:', filterType, '=', value, 'type:', typeof value);
+        
+        // Define which filters should be arrays (multiple selection)
+        const arrayFilters = ['categoryMajors', 'programs', 'rankingMajors', 'requirements'];
+        
+        if (arrayFilters.includes(filterType)) {
+            // Handle array filters (multiple selection)
+            if (value === '') {
+                // Clear filter
+                setFilters(prev => ({
+                    ...prev,
+                    [filterType]: []
+                }));
+            } else {
+                // Toggle selection
+                setFilters(prev => {
+                    const currentArray = prev[filterType] || [];
+                    const newArray = currentArray.includes(value)
+                        ? currentArray.filter(item => item !== value) // Remove if exists
+                        : [...currentArray, value]; // Add if doesn't exist
+                    
+                    console.log('Updated', filterType, ':', newArray);
+                    
+                    return {
+                        ...prev,
+                        [filterType]: newArray
+                    };
+                });
+            }
+        } else {
+            // Handle single selection filters
+            setFilters(prev => ({
+                ...prev,
+                [filterType]: value
+            }));
+        }
+        
+        setCurrentPage(1); // Reset to first page when filter changes
+    }, []);
+
     const handleSortChange = useCallback((sortType) => {
         setSortOption(sortType);
         
@@ -297,15 +724,6 @@ const ExploreMajors = () => {
             });
         }
     }, [log, currentUser]);
-
-    const handleDropdownToggle = useCallback((type) => {
-        const newDropdownOpen = {
-            ...dropdownOpenRef.current,
-            [type]: !dropdownOpenRef.current[type]
-        };
-        dropdownOpenRef.current = newDropdownOpen;
-        setDropdownOpen(newDropdownOpen);
-    }, []);
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -340,14 +758,14 @@ const ExploreMajors = () => {
         };
     }, []);
 
-    // Get filtered and sorted categories
-    const filteredCategories = filterCategories();
+    // Get filtered and sorted majors
+    const filteredMajors = filterMajors();
 
     // Pagination
-    const totalPages = Math.ceil(filteredCategories.length / categoriesPerPage);
+    const totalPages = Math.ceil(filteredMajors.length / categoriesPerPage);
     const startIndex = (currentPage - 1) * categoriesPerPage;
     const endIndex = startIndex + categoriesPerPage;
-    const displayedCategories = filteredCategories.slice(startIndex, endIndex);
+    const displayedMajors = filteredMajors.slice(startIndex, endIndex);
 
     const handlePageChange = (newPage) => {
         if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
@@ -384,6 +802,157 @@ const ExploreMajors = () => {
         return pages;
     };
 
+    // Get available options for each filter type
+    const getAvailableOptions = {
+        categoryMajors: filterOptions.categoryMajors || [],
+        country: filterOptions.countries || [],
+        university: filterOptions.universities || [],
+        universityRanking: filterOptions.universityRankings || [],
+        tuitionFee: filterOptions.tuitionFees || [],
+        programs: filterOptions.programs || [],
+        rankingMajors: filterOptions.rankingMajors || [],
+        requirements: filterOptions.requirements || []
+    };
+
+    // DropdownFilter component like ExploreColleges
+    const DropdownFilter = ({ type, label, placeholder }) => {
+        const availableOptions = getAvailableOptions[type] || [];
+        
+        // Add safety checks for state
+        const isOpen = dropdownOpen[type] || false;
+        const currentFilter = filters[type];
+        
+        // Determine display text based on filter type
+        const getDisplayText = () => {
+            if (Array.isArray(currentFilter)) {
+                if (currentFilter.length === 0) return placeholder;
+                if (currentFilter.length === 1) return currentFilter[0];
+                return `${currentFilter[0]} (+${currentFilter.length - 1} more)`;
+            } else {
+                return currentFilter || placeholder;
+            }
+        };
+        
+        const displayText = getDisplayText();
+        const hasSelection = Array.isArray(currentFilter) ? currentFilter.length > 0 : !!currentFilter;
+        
+        return (
+            <div className="" ref={el => dropdownRefs.current[type] = el}>
+                <div className="relative">
+                    <button
+                        onClick={() => handleDropdownToggle(type)}
+                        className="px-4 py-3 border border-gray2nd rounded-full bg-white flex justify-between items-center gap-8 hover:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary w-auto "
+                    >
+                        <span className={hasSelection ? 'text-gray-900' : 'text-gray-500'}>
+                            {displayText}
+                        </span>
+                        <FiChevronDown className={`transform transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    <AnimatePresence>
+                        {isOpen && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                                transition={{ duration: 0.15, ease: "easeOut" }}
+                                className="absolute z-50 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-60 overflow-hidden"
+                            >
+                                <div className="max-h-60 overflow-y-auto">
+                                    <button
+                                        onClick={() => {
+                                            handleFilterChange(type, '');
+                                            // Close dropdown for single selection filters
+                                            const arrayFilters = ['categoryMajors', 'programs', 'rankingMajors', 'requirements'];
+                                            if (!arrayFilters.includes(type)) {
+                                                const newDropdownOpen = {
+                                                    ...dropdownOpenRef.current,
+                                                    [type]: false
+                                                };
+                                                dropdownOpenRef.current = newDropdownOpen;
+                                                setDropdownOpen(newDropdownOpen);
+                                            }
+                                        }}
+                                        className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150"
+                                    >
+                                        Semua {label}
+                                    </button>
+                                    {availableOptions.length > 0 ? (
+                                        availableOptions.map((option, index) => {
+                                            // Handle different data types properly
+                                            let optionValue, optionDisplay;
+                                            
+                                            if (typeof option === 'string' || typeof option === 'number') {
+                                                // For ranking majors, keep as number; for others convert to string
+                                                if (type === 'rankingMajors' && typeof option === 'number') {
+                                                    optionValue = option; // Keep as number
+                                                    optionDisplay = option.toString();
+                                                } else {
+                                                    optionValue = option.toString();
+                                                    optionDisplay = option.toString();
+                                                }
+                                            } else if (typeof option === 'object' && option !== null) {
+                                                optionValue = option?.name || option?.value || 'Unknown';
+                                                optionDisplay = option?.name || option?.value || 'Unknown';
+                                            } else {
+                                                optionValue = 'Unknown';
+                                                optionDisplay = 'Unknown';
+                                            }
+                                            
+                                            // Check if this option is selected
+                                            const isSelected = Array.isArray(currentFilter) 
+                                                ? currentFilter.some(item => {
+                                                    // For ranking majors, compare numbers; for others compare strings
+                                                    if (type === 'rankingMajors') {
+                                                        return Number(item) === Number(optionValue);
+                                                    }
+                                                    return item === optionValue;
+                                                })
+                                                : currentFilter === optionValue;
+                                                
+                                            const arrayFilters = ['categoryMajors', 'programs', 'rankingMajors', 'requirements'];
+                                            const isArrayFilter = arrayFilters.includes(type);
+                                            
+                                            return (
+                                                <button
+                                                    key={`${type}-${index}-${optionValue}`}
+                                                    onClick={() => {
+                                                        handleFilterChange(type, optionValue);
+                                                        // Close dropdown for single selection filters
+                                                        if (!isArrayFilter) {
+                                                            const newDropdownOpen = {
+                                                                ...dropdownOpenRef.current,
+                                                                [type]: false
+                                                            };
+                                                            dropdownOpenRef.current = newDropdownOpen;
+                                                            setDropdownOpen(newDropdownOpen);
+                                                        }
+                                                    }}
+                                                    className={`w-full px-4 py-2 text-left hover:bg-gray-100 text-sm transition-colors duration-150 flex items-center justify-between ${
+                                                        isSelected ? 'bg-blue-50 text-blue-600 font-medium' : ''
+                                                    }`}
+                                                >
+                                                    <span>{optionDisplay}</span>
+                                                    {isSelected && isArrayFilter && (
+                                                        <FiCheck className="w-4 h-4 text-blue-600" />
+                                                    )}
+                                                </button>
+                                            );
+                                        })
+                                    ) : (
+                                        <div className="px-4 py-2 text-sm text-gray-500 italic">
+                                            No {label.toLowerCase()} available
+                                        </div>
+                                    )}
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+            </div>
+        );
+    };
+
     // Component for category skeleton loading
     const CategorySkeleton = () => (
         <div className="bg-white h-48 flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden animate-pulse">
@@ -400,8 +969,8 @@ const ExploreMajors = () => {
         const sortOptions = [
             { value: 'name-asc', label: '🔤 Name A-Z' },
             { value: 'name-desc', label: '🔤 Name Z-A' },
-            { value: 'majors-desc', label: '📚 Most Majors' },
-            { value: 'majors-asc', label: '📚 Least Majors' }
+            { value: 'majors-desc', label: '⭐ Best Ranking' },
+            { value: 'majors-asc', label: '⭐ Worst Ranking' }
         ];
 
         const currentSortLabel = sortOptions.find(option => option.value === sortOption)?.label || 'Sort by';
@@ -535,9 +1104,9 @@ const ExploreMajors = () => {
                             {/* Header Section */}
                             <div className="w-full flex flex-col xl:flex-row justify-between items-end gap-16">
                                 <div className="xl:w-1/2 flex flex-col justify-between items-start gap-2">
-                                    <h3 className="text-2xl sm:text-3xl text-black font-bold">Explore Major Categories</h3>
+                                    <h3 className="text-2xl sm:text-3xl text-black font-bold">Explore Academic Majors</h3>
                                     <h4 className="text-lg text-black font-normal 2xl:max-w-2xl">
-                                        Browse academic majors organized by category. Click on a category to see available majors, then click on a major to see universities offering it.
+                                        Discover individual majors from universities worldwide. Filter by country, university ranking, tuition fees, and more to find your perfect academic path.
                                     </h4>
                                     
                                     {/* Search Input */}
@@ -545,7 +1114,7 @@ const ExploreMajors = () => {
                                         <FiSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-lg" />
                                         <input
                                             type="text"
-                                            placeholder="Search major categories..."
+                                            placeholder="Search majors, universities, or countries..."
                                             value={searchTerm}
                                             onChange={(e) => setSearchTerm(e.target.value)}
                                             className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
@@ -553,40 +1122,142 @@ const ExploreMajors = () => {
                                     </div>
                                 </div>
 
-                                <div className="w-full xl:w-1/2">
-                                    <div className="flex flex-wrap justify-center xl:justify-end items-center gap-2">
-                                        <span className="text-sm text-gray-500">Sort by:</span>
-                                        <SortDropdown />
+                                <div className="w-full">
+                                    {/* Filters */}
+                                    <div className="flex flex-wrap justify-end items-center gap-2 w-fit">
+                                        <DropdownFilter
+                                            type="categoryMajors"
+                                            label="Category Majors"
+                                            placeholder="Category Majors"
+                                        />
+                                        <DropdownFilter
+                                            type="country"
+                                            label="Negara"
+                                            placeholder="Country"
+                                        />
+                                        <DropdownFilter
+                                            type="university"
+                                            label="University"
+                                            placeholder="University"
+                                        />
+                                        <DropdownFilter
+                                            type="universityRanking"
+                                            label="University Ranking"
+                                            placeholder="University Ranking"
+                                        />
+                                        <DropdownFilter
+                                            type="tuitionFee"
+                                            label="Tuition Fee"
+                                            placeholder="Tuition Fee"
+                                        />
+                                        <DropdownFilter
+                                            type="programs"
+                                            label="Program Studi"
+                                            placeholder="Programs"
+                                        />
+                                        <DropdownFilter
+                                            type="rankingMajors"
+                                            label="Ranking Majors"
+                                            placeholder="Ranking Majors"
+                                        />
+                                        <DropdownFilter
+                                            type="requirements"
+                                            label="Requirements"
+                                            placeholder="Requirements"
+                                        />
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Results and Sorting Info */}
-                            <div className="flex justify-between items-start gap-4 w-full">
+                            {/* Universities List Header */}
+                            <div className="flex flex-col md:flex-row justify-between gap-4 w-full items-start">
                                 <div className="flex flex-col justify-center items-start gap-1">
-                                    <h3 className="text-xl text-black font-bold">
-                                        {filteredCategories.length === 0 ? 'No categories found' : 
-                                         `${filteredCategories.length} categor${filteredCategories.length === 1 ? 'y' : 'ies'} found`}
-                                    </h3>
-                                    {searchTerm && (
-                                        <p className="text-sm text-gray-600">
-                                            Search results for "{searchTerm}"
+                                    <h4 className="text-lg text-black font-semibold">Majors</h4>
+
+                                    <p className="text-gray-600 text-sm">
+                                        Showing {startIndex + 1} to {Math.min(endIndex, filteredMajors.length)} of {filteredMajors.length} majors
+                                    </p>
+
+                                    {sortOption !== 'name-asc' && (
+                                        <p className="text-blue-600 text-xs">
+                                            Sorted by: {(() => {
+                                                const currentSort = [
+                                                    { value: 'name-asc', label: 'Name A-Z' },
+                                                    { value: 'name-desc', label: 'Name Z-A' },
+                                                    { value: 'majors-desc', label: 'Best Major Ranking First' },
+                                                    { value: 'majors-asc', label: 'Worst Major Ranking First' }
+                                                ].find(option => option.value === sortOption);
+                                                return currentSort ? currentSort.label : 'Unknown';
+                                            })()}
                                         </p>
                                     )}
                                 </div>
+
+                                <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-2 text-gray-600">
+                                        <FiList className="w-4 h-4" />
+                                        <span className="text-sm font-medium">Sort by:</span>
+                                    </div>
+                                    <SortDropdown />
+                                </div>
                             </div>
 
-                            {/* Categories Grid */}
-                            {filteredCategories.length === 0 ? (
+                            {/* Active Filters Display */}
+                            {(Object.values(filters).some(filter => filter && (Array.isArray(filter) ? filter.length > 0 : filter.trim())) || searchTerm) && (
+                                <div className="flex flex-wrap gap-2 w-full">
+                                    {searchTerm && (
+                                        <div className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm flex items-center gap-2">
+                                            <span>Search: "{searchTerm}"</span>
+                                            <button 
+                                                onClick={() => setSearchTerm('')}
+                                                className="hover:bg-blue-200 rounded-full p-1"
+                                            >
+                                                <FaTimes className="text-xs" />
+                                            </button>
+                                        </div>
+                                    )}
+                                    {Object.entries(filters).map(([filterType, filterValue]) => {
+                                        // Handle both array and string filters
+                                        const hasValue = Array.isArray(filterValue) ? filterValue.length > 0 : filterValue && filterValue.trim();
+                                        if (!hasValue) return null;
+                                        
+                                        const displayName = filterType === 'categoryMajors' ? 'Category Major' :
+                                                          filterType === 'country' ? 'Country' :
+                                                          filterType === 'university' ? 'University' :
+                                                          filterType === 'universityRanking' ? 'University Ranking' :
+                                                          filterType === 'tuitionFee' ? 'Tuition Fee' :
+                                                          filterType === 'programs' ? 'Programs' :
+                                                          filterType === 'rankingMajors' ? 'Ranking Majors' :
+                                                          filterType === 'requirements' ? 'Requirements' : filterType;
+                                        
+                                        const displayValue = Array.isArray(filterValue) ? `${filterValue.length} selected` : filterValue;
+                                        
+                                        // return (
+                                        //     <div key={filterType} className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm flex items-center gap-2">
+                                        //         <span>{displayName}: {displayValue}</span>
+                                        //         <button 
+                                        //             onClick={() => handleFilterChange(filterType, Array.isArray(filterValue) ? [] : '')}
+                                        //             className="hover:bg-green-200 rounded-full p-1"
+                                        //         >
+                                        //             <FaTimes className="text-xs" />
+                                        //         </button>
+                                        //     </div>
+                                        // );
+                                    })}
+                                </div>
+                            )}
+
+                            {/* Majors Grid */}
+                            {filteredMajors.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-16 w-full">
                                     <FaBookOpen className="text-6xl text-gray-300 mb-4" />
                                     <h3 className="text-xl font-semibold text-gray-600 mb-2">
-                                        {searchTerm ? 'No categories match your search' : 'No categories found'}
+                                        {searchTerm ? 'No majors match your search' : 'No majors found'}
                                     </h3>
                                     <p className="text-gray-500 text-center max-w-md">
                                         {searchTerm 
-                                            ? 'Try adjusting your search terms or browse all categories.'
-                                            : 'No major categories are available at the moment.'
+                                            ? 'Try adjusting your search terms or browse all majors.'
+                                            : 'No majors are available at the moment.'
                                         }
                                     </p>
                                     {searchTerm && (
@@ -600,39 +1271,76 @@ const ExploreMajors = () => {
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-5 gap-6 mb-8 w-full">
-                                    {displayedCategories.map((category, index) => {
-                                        const majorCount = majorsData.get(category)?.length || 0;
-                                        
+                                    {displayedMajors.map((major, index) => {
+                                        // Truncate description to 2 lines (approximately 100 characters)
+                                        const truncatedDescription = major.majorDescription 
+                                            ? (major.majorDescription.length > 100 
+                                                ? major.majorDescription.substring(0, 100) + '...' 
+                                                : major.majorDescription)
+                                            : 'No description available';
+
                                         return (
                                             <motion.div
-                                                key={category}
+                                                key={major.id}
                                                 initial={{ opacity: 0, y: 20 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 transition={{ delay: index * 0.05 }}
-                                                className="bg-white h-48 flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 group"
-                                                onClick={() => handleCategoryClick(category)}
+                                                className="bg-white h-80 flex flex-col justify-between items-center rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 group"
                                             >
-                                                <div className="flex flex-col justify-between items-center gap-2 w-full h-full p-4">
-                                                    <div className="size-10 bg-secondary rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                                                        <FaGraduationCap className="text-white text-lg" />
+                                                <div className="flex flex-col justify-between items-center gap-3 w-full h-full p-4">
+                                                    <div className="size-12 bg-secondary rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                                                        <FaGraduationCap className="text-white text-xl" />
                                                     </div>
                                                     
-                                                    <div className="text-center">
-                                                        <h3 className="text-md font-bold text-gray-800 mb-1 group-hover:text-blue-600 transition-colors duration-300">
-                                                            {category}
+                                                    <div className="text-center flex-1 flex flex-col justify-between w-full">
+                                                        {/* Major Name */}
+                                                        <h3 className="text-sm font-bold text-gray-800 mb-2 group-hover:text-blue-600 transition-colors duration-300 leading-tight">
+                                                            {major.majorName}
                                                         </h3>
-                                                        <div className="flex items-center justify-center gap-2 text-gray-600 text-sm">
-                                                            <FaList className="text-xs" />
-                                                            <span>{majorCount} major{majorCount !== 1 ? 's' : ''}</span>
+                                                        
+                                                        <div className="space-y-2 text-xs flex-1">
+                                                            {/* Major Ranking */}
+                                                            {major.majorRanking && major.majorRanking !== 'N/A' && (
+                                                                <div className="flex items-center justify-center gap-1 text-orange-600">
+                                                                    <FiStar className="text-xs" />
+                                                                    <span className="font-medium">Ranking: {major.majorRanking}</span>
+                                                                </div>
+                                                            )}
+
+                                                            {/* University Name */}
+                                                            <div className="flex items-center justify-center gap-1 text-blue-600">
+                                                                <FaUniversity className="text-xs" />
+                                                                <span className="font-medium text-center line-clamp-1">{major.universityName}</span>
+                                                            </div>
+                                                            
+                                                            {/* Country */}
+                                                            <div className="flex items-center justify-center gap-1 text-green-600">
+                                                                <span className="text-xs">🌍</span>
+                                                                <span className="font-medium">{major.country}</span>
+                                                            </div>
+                                                            
+                                                            {/* Major Category */}
+                                                            <div className="flex items-center justify-center gap-1 text-purple-600">
+                                                                <FaList className="text-xs" />
+                                                                <span className="font-medium">{major.majorCategory}</span>
+                                                            </div>
+                                                            
+                                                            {/* Description */}
+                                                            <div className="text-gray-600 text-xs leading-relaxed px-2">
+                                                                <p className="line-clamp-2">{truncatedDescription}</p>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
                                                 
-                                                <div className="w-full bg-secondary cursor-pointer text-white text-center py-3 group-hover:from-blue-600 group-hover:to-purple-700 transition-all duration-300">
-                                                    <span className="text-sm font-medium flex items-center justify-center gap-2">
-                                                        View Majors <FaChevronRight className="text-xs" />
+                                                <button
+                                                    onClick={() => handleMajorInfoClick(major)}
+                                                    className="w-full bg-secondary hover:bg-blue-600 text-white text-center py-3 transition-all duration-300"
+                                                >
+                                                    <span className="text-sm cursor-pointer font-medium flex items-center justify-center gap-2">
+                                                        See Major Info <FaChevronRight className="text-xs" />
                                                     </span>
-                                                </div>
+                                                </button>
                                             </motion.div>
                                         );
                                     })}
@@ -643,7 +1351,7 @@ const ExploreMajors = () => {
                             <div className="flex flex-col items-center gap-4 w-full">
                                 {/* Pagination Info */}
                                 <div className="text-sm text-gray-500">
-                                    Showing {startIndex + 1} to {Math.min(endIndex, filteredCategories.length)} of {filteredCategories.length} categories
+                                    Showing {startIndex + 1} to {Math.min(endIndex, filteredMajors.length)} of {filteredMajors.length} majors
                                 </div>
 
                                 {/* Pagination Controls */}
@@ -660,7 +1368,7 @@ const ExploreMajors = () => {
                                         <button
                                             key={pageNum}
                                             onClick={() => handlePageChange(pageNum)}
-                                            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                                            className={`px-4 py-2 cursor-pointer rounded-lg font-medium transition-colors ${
                                                 pageNum === currentPage
                                                     ? 'bg-blue-500 text-white'
                                                     : 'border border-gray-300 hover:bg-gray-50'
@@ -673,7 +1381,7 @@ const ExploreMajors = () => {
                                     <button
                                         onClick={() => handlePageChange(currentPage + 1)}
                                         disabled={currentPage === totalPages}
-                                        className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="p-2 cursor-pointer rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         <FiChevronRight />
                                     </button>
