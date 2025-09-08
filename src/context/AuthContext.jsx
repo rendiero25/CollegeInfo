@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { auth, db } from '../firebase/config';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 
 // Create the context first
 const AuthContext = createContext();
@@ -13,88 +13,144 @@ export const useAuth = () => {
 const AuthProvider = ({ children }) => {
     const [currentUser, setCurrentUser] = useState(null);
     const [userRole, setUserRole] = useState(null);
+    const [userData, setUserData] = useState(null);
     const [loading, setLoading] = useState(true);
+    
+    // Use refs to track listeners and prevent duplicates
+    const userDataUnsubscribeRef = useRef(null);
+    const currentUidRef = useRef(null);
 
+    // Auth state listener (only once)
     useEffect(() => {
+        console.log('🔥 AuthContext - Setting up auth state listener');
+        
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
+                console.log('🔍 AuthContext - User authenticated:', user.uid);
                 setCurrentUser(user);
-
-                // Get user role from Firestore
-                try {
-                    // First check if user is admin
-                    const adminDoc = await getDoc(doc(db, 'admins', user.uid));
-                    if (adminDoc.exists()) {
-                        setUserRole('admin');
-                    } else {
-                        // Check users collection for role
-                        const userDoc = await getDoc(doc(db, 'users', user.uid));
-                        if (userDoc.exists()) {
-                            const userData = userDoc.data();
-                            console.log('🔍 AuthContext - User data from Firestore:', userData);
-                            console.log('🔍 AuthContext - User role from data:', userData.role);
-                            console.log('🔍 AuthContext - User email:', userData.email);
-                            
-                            // Use the actual role from user document (student, parent, etc.)
-                            const userRole = userData.role || 'student';
-                            console.log('🔍 AuthContext - Final role assigned:', userRole);
-                            
-                            // Special logging for parent role detection
-                            if (userRole === 'parent') {
-                                console.log('🔍 AuthContext - ✅ PARENT ROLE DETECTED!');
-                                console.log('🔍 AuthContext - This user should redirect to /dashboard-parent');
-                                console.log('🔍 AuthContext - Current URL:', window.location.pathname);
-                                
-                                // Enhanced parent role debugging
-                                if (window.location.pathname.includes('dashboard-student')) {
-                                    console.log('🚨 AuthContext - PARENT USER ON STUDENT DASHBOARD - THIS IS THE BUG!');
-                                    console.log('🔍 AuthContext - Possible causes:');
-                                    console.log('   1. AuthContext loaded after initial redirect');
-                                    console.log('   2. Race condition between SignIn and AuthContext');
-                                    console.log('   3. SignIn.jsx checkUserRole returning wrong value');
-                                    console.log('💡 AuthContext - Run debugCompleteAuthFlow() in console for detailed analysis');
-                                }
-                            }
-                            
-                            setUserRole(userRole);
-                        } else {
-                            console.log('🔍 AuthContext - User not found in Firestore, defaulting to student');
-                            console.log('🔍 AuthContext - User UID:', user.uid);
-                            console.log('🔍 AuthContext - User email:', user.email);
-                            console.log('🚨 AuthContext - MISSING USER DOCUMENT - This could be the root cause!');
-                            setUserRole('student'); // Default role for new users
-                        }
-                    }
-                } catch (error) {
-                    console.error('Error fetching user role:', error);
-                    
-                    // Handle specific Firebase errors
-                    if (error.code === 'permission-denied') {
-                        console.warn('Permission denied when fetching user role. This usually means Firebase Security Rules need to be updated.');
-                        console.warn('Please check Firebase Console > Firestore > Rules');
-                    } else if (error.code === 'unavailable') {
-                        console.warn('Firebase service unavailable. Using default role.');
-                    } else if (error.code === 'failed-precondition') {
-                        console.warn('Firebase client is offline. Using default role.');
-                    }
-                    
-                    setUserRole('student'); // Default role on error
-                }
+                setLoading(false);
             } else {
+                console.log('🔍 AuthContext - User signed out');
                 setCurrentUser(null);
                 setUserRole(null);
+                setUserData(null);
+                setLoading(false);
+                
+                // Clear current UID ref
+                currentUidRef.current = null;
+                
+                // Cleanup user data listener if exists
+                if (userDataUnsubscribeRef.current) {
+                    userDataUnsubscribeRef.current();
+                    userDataUnsubscribeRef.current = null;
+                }
             }
-            setLoading(false);
         });
 
-        return unsubscribe;
+        return () => {
+            console.log('🧹 AuthContext - Cleaning up auth state listener');
+            unsubscribe();
+        };
     }, []);
+
+    // User data listener (triggered only when UID changes)
+    useEffect(() => {
+        if (!currentUser?.uid) {
+            return;
+        }
+
+        // Prevent duplicate listeners for same UID
+        if (currentUidRef.current === currentUser.uid) {
+            return;
+        }
+
+        console.log('🔍 AuthContext - Setting up user data listener for UID:', currentUser.uid);
+        
+        // Cleanup previous listener if exists
+        if (userDataUnsubscribeRef.current) {
+            console.log('🧹 AuthContext - Cleaning up previous user data listener');
+            userDataUnsubscribeRef.current();
+        }
+
+        // Update current UID ref
+        currentUidRef.current = currentUser.uid;
+
+        // Initial role check (async)
+        const checkInitialRole = async () => {
+            try {
+                // First check if user is admin
+                const adminDoc = await getDoc(doc(db, 'admins', currentUser.uid));
+                if (adminDoc.exists()) {
+                    console.log('✅ AuthContext - Admin user detected');
+                    setUserRole('admin');
+                    return;
+                }
+
+                // Check users collection for role
+                const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    console.log('🔍 AuthContext - User data loaded:', userData);
+                    setUserData(userData);
+                    setUserRole(userData.role || 'student');
+                } else {
+                    console.log('⚠️ AuthContext - User document not found, defaulting to student');
+                    setUserRole('student');
+                }
+            } catch (error) {
+                console.error('❌ AuthContext - Error in initial role check:', error);
+                setUserRole('student');
+            }
+        };
+
+        checkInitialRole();
+
+        // Set up real-time listener for user document
+        const userDocRef = doc(db, 'users', currentUser.uid);
+        userDataUnsubscribeRef.current = onSnapshot(
+            userDocRef,
+            (userDoc) => {
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    console.log('� AuthContext - User data updated in real-time:', userData);
+                    setUserData(userData);
+                    setUserRole(userData.role || 'student');
+                } else {
+                    console.log('⚠️ AuthContext - User document not found in real-time update');
+                    setUserData(null);
+                    setUserRole('student');
+                }
+            },
+            (error) => {
+                console.error('❌ AuthContext - Error in user data listener:', error);
+                
+                // Handle specific errors gracefully
+                if (error.message.includes('Target ID already exists')) {
+                    console.warn('🔄 AuthContext - Listener conflict detected, retrying...');
+                    return;
+                }
+                
+                // For other errors, fallback to student role
+                setUserRole('student');
+            }
+        );
+
+        // Cleanup function
+        return () => {
+            console.log('🧹 AuthContext - Cleaning up user data listener for UID:', currentUser.uid);
+            if (userDataUnsubscribeRef.current) {
+                userDataUnsubscribeRef.current();
+                userDataUnsubscribeRef.current = null;
+            }
+        };
+    }, [currentUser?.uid]); // Only depend on UID changes
 
     const logout = async () => {
         try {
             await signOut(auth);
             setCurrentUser(null);
             setUserRole(null);
+            setUserData(null);
         } catch (error) {
             console.error('Error signing out:', error);
             throw error;
@@ -104,6 +160,7 @@ const AuthProvider = ({ children }) => {
     const value = {
         currentUser,
         userRole,
+        userData,
         loading,
         logout,
     };

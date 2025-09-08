@@ -1,7 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
-import { doc, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase/config.js";
 import NotificationDropdown from "./NotificationDropdown.jsx";
 
 import LogoPear from "../assets/pear/PEAR_LOGO.png"
@@ -14,64 +12,14 @@ import { BiLogOut } from "react-icons/bi";
 import { FaUserShield } from "react-icons/fa";
 
 const Header = ({ onOpenChat }) => {
-
     const [isOpen, setIsOpen] = useState(false);
-    const [userData, setUserData] = useState(null);
+    
     const toggleMenu = () => {setIsOpen(true)}
     const closeMenu = () => {setIsOpen(false)}
 
     const navigate = useNavigate();
     const location = useLocation();
-    const { currentUser, userRole, logout, loading } = useAuth();
-
-    // Fetch user data when currentUser changes with real-time updates
-    useEffect(() => {
-        let unsubscribe = null;
-
-        if (currentUser) {
-            try {
-                // Set up real-time listener for user document
-                const userDocRef = doc(db, "users", currentUser.uid);
-                unsubscribe = onSnapshot(userDocRef, (userDoc) => {
-                    if (userDoc.exists()) {
-                        setUserData(userDoc.data());
-                        console.log('Header: User data updated in real-time', userDoc.data());
-                    } else {
-                        setUserData(null);
-                    }
-                }, (error) => {
-                    console.error("Error listening to user data:", error);
-                    
-                    // Handle specific Firebase errors gracefully
-                    if (error.code === 'permission-denied') {
-                        console.warn('Permission denied when fetching user data. Please check if you are signed in and Firebase Security Rules are configured properly.');
-                        // Show user-friendly message
-                        if (window.location.pathname.includes('dashboard')) {
-                            console.warn('Redirecting to login due to permission error...');
-                        }
-                    } else if (error.code === 'unavailable') {
-                        console.warn('Firebase service unavailable. Retrying later...');
-                    }
-                    
-                    // Set userData to null on error to prevent UI issues
-                    setUserData(null);
-                });
-            } catch (error) {
-                console.error("Error setting up user data listener:", error);
-                setUserData(null);
-            }
-        } else {
-            setUserData(null);
-        }
-
-        // Cleanup function to unsubscribe from listener
-        return () => {
-            if (unsubscribe) {
-                unsubscribe();
-                console.log('Header: Unsubscribed from user data listener');
-            }
-        };
-    }, [currentUser]);
+    const { currentUser, userRole, userData, logout, loading } = useAuth();
 
     const handleSignOut = async () => {
         try {

@@ -262,10 +262,16 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
     useEffect(() => {
         if (!chatId) return;
 
+        let isSubscribed = true; // Flag to prevent state updates after cleanup
+        console.log('ChatWidget: Setting up messages listener for chatId:', chatId);
+
         const messagesRef = collection(db, 'chats', chatId, 'messages');
         const q = query(messagesRef, orderBy('timestamp', 'asc'));
 
         const unsubscribe = onSnapshot(q, (snapshot) => {
+            // Only update state if component is still mounted
+            if (!isSubscribed) return;
+            
             const messagesData = [];
             snapshot.forEach((doc) => {
                 messagesData.push({
@@ -279,9 +285,28 @@ const ChatWidget = ({ forceOpen = false, onOpenChange }) => {
             if (isOpen) {
                 markMessagesAsSeen(messagesData);
             }
+        }, (error) => {
+            // Only handle error if component is still mounted
+            if (!isSubscribed) return;
+            
+            console.error("Unexpected chat listener error:", error);
+            
+            // Handle listener conflicts gracefully
+            if (error.message.includes('Target ID already exists')) {
+                console.warn('ChatWidget: Listener conflict detected, cleaning up...');
+                return;
+            }
         });
 
-        return () => unsubscribe();
+        return () => {
+            isSubscribed = false; // Prevent any pending state updates
+            try {
+                unsubscribe();
+                console.log('ChatWidget: Successfully unsubscribed from messages listener');
+            } catch (error) {
+                console.warn('ChatWidget: Error during unsubscribe:', error);
+            }
+        };
     }, [chatId, isOpen, markMessagesAsSeen]);
 
     // Send message

@@ -1,15 +1,14 @@
-import { useState } from "react";
-import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db, ensureConnection, retryFirebaseOperation } from "../firebase/config.js";
+import { useState, useEffect } from "react";
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { auth, ensureConnection } from "../firebase/config.js";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 
 import SignInImg from "../assets/pear/welcome-back.png";
 
 const SignIn = () => {
-
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [keepSignedIn, setKeepSignedIn] = useState(false);
@@ -17,83 +16,30 @@ const SignIn = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const navigate = useNavigate();
+    
+    // Use AuthContext for user data and role - no local role checking
+    const { currentUser, userRole, userData } = useAuth();
 
-    // Function to check if user is admin
-    const checkUserRole = async (uid) => {
-        try {
-            console.log("Checking admin role for UID:", uid);
-
-            // Ensure Firebase connection for hosting
-            await ensureConnection();
-
-            // Check if UID exists in admins collection with retry
-            const adminData = await retryFirebaseOperation(async () => {
-                const adminDocRef = doc(db, "admins", uid);
-                const adminDoc = await getDoc(adminDocRef);
-                return adminDoc.exists() ? adminDoc.data() : null;
-            });
-
-            if (adminData) {
-                console.log("User is admin:", adminData);
-                return 'admin';
-            } else {
-                console.log("User is not admin, checking users collection...");
-
-                // Check if user exists in users collection and get actual role with retry
-                const userData = await retryFirebaseOperation(async () => {
-                    const userDocRef = doc(db, "users", uid);
-                    const userDoc = await getDoc(userDocRef);
-                    return userDoc.exists() ? userDoc.data() : null;
-                });
-
-                if (userData) {
-                    console.log("🔍 SignIn - User found in users collection:", userData);
-                    console.log("🔍 SignIn - User role from data:", userData.role);
-                    // Return actual role from user document (student, parent, etc.)
-                    return userData.role || 'student';
-                } else {
-                    console.log("🔍 SignIn - User not found in users collection, treating as student");
-                    return 'student';
-                }
-            }
-        } catch (error) {
-            console.error("Error checking user role:", error);
-            // Default to student if there's an error
-            return 'student';
-        }
-    };
-
-    // Function to handle successful authentication
-    const handleAuthSuccess = async (user) => {
-        try {
-            console.log("Authentication successful for user:", user.uid);
-
-            // First, check if email is verified
-            await user.reload(); // Reload to get latest verification status
-            const currentUser = auth.currentUser;
+    // Handle navigation after authentication based on AuthContext data
+    useEffect(() => {
+        if (currentUser && userRole && !loading) {
+            console.log("🔍 SignIn - AuthContext data available:", { userRole, hasUserData: !!userData });
             
-            if (currentUser && !currentUser.emailVerified) {
-                console.log("Email not verified, signing out user");
-                await signOut(auth);
+            // Check email verification
+            if (!currentUser.emailVerified) {
+                console.log("Email not verified, requiring verification");
                 setError("Please verify your email before signing in. Check your inbox for the verification link.");
                 
-                // Optionally redirect to verify email page
                 setTimeout(() => {
                     navigate("/verify-email", {
                         state: {
-                            email: user.email,
+                            email: currentUser.email,
                             message: "Please verify your email address to continue."
                         }
                     });
                 }, 2000);
                 return;
             }
-
-            // Check user role and onboarding status
-            const userRole = await checkUserRole(user.uid);
-            console.log("🔍 SignIn - User role determined:", userRole);
-            console.log("🔍 SignIn - User UID:", user.uid);
-            console.log("🔍 SignIn - User email:", user.email);
 
             // Admin users skip onboarding check
             if (userRole === 'admin') {
@@ -102,16 +48,8 @@ const SignIn = () => {
                 return;
             }
 
-            // Check if user has completed onboarding (only for non-admin users)
-            const userData = await retryFirebaseOperation(async () => {
-                const userDocRef = doc(db, 'users', user.uid);
-                const userDoc = await getDoc(userDocRef);
-                return userDoc.exists() ? userDoc.data() : null;
-            });
-            
-            let onboardingCompleted = false;
+            // Check if onboarding is completed for non-admin users
             if (userData) {
-                // Check if Section A and Section B data are complete (onboarding requirement)
                 const sectionAComplete = userData.name && userData.phone && userData.role;
                 const sectionBComplete = userData.collegeGoals && 
                                        Array.isArray(userData.collegeGoals) && 
@@ -120,34 +58,46 @@ const SignIn = () => {
                                        userData.collegeGoals[0].desiredRegion && 
                                        userData.collegeGoals[0].targetCountry;
                 
-                onboardingCompleted = sectionAComplete && sectionBComplete;
+                const onboardingCompleted = sectionAComplete && sectionBComplete;
                 
-                console.log("🔍 SignIn - Section A complete:", sectionAComplete);
-                console.log("🔍 SignIn - Section B complete:", sectionBComplete);
-                console.log("🔍 SignIn - Onboarding completed:", onboardingCompleted);
-            }
+                console.log("🔍 SignIn - Onboarding check:", { sectionAComplete, sectionBComplete, onboardingCompleted });
 
-            // If onboarding not completed, redirect to onboarding
-            if (!onboardingCompleted) {
-                console.log("⚠️ SignIn - Onboarding not completed, redirecting to onboarding page");
+                if (!onboardingCompleted) {
+                    console.log("⚠️ SignIn - Onboarding not completed, redirecting to onboarding page");
+                    navigate("/onboarding");
+                    return;
+                }
+
+                // Redirect based on role after onboarding is completed
+                if (userRole === 'student') {
+                    console.log("✅ SignIn - Redirecting to student dashboard");
+                    navigate("/dashboard-student");
+                } else if (userRole === 'parent') {
+                    console.log("✅ SignIn - Redirecting to parent dashboard");
+                    navigate("/dashboard-parent");
+                } else {
+                    console.log("⚠️ SignIn - Unknown role, redirecting to student dashboard (default)");
+                    navigate("/dashboard-student");
+                }
+            } else if (userRole !== 'admin') {
+                // No user data found for non-admin user, redirect to onboarding
+                console.log("⚠️ SignIn - No user data found, redirecting to onboarding");
                 navigate("/onboarding");
-                return;
             }
+        }
+    }, [currentUser, userRole, userData, navigate, loading]);
 
-            // Redirect based on role after onboarding is completed
-            if (userRole === 'student') {
-                console.log("✅ SignIn - Redirecting to student dashboard");
-                navigate("/dashboard-student");
-            } else if (userRole === 'parent') {
-                console.log("✅ SignIn - Redirecting to parent dashboard");
-                navigate("/dashboard-parent");
-            } else {
-                console.log("⚠️ SignIn - Unknown role, redirecting to student dashboard (default)");
-                navigate("/dashboard-student");
-            }
+    // Simplified authentication handler - no role checking
+    const handleAuthSuccess = async (user) => {
+        try {
+            console.log("Authentication successful for user:", user.uid);
+            // Just ensure connection and let AuthContext handle the rest
+            await ensureConnection();
+            // AuthContext will automatically fetch user data and role
+            // The useEffect above will handle navigation once data is available
         } catch (error) {
-            console.error("Error handling auth success:", error);
-            setError("Failed to determine user role. Please try again.");
+            console.error("Error in auth success handler:", error);
+            setError("Authentication failed. Please try again.");
         }
     };
 
@@ -208,66 +158,32 @@ const SignIn = () => {
             const provider = new GoogleAuthProvider();
             console.log("Attempting Google sign in...");
 
-            const result = await retryFirebaseOperation(async () => {
-                return await signInWithPopup(auth, provider);
-            });
-            
+            const result = await signInWithPopup(auth, provider);
             console.log("Google sign in successful:", result.user.uid);
 
-            // Check if user document exists in Firestore with retry
-            console.log("Checking if user document exists...");
-            const userData = await retryFirebaseOperation(async () => {
-                const userRef = doc(db, "users", result.user.uid);
-                const userDoc = await getDoc(userRef);
-                return userDoc.exists() ? userDoc.data() : null;
-            });
-
-            if (!userData) {
-                // User has never registered before, sign them out and redirect to signup
-                console.log("User document not found - user needs to sign up first");
-                await signOut(auth);
-                
-                setError("Please sign up first and choose your profile (Student or Parent) before signing in with Google.");
-                
-                // Redirect to signup page after 3 seconds
-                setTimeout(() => {
-                    navigate("/signup", {
-                        state: {
-                            message: "Please complete your registration by choosing Student or Parent profile",
-                            googleEmail: result.user.email
-                        }
-                    });
-                }, 3000);
-                
-                return;
-            }
-
-            // User document exists, proceed with normal sign in
-            console.log("User document found, proceeding with sign in");
-            
-            // Handle authentication success with the existing user data
+            // Let AuthContext handle user data fetching and role determination
             await handleAuthSuccess(result.user);
 
         } catch (error) {
             console.error("Google sign in error:", error);
 
-            // Don't show error if user intentionally closed the popup
-            if (error.code === 'auth/popup-closed-by-user') {
-                console.log("User cancelled Google sign-in");
-                // Don't show error message
-            } else if (error.code === 'auth/popup-blocked') {
-                setError("Popup was blocked. Please allow popups for this site and try again.");
-            } else if (error.code === 'auth/cancelled-popup-request') {
-                console.log("Popup request was cancelled");
-                // Don't show error message
-            } else if (error.message.includes('offline') || error.message.includes('network')) {
-                // Hosting connectivity issues
-                setError("Connection issue detected. Please check your internet connection and try again.");
-                console.error("Firebase hosting connectivity issue:", error);
-            } else {
-                // Show error for other cases
-                setError(`Google Sign-in Error: ${error.message}`);
+            let errorMessage = "Google sign in failed. Please try again.";
+
+            switch (error.code) {
+                case 'auth/popup-closed-by-user':
+                    errorMessage = "Sign in was cancelled.";
+                    break;
+                case 'auth/popup-blocked':
+                    errorMessage = "Sign in popup was blocked. Please allow popups and try again.";
+                    break;
+                case 'auth/account-exists-with-different-credential':
+                    errorMessage = "An account already exists with this email using a different sign in method.";
+                    break;
+                default:
+                    errorMessage = error.message;
             }
+
+            setError(errorMessage);
         } finally {
             setLoading(false);
         }
