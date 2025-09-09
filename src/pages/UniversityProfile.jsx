@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -37,14 +37,194 @@ const UniversityProfile = () => {
     const [relatedScholarships, setRelatedScholarships] = useState([]);
     const [scholarshipsLoading, setScholarshipsLoading] = useState(false);
     
-    // New state for dropdown functionality
+    // New state for dropdown functionality with timeout handling
     const [showFacultyDropdown, setShowFacultyDropdown] = useState(false);
     const [showProgramsDropdown, setShowProgramsDropdown] = useState(false);
-    const [selectedFacultyIndex, setSelectedFacultyIndex] = useState(null);
     const [selectedMajorDetails, setSelectedMajorDetails] = useState(null);
     const [showMajorDetails, setShowMajorDetails] = useState(false);
     const [showMajorsDropdown, setShowMajorsDropdown] = useState(false);
     const [hoveredFacultyData, setHoveredFacultyData] = useState(null);
+    const [hoveredFacultyIndex, setHoveredFacultyIndex] = useState(null); // Track which faculty item is hovered
+    
+    // New state for programs dropdown with hover functionality
+    const [showProgramDetailsDropdown, setShowProgramDetailsDropdown] = useState(false);
+    const [hoveredProgramData, setHoveredProgramData] = useState(null);
+    const [hoveredProgramIndex, setHoveredProgramIndex] = useState(null);
+    const [selectedProgramDetails, setSelectedProgramDetails] = useState(null);
+    const [showProgramDetails, setShowProgramDetails] = useState(false);
+    
+    // Timeout refs for managing hover delays
+    const facultyTimeoutRef = useRef(null);
+    const programsTimeoutRef = useRef(null);
+    const majorsTimeoutRef = useRef(null);
+    const programDetailsTimeoutRef = useRef(null);
+
+    // Helper functions for dropdown management with delays
+    const handleFacultyMouseEnter = () => {
+        if (facultyTimeoutRef.current) {
+            clearTimeout(facultyTimeoutRef.current);
+        }
+        setShowFacultyDropdown(true);
+    };
+
+    const handleFacultyMouseLeave = () => {
+        facultyTimeoutRef.current = setTimeout(() => {
+            // Only hide if majors dropdown is also not being hovered
+            if (!showMajorsDropdown) {
+                setShowFacultyDropdown(false);
+                setShowMajorsDropdown(false);
+                setHoveredFacultyData(null);
+                setHoveredFacultyIndex(null);
+            }
+        }, 300); // Longer delay to allow moving to majors dropdown
+    };
+
+    const handleProgramsMouseEnter = () => {
+        if (programsTimeoutRef.current) {
+            clearTimeout(programsTimeoutRef.current);
+        }
+        setShowProgramsDropdown(true);
+    };
+
+    const handleProgramsMouseLeave = () => {
+        programsTimeoutRef.current = setTimeout(() => {
+            setShowProgramsDropdown(false);
+        }, 150); // 150ms delay before hiding
+    };
+
+    const handleMajorsMouseEnter = () => {
+        if (majorsTimeoutRef.current) {
+            clearTimeout(majorsTimeoutRef.current);
+        }
+        if (facultyTimeoutRef.current) {
+            clearTimeout(facultyTimeoutRef.current);
+        }
+        // Keep both faculty and majors dropdown open
+        setShowFacultyDropdown(true);
+        setShowMajorsDropdown(true);
+    };
+
+    const handleMajorsMouseLeave = () => {
+        majorsTimeoutRef.current = setTimeout(() => {
+            // Hide both dropdowns when leaving majors area
+            setShowFacultyDropdown(false);
+            setShowMajorsDropdown(false);
+            setHoveredFacultyData(null);
+            setHoveredFacultyIndex(null);
+        }, 150); // 150ms delay before hiding
+    };
+
+    // Unified handlers for faculty items that show majors
+    const handleFacultyItemMouseEnter = (facultyData, index) => {
+        // Clear any existing timeouts
+        if (majorsTimeoutRef.current) {
+            clearTimeout(majorsTimeoutRef.current);
+        }
+        if (facultyTimeoutRef.current) {
+            clearTimeout(facultyTimeoutRef.current);
+        }
+        
+        // Set the hovered faculty and show majors
+        setHoveredFacultyData(facultyData);
+        setHoveredFacultyIndex(index);
+        setShowMajorsDropdown(true);
+        setShowFacultyDropdown(true);
+    };
+
+    const handleFacultyItemMouseLeave = () => {
+        // Use a longer timeout to allow moving to majors dropdown
+        majorsTimeoutRef.current = setTimeout(() => {
+            setShowMajorsDropdown(false);
+            setHoveredFacultyData(null);
+            setHoveredFacultyIndex(null);
+        }, 300); // Longer delay for smoother transition
+    };
+
+    // Handlers for program details dropdown (similar to faculty/majors)
+    const handleProgramDetailsMouseEnter = () => {
+        if (programDetailsTimeoutRef.current) {
+            clearTimeout(programDetailsTimeoutRef.current);
+        }
+        if (programsTimeoutRef.current) {
+            clearTimeout(programsTimeoutRef.current);
+        }
+        // Keep both programs and program details dropdown open
+        setShowProgramsDropdown(true);
+        setShowProgramDetailsDropdown(true);
+    };
+
+    const handleProgramDetailsMouseLeave = () => {
+        programDetailsTimeoutRef.current = setTimeout(() => {
+            // Hide both dropdowns when leaving program details area
+            setShowProgramsDropdown(false);
+            setShowProgramDetailsDropdown(false);
+            setHoveredProgramData(null);
+            setHoveredProgramIndex(null);
+        }, 150); // 150ms delay before hiding
+    };
+
+    // Unified handlers for program items that show details
+    const handleProgramItemMouseEnter = (programData, index) => {
+        // Clear any existing timeouts
+        if (programDetailsTimeoutRef.current) {
+            clearTimeout(programDetailsTimeoutRef.current);
+        }
+        if (programsTimeoutRef.current) {
+            clearTimeout(programsTimeoutRef.current);
+        }
+        
+        // Set the hovered program and show details
+        setHoveredProgramData(programData);
+        setHoveredProgramIndex(index);
+        setShowProgramDetailsDropdown(true);
+        setShowProgramsDropdown(true);
+    };
+
+    const handleProgramItemMouseLeave = () => {
+        // Use a longer timeout to allow moving to program details dropdown
+        programDetailsTimeoutRef.current = setTimeout(() => {
+            setShowProgramDetailsDropdown(false);
+            setHoveredProgramData(null);
+            setHoveredProgramIndex(null);
+        }, 300); // Longer delay for smoother transition
+    };
+
+    // Click outside to close dropdowns
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            // Check if click is outside dropdown areas
+            const dropdownElements = document.querySelectorAll('[data-dropdown]');
+            let isClickInside = false;
+            
+            dropdownElements.forEach(element => {
+                if (element.contains(event.target)) {
+                    isClickInside = true;
+                }
+            });
+            
+            if (!isClickInside) {
+                setShowFacultyDropdown(false);
+                setShowProgramsDropdown(false);
+                setShowMajorsDropdown(false);
+                setShowProgramDetailsDropdown(false);
+                setHoveredFacultyData(null);
+                setHoveredFacultyIndex(null);
+                setHoveredProgramData(null);
+                setHoveredProgramIndex(null);
+                
+                // Clear all timeouts
+                if (facultyTimeoutRef.current) clearTimeout(facultyTimeoutRef.current);
+                if (programsTimeoutRef.current) clearTimeout(programsTimeoutRef.current);
+                if (majorsTimeoutRef.current) clearTimeout(majorsTimeoutRef.current);
+                if (programDetailsTimeoutRef.current) clearTimeout(programDetailsTimeoutRef.current);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
 
     useEffect(() => {
         const fetchUniversity = async () => {
@@ -85,6 +265,19 @@ const UniversityProfile = () => {
         if (id) {
             fetchUniversity();
         }
+
+        // Cleanup function to clear timeouts
+        return () => {
+            if (facultyTimeoutRef.current) {
+                clearTimeout(facultyTimeoutRef.current);
+            }
+            if (programsTimeoutRef.current) {
+                clearTimeout(programsTimeoutRef.current);
+            }
+            if (majorsTimeoutRef.current) {
+                clearTimeout(majorsTimeoutRef.current);
+            }
+        };
     }, [id, logProfileView, checkUniversityBookmark, currentUser]);
 
     // Load connected children for parents
@@ -413,12 +606,13 @@ const UniversityProfile = () => {
                     }
                     programsMap.get(program).push({
                         name: major.majorName,
+                        majorCategory: major.majorCategory || null, // Changed from 'category' to 'majorCategory'
                         ranking: major.majorRanking || 'N/A',
                         requirements: major.majorRequirements || [],
                         url: major.majorUrl || null,
-                        category: major.majorCategory || null,
                         description: major.majorDescription || null,
-                        tuitionFee: major.majorTuitionFee || null
+                        tuitionFee: major.majorTuitionFee || null,
+                        programs: major.majorPrograms || []
                     });
                 });
             }
@@ -443,6 +637,7 @@ const UniversityProfile = () => {
             }
             facultiesMap.get(category).push({
                 name: major.majorName,
+                majorCategory: major.majorCategory || category, // Include majorCategory
                 ranking: major.majorRanking || 'N/A',
                 requirements: major.majorRequirements || [],
                 url: major.majorUrl || null,
@@ -467,9 +662,10 @@ const UniversityProfile = () => {
 
     // Function to handle program click from programs dropdown  
     const handleProgramFromDropdownClick = (program) => {
-        setSelectedProgram(program);
-        setShowProgramModal(true);
+        setSelectedProgramDetails(program);
+        setShowProgramDetails(true);
         setShowProgramsDropdown(false);
+        setShowProgramDetailsDropdown(false);
     };
 
     // Function to handle program click
@@ -828,17 +1024,16 @@ const UniversityProfile = () => {
                                 Academic Programs & Majors
                             </h2>
                             
-                            {/* Filter Buttons */}
-                            {/* Filter Buttons */}
+                            {/* Filter Buttons Container with space for side-by-side dropdowns */}
                             <div className="relative flex gap-4 mb-6">
                                 {/* Faculty Button */}
                                 <div 
                                     className="relative"
-                                    onMouseEnter={() => setShowFacultyDropdown(true)}
-                                    onMouseLeave={() => setShowFacultyDropdown(false)}
+                                    onMouseEnter={handleFacultyMouseEnter}
+                                    onMouseLeave={handleFacultyMouseLeave}
                                 >
                                     <button
-                                        className="px-6 py-3 bg-secondary text-white rounded-lg hover:bg-primary transition-colors duration-200 flex items-center gap-2 font-medium"
+                                        className="px-6 py-3 cursor-pointer bg-secondary text-white rounded-lg hover:bg-primary transition-colors duration-200 flex items-center gap-2 font-medium"
                                     >
                                         <FiBookOpen className="w-5 h-5" />
                                         Faculty
@@ -849,24 +1044,21 @@ const UniversityProfile = () => {
                                     {showFacultyDropdown && (
                                         <div 
                                             className="absolute top-full left-0 mt-1 w-80 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto"
+                                            data-dropdown
+                                            onMouseEnter={handleFacultyMouseEnter}
+                                            onMouseLeave={handleFacultyMouseLeave}
                                         >
                                             {getFaculties(university.majors).map((facultyData, index) => (
                                                 <div 
                                                     key={index} 
                                                     className="border-b border-gray-100 last:border-b-0"
-                                                    onMouseEnter={() => {
-                                                        setHoveredFacultyData(facultyData);
-                                                        setShowMajorsDropdown(true);
-                                                    }}
-                                                    onMouseLeave={() => {
-                                                        setHoveredFacultyData(null);
-                                                        setShowMajorsDropdown(false);
-                                                    }}
+                                                    onMouseEnter={() => handleFacultyItemMouseEnter(facultyData, index)}
+                                                    onMouseLeave={handleFacultyItemMouseLeave}
                                                 >
                                                     <div className="px-4 py-3 hover:bg-gray-50 cursor-pointer flex items-center justify-between">
                                                         <span className="font-medium text-gray-800">{facultyData.faculty}</span>
                                                         <div className="flex items-center gap-2">
-                                                            <span className="text-xs text-gray-500">({facultyData.majors.length})</span>
+                                                            {/* <span className="text-xs text-gray-500">({facultyData.majors.length})</span> */}
                                                             <FiChevronRight className="w-4 h-4" />
                                                         </div>
                                                     </div>
@@ -876,20 +1068,35 @@ const UniversityProfile = () => {
                                     )}
                                 </div>
 
-                                {/* Separate Majors Dropdown - Positioned independently */}
-                                {showMajorsDropdown && hoveredFacultyData && (
-                                    <div 
-                                        className="fixed bg-white border border-gray-200 rounded-lg shadow-lg z-60 max-h-96 overflow-y-auto w-80"
-                                        onMouseEnter={() => setShowMajorsDropdown(true)}
-                                        onMouseLeave={() => setShowMajorsDropdown(false)}
-                                        style={{
-                                            top: '320px',
-                                            left: '420px'
-                                        }}
-                                    >
-                                        <div className="px-3 py-2 bg-blue-50 border-b border-blue-200">
+                                {/* Majors Dropdown - Positioned beside Faculty Dropdown */}
+                                {showMajorsDropdown && hoveredFacultyData && hoveredFacultyIndex !== null && (
+                                    <>
+                                        {/* Extended hover area for seamless connection */}
+                                        <div 
+                                            className="absolute bg-transparent z-50"
+                                            onMouseEnter={handleMajorsMouseEnter}
+                                            onMouseLeave={handleMajorsMouseLeave}
+                                            style={{
+                                                top: `${60 + (hoveredFacultyIndex * 49)}px`,
+                                                left: '320px', // Start directly after faculty dropdown with zero gap
+                                                width: '320px', // Cover the entire majors dropdown width
+                                                height: '200px', // Extended height to cover scroll area
+                                            }}
+                                        />
+                                        
+                                        <div 
+                                            className="absolute bg-white border border-gray-200 rounded-lg shadow-lg z-60 max-h-96 overflow-y-auto w-80"
+                                            data-dropdown
+                                            onMouseEnter={handleMajorsMouseEnter}
+                                            onMouseLeave={handleMajorsMouseLeave}
+                                            style={{
+                                                top: `${60 + (hoveredFacultyIndex * 49)}px`, // Dynamic positioning: 60px base + (index * ~49px per item including border)
+                                                left: '320px', // Positioned directly after faculty dropdown with zero gap
+                                            }}
+                                        >
+                                        {/* <div className="px-3 py-2 bg-blue-50 border-b border-blue-200">
                                             <span className="font-semibold text-blue-800 text-sm">{hoveredFacultyData.faculty} - Majors</span>
-                                        </div>
+                                        </div> */}
                                         {hoveredFacultyData.majors.map((major, majorIndex) => (
                                             <div
                                                 key={majorIndex}
@@ -902,26 +1109,27 @@ const UniversityProfile = () => {
                                             >
                                                 <div className="flex items-center justify-between">
                                                     <span className="font-medium">{major.name}</span>
-                                                    {major.ranking !== 'N/A' && (
+                                                    {/* {major.ranking !== 'N/A' && (
                                                         <span className="text-xs text-blue-600 font-semibold">#{major.ranking}</span>
-                                                    )}
+                                                    )} */}
                                                 </div>
-                                                {major.description && (
+                                                {/* {major.description && (
                                                     <p className="text-xs text-gray-500 mt-1 line-clamp-2">{major.description}</p>
-                                                )}
+                                                )} */}
                                             </div>
                                         ))}
                                     </div>
+                                    </>
                                 )}
 
                                 {/* Programs Button */}
                                 <div 
                                     className="relative"
-                                    onMouseEnter={() => setShowProgramsDropdown(true)}
-                                    onMouseLeave={() => setShowProgramsDropdown(false)}
+                                    onMouseEnter={handleProgramsMouseEnter}
+                                    onMouseLeave={handleProgramsMouseLeave}
                                 >
                                     <button
-                                        className="px-6 py-3 bg-white border-2 border-secondary text-secondary rounded-lg hover:bg-secondary hover:text-white transition-colors duration-200 flex items-center gap-2 font-medium"
+                                        className="px-6 py-3 cursor-pointer bg-secondary text-white rounded-lg hover:bg-secondary hover:text-white transition-colors duration-200 flex items-center gap-2 font-medium"
                                     >
                                         <BiCertification className="w-5 h-5" />
                                         Programs
@@ -931,32 +1139,111 @@ const UniversityProfile = () => {
                                     {/* Programs Dropdown */}
                                     {showProgramsDropdown && (
                                         <div 
-                                            className="absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto"
+                                            className="absolute top-full left-0 mt-1 w-80 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto"
+                                            data-dropdown
+                                            onMouseEnter={handleProgramsMouseEnter}
+                                            onMouseLeave={handleProgramsMouseLeave}
                                         >
                                             {getMajorPrograms(university.majors).map((programData, index) => (
                                                 <div
                                                     key={index}
-                                                    onClick={() => handleProgramFromDropdownClick(programData)}
-                                                    className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                                                    className="border-b border-gray-100 last:border-b-0"
+                                                    onMouseEnter={() => handleProgramItemMouseEnter(programData, index)}
+                                                    onMouseLeave={handleProgramItemMouseLeave}
                                                 >
-                                                    <div className="flex items-center justify-between">
+                                                    <div className="px-4 py-3 hover:bg-gray-50 cursor-pointer flex items-center justify-between">
                                                         <span className="font-medium text-gray-800">{programData.program}</span>
-                                                        <span className="text-xs text-gray-500">({programData.relatedMajors.length})</span>
+                                                        <div className="flex items-center gap-2">
+                                                            {/* <span className="text-xs text-gray-500">({programData.relatedMajors?.length || 0})</span> */}
+                                                            <FiChevronRight className="w-4 h-4" />
+                                                        </div>
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
+                                    )}
+
+                                    {/* Program Details Dropdown - Positioned beside Programs Dropdown */}
+                                    {showProgramDetailsDropdown && hoveredProgramData && hoveredProgramIndex !== null && (
+                                        <>
+                                            {/* Extended hover area for seamless connection */}
+                                            <div 
+                                                className="absolute bg-transparent z-50"
+                                                onMouseEnter={handleProgramDetailsMouseEnter}
+                                                onMouseLeave={handleProgramDetailsMouseLeave}
+                                                style={{
+                                                    top: `${60 + (hoveredProgramIndex * 49)}px`,
+                                                    left: '320px', // Start directly after programs dropdown with zero gap
+                                                    width: '320px', // Cover the entire program details dropdown width
+                                                    height: '200px', // Extended height to cover scroll area
+                                                }}
+                                            />
+                                            
+                                            <div 
+                                                className="absolute bg-white border border-gray-200 rounded-lg shadow-lg z-60 max-h-96 overflow-y-auto w-80"
+                                                data-dropdown
+                                                onMouseEnter={handleProgramDetailsMouseEnter}
+                                                onMouseLeave={handleProgramDetailsMouseLeave}
+                                                style={{
+                                                    top: `${60 + (hoveredProgramIndex * 49)}px`, // Dynamic positioning: 60px base + (index * ~49px per item including border)
+                                                    left: '320px', // Positioned directly after programs dropdown with zero gap
+                                                }}
+                                            >
+                                                {/* <div className="px-3 py-2 bg-green-50 border-b border-green-200">
+                                                    <span className="font-semibold text-green-800 text-sm">{hoveredProgramData.program} - Details</span>
+                                                </div> */}
+                                                
+                                                <div className="">
+                                                    <div className="text-sm">
+                                                        {hoveredProgramData.relatedMajors && hoveredProgramData.relatedMajors.length > 0 && (
+                                                            <div>
+                                                                {/* <div className="px-3 py-2 bg-green-50 border-b border-green-200">
+                                                                    <span className="font-semibold text-green-800 text-sm">Related Majors ({hoveredProgramData.relatedMajors.length})</span>
+                                                                </div> */}
+                                                                {hoveredProgramData.relatedMajors.map((major, index) => (
+                                                                    <div
+                                                                        key={index}
+                                                                        onClick={() => {
+                                                                            setSelectedMajorDetails(major);
+                                                                            setShowMajorDetails(true);
+                                                                            setShowProgramsDropdown(false);
+                                                                            setShowProgramDetailsDropdown(false);
+                                                                        }}
+                                                                        className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                                                                    >
+                                                                        <div className="flex items-center justify-between">
+                                                                            <span className="font-medium text-gray-800">{major.name}</span>
+                                                                            {/* {major.ranking !== 'N/A' && (
+                                                                                <span className="text-xs text-gray-500">#{major.ranking}</span>
+                                                                            )} */}
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </>
                                     )}
                                 </div>
                             </div>
 
                             {/* Major Details Section */}
                             {showMajorDetails && selectedMajorDetails && (
-                                <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+                                <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
                                     <div className="flex items-center justify-between mb-4">
-                                        <h3 className="text-xl font-bold text-blue-900">
-                                            {selectedMajorDetails.name}
-                                        </h3>
+                                        <div>
+                                            <h3 className="text-xl font-bold text-black">
+                                                {selectedMajorDetails.name}
+                                            </h3>
+
+                                            {selectedMajorDetails.majorCategory && (
+                                                <p className="text-blue-700 text-sm mt-1 font-medium">
+                                                    {selectedMajorDetails.majorCategory}
+                                                </p>
+                                            )}
+                                        </div>
                                         <button
                                             onClick={() => setShowMajorDetails(false)}
                                             className="text-blue-600 hover:text-blue-800 p-1"
@@ -987,7 +1274,7 @@ const UniversityProfile = () => {
                                                     rel="noopener noreferrer"
                                                     className="text-blue-600 hover:text-blue-800 underline"
                                                 >
-                                                    Visit Program Page
+                                                    Visit Website Major
                                                 </a>
                                             </div>
                                         )}
@@ -995,14 +1282,14 @@ const UniversityProfile = () => {
                                     
                                     {selectedMajorDetails.description && (
                                         <div className="mt-4">
-                                            <strong className="text-blue-900">Description:</strong>
-                                            <p className="text-blue-800 mt-1">{selectedMajorDetails.description}</p>
+                                            <strong className="text-black">Description:</strong>
+                                            <p className="text-black mt-1">{selectedMajorDetails.description}</p>
                                         </div>
                                     )}
                                     
                                     {selectedMajorDetails.programs && selectedMajorDetails.programs.length > 0 && (
                                         <div className="mt-4">
-                                            <strong className="text-blue-900">Available Programs:</strong>
+                                            <strong className="text-black">Available Programs:</strong>
                                             <div className="flex flex-wrap gap-2 mt-2">
                                                 {selectedMajorDetails.programs.map((program, index) => (
                                                     <span key={index} className="px-3 py-1 bg-blue-200 text-blue-800 rounded-full text-xs">
@@ -1015,8 +1302,8 @@ const UniversityProfile = () => {
                                     
                                     {selectedMajorDetails.requirements && selectedMajorDetails.requirements.length > 0 && (
                                         <div className="mt-4">
-                                            <strong className="text-blue-900">Requirements:</strong>
-                                            <ul className="list-disc list-inside mt-2 text-blue-800">
+                                            <strong className="text-black">Requirements:</strong>
+                                            <ul className="list-disc list-inside mt-2 text-black">
                                                 {selectedMajorDetails.requirements.map((req, index) => (
                                                     <li key={index} className="text-sm">
                                                         {typeof req === 'object' ? `${req.type} ${req.subItem} ${req.value}` : req}
@@ -1028,8 +1315,55 @@ const UniversityProfile = () => {
                                 </div>
                             )}
 
+                            {/* Program Details Section */}
+                            {/* {showProgramDetails && selectedProgramDetails && (
+                                <div className="bg-green-50 border border-green-200 rounded-lg p-6 mt-4">
+                                    <div className="flex items-center justify-between ">
+                                        <div>
+                                            <h3 className="text-xl font-bold text-green-900">
+                                                {selectedProgramDetails.program}
+                                            </h3>
+                                            <p className="text-green-700 text-sm mt-1 font-medium">
+                                                Program Details
+                                            </p>
+                                        </div>
+                                        <button
+                                            onClick={() => setShowProgramDetails(false)}
+                                            className="text-green-600 hover:text-green-800 p-1"
+                                        >
+                                            <FiX className="w-5 h-5" />
+                                        </button>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                        {selectedProgramDetails.relatedMajors && selectedProgramDetails.relatedMajors.length > 0 && (
+                                            <div className="col-span-full">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <FiBookOpen className="w-4 h-4 text-green-500" />
+                                                    <strong className="text-green-800">Related Majors ({selectedProgramDetails.relatedMajors.length}):</strong>
+                                                </div>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                                    {selectedProgramDetails.relatedMajors.map((major, index) => (
+                                                        <div key={index} className="bg-green-100 border border-green-300 rounded-lg p-2">
+                                                            <span className="text-green-800 text-xs font-medium">{major.name}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        
+                                        {selectedProgramDetails.description && (
+                                            <div className="col-span-full mt-4">
+                                                <strong className="text-green-800">Description:</strong>
+                                                <p className="text-green-700 mt-1">{selectedProgramDetails.description}</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )} */}
+
                             {/* Majors Section */}
-                            <div className="mb-8">
+                            {/* <div className="mb-8">
                                 <h3 className="font-bold text-lg text-black mb-4 flex items-center gap-2">
                                     <FiBookOpen className="w-5 h-5 text-secondary" />
                                     Available Majors ({formatMajors(university.majors).length})
@@ -1037,7 +1371,7 @@ const UniversityProfile = () => {
                                 
                                 {formatMajors(university.majors).length > 0 ? (
                                     <>
-                                        {/* Major Pills with Flex Wrap */}
+                                        
                                         <div className="flex flex-wrap gap-3 mb-6">
                                             {formatMajors(university.majors).map((major, index) => (
                                                 <button
@@ -1059,10 +1393,10 @@ const UniversityProfile = () => {
                                         No major information available
                                     </div>
                                 )}
-                            </div>
+                            </div> */}
 
                             {/* Programs Section */}
-                            <div>
+                            {/* <div>
                                 <h3 className="font-bold text-lg text-black mb-4 flex items-center gap-2">
                                     <BiCertification className="w-5 h-5 text-secondary" />
                                     Programs Offered ({getMajorPrograms(university.majors).length})
@@ -1075,7 +1409,7 @@ const UniversityProfile = () => {
                                                 onClick={() => handleProgramClick(programData)}
                                                 className="inline-flex items-center px-4 py-2  border border-gray2nd rounded-lg text-gray-700 text-sm hover:bg-secondary hover:text-white transition-colors duration-200 cursor-pointer"
                                             >
-                                                {/* <BiCertification className="w-4 h-4 mr-2" /> */}
+                                                
                                                 {programData.program}
                                                 <span className="ml-2 px-2 py-1 text-gray-700 hover:text-white rounded-full text-xs">
                                                     {programData.relatedMajors.length}
@@ -1089,7 +1423,7 @@ const UniversityProfile = () => {
                                         </div>
                                     )}
                                 </div>
-                            </div>
+                            </div> */}
                         </div>
 
                         {/* Related Scholarships */}
