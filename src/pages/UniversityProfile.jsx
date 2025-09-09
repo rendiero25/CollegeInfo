@@ -4,7 +4,7 @@ import { doc, getDoc, setDoc, collection, getDocs, query, where, updateDoc, serv
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { sendUniversityShareNotification } from '../services/NotificationService';
-import { FiArrowLeft, FiStar, FiMapPin, FiDollarSign, FiBookOpen, FiUsers, FiGlobe, FiExternalLink, FiAward, FiClock, FiFileText, FiCheck, FiX, FiTag, FiInfo } from 'react-icons/fi';
+import { FiArrowLeft, FiStar, FiMapPin, FiDollarSign, FiBookOpen, FiUsers, FiGlobe, FiExternalLink, FiAward, FiClock, FiFileText, FiCheck, FiX, FiTag, FiInfo, FiChevronDown, FiChevronRight } from 'react-icons/fi';
 import { BiCrown, BiBook, BiAbacus, BiCertification } from 'react-icons/bi';
 import { FaGraduationCap, FaUniversity, FaBullhorn, FaBookmark, FaShare } from 'react-icons/fa';
 import IfErrorImg from "../assets/images/universities/iferror.png";
@@ -36,6 +36,15 @@ const UniversityProfile = () => {
     const [showProgramModal, setShowProgramModal] = useState(false);
     const [relatedScholarships, setRelatedScholarships] = useState([]);
     const [scholarshipsLoading, setScholarshipsLoading] = useState(false);
+    
+    // New state for dropdown functionality
+    const [showFacultyDropdown, setShowFacultyDropdown] = useState(false);
+    const [showProgramsDropdown, setShowProgramsDropdown] = useState(false);
+    const [selectedFacultyIndex, setSelectedFacultyIndex] = useState(null);
+    const [selectedMajorDetails, setSelectedMajorDetails] = useState(null);
+    const [showMajorDetails, setShowMajorDetails] = useState(false);
+    const [showMajorsDropdown, setShowMajorsDropdown] = useState(false);
+    const [hoveredFacultyData, setHoveredFacultyData] = useState(null);
 
     useEffect(() => {
         const fetchUniversity = async () => {
@@ -421,6 +430,48 @@ const UniversityProfile = () => {
         }));
     };
 
+    // Function to get faculties from majors
+    const getFaculties = (majors) => {
+        if (!majors || !Array.isArray(majors)) return [];
+        
+        const facultiesMap = new Map();
+        
+        majors.forEach(major => {
+            const category = major.majorCategory || 'Other';
+            if (!facultiesMap.has(category)) {
+                facultiesMap.set(category, []);
+            }
+            facultiesMap.get(category).push({
+                name: major.majorName,
+                ranking: major.majorRanking || 'N/A',
+                requirements: major.majorRequirements || [],
+                url: major.majorUrl || null,
+                description: major.majorDescription || null,
+                tuitionFee: major.majorTuitionFee || null,
+                programs: major.majorPrograms || []
+            });
+        });
+        
+        return Array.from(facultiesMap.entries()).map(([faculty, majors]) => ({
+            faculty,
+            majors
+        }));
+    };
+
+    // Function to handle major click from faculty dropdown
+    const handleMajorFromFacultyClick = (major) => {
+        setSelectedMajorDetails(major);
+        setShowMajorDetails(true);
+        setShowFacultyDropdown(false);
+    };
+
+    // Function to handle program click from programs dropdown  
+    const handleProgramFromDropdownClick = (program) => {
+        setSelectedProgram(program);
+        setShowProgramModal(true);
+        setShowProgramsDropdown(false);
+    };
+
     // Function to handle program click
     const handleProgramClick = (programData) => {
         setSelectedProgram(programData);
@@ -777,6 +828,206 @@ const UniversityProfile = () => {
                                 Academic Programs & Majors
                             </h2>
                             
+                            {/* Filter Buttons */}
+                            {/* Filter Buttons */}
+                            <div className="relative flex gap-4 mb-6">
+                                {/* Faculty Button */}
+                                <div 
+                                    className="relative"
+                                    onMouseEnter={() => setShowFacultyDropdown(true)}
+                                    onMouseLeave={() => setShowFacultyDropdown(false)}
+                                >
+                                    <button
+                                        className="px-6 py-3 bg-secondary text-white rounded-lg hover:bg-primary transition-colors duration-200 flex items-center gap-2 font-medium"
+                                    >
+                                        <FiBookOpen className="w-5 h-5" />
+                                        Faculty
+                                        <FiChevronDown className="w-4 h-4" />
+                                    </button>
+                                    
+                                    {/* Faculty Dropdown */}
+                                    {showFacultyDropdown && (
+                                        <div 
+                                            className="absolute top-full left-0 mt-1 w-80 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto"
+                                        >
+                                            {getFaculties(university.majors).map((facultyData, index) => (
+                                                <div 
+                                                    key={index} 
+                                                    className="border-b border-gray-100 last:border-b-0"
+                                                    onMouseEnter={() => {
+                                                        setHoveredFacultyData(facultyData);
+                                                        setShowMajorsDropdown(true);
+                                                    }}
+                                                    onMouseLeave={() => {
+                                                        setHoveredFacultyData(null);
+                                                        setShowMajorsDropdown(false);
+                                                    }}
+                                                >
+                                                    <div className="px-4 py-3 hover:bg-gray-50 cursor-pointer flex items-center justify-between">
+                                                        <span className="font-medium text-gray-800">{facultyData.faculty}</span>
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-xs text-gray-500">({facultyData.majors.length})</span>
+                                                            <FiChevronRight className="w-4 h-4" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Separate Majors Dropdown - Positioned independently */}
+                                {showMajorsDropdown && hoveredFacultyData && (
+                                    <div 
+                                        className="fixed bg-white border border-gray-200 rounded-lg shadow-lg z-60 max-h-96 overflow-y-auto w-80"
+                                        onMouseEnter={() => setShowMajorsDropdown(true)}
+                                        onMouseLeave={() => setShowMajorsDropdown(false)}
+                                        style={{
+                                            top: '320px',
+                                            left: '420px'
+                                        }}
+                                    >
+                                        <div className="px-3 py-2 bg-blue-50 border-b border-blue-200">
+                                            <span className="font-semibold text-blue-800 text-sm">{hoveredFacultyData.faculty} - Majors</span>
+                                        </div>
+                                        {hoveredFacultyData.majors.map((major, majorIndex) => (
+                                            <div
+                                                key={majorIndex}
+                                                onClick={() => {
+                                                    handleMajorFromFacultyClick(major);
+                                                    setShowMajorsDropdown(false);
+                                                    setShowFacultyDropdown(false);
+                                                }}
+                                                className="px-4 py-3 hover:bg-blue-50 cursor-pointer text-sm text-gray-700 border-b border-gray-100 last:border-b-0 transition-colors duration-150"
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <span className="font-medium">{major.name}</span>
+                                                    {major.ranking !== 'N/A' && (
+                                                        <span className="text-xs text-blue-600 font-semibold">#{major.ranking}</span>
+                                                    )}
+                                                </div>
+                                                {major.description && (
+                                                    <p className="text-xs text-gray-500 mt-1 line-clamp-2">{major.description}</p>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* Programs Button */}
+                                <div 
+                                    className="relative"
+                                    onMouseEnter={() => setShowProgramsDropdown(true)}
+                                    onMouseLeave={() => setShowProgramsDropdown(false)}
+                                >
+                                    <button
+                                        className="px-6 py-3 bg-white border-2 border-secondary text-secondary rounded-lg hover:bg-secondary hover:text-white transition-colors duration-200 flex items-center gap-2 font-medium"
+                                    >
+                                        <BiCertification className="w-5 h-5" />
+                                        Programs
+                                        <FiChevronDown className="w-4 h-4" />
+                                    </button>
+                                    
+                                    {/* Programs Dropdown */}
+                                    {showProgramsDropdown && (
+                                        <div 
+                                            className="absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto"
+                                        >
+                                            {getMajorPrograms(university.majors).map((programData, index) => (
+                                                <div
+                                                    key={index}
+                                                    onClick={() => handleProgramFromDropdownClick(programData)}
+                                                    className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                                                >
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="font-medium text-gray-800">{programData.program}</span>
+                                                        <span className="text-xs text-gray-500">({programData.relatedMajors.length})</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Major Details Section */}
+                            {showMajorDetails && selectedMajorDetails && (
+                                <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="text-xl font-bold text-blue-900">
+                                            {selectedMajorDetails.name}
+                                        </h3>
+                                        <button
+                                            onClick={() => setShowMajorDetails(false)}
+                                            className="text-blue-600 hover:text-blue-800 p-1"
+                                        >
+                                            <FiX className="w-5 h-5" />
+                                        </button>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                        {selectedMajorDetails.ranking !== 'N/A' && (
+                                            <div className="flex items-center gap-2">
+                                                <FiStar className="w-4 h-4 text-yellow-500" />
+                                                <strong>Ranking:</strong> #{selectedMajorDetails.ranking}
+                                            </div>
+                                        )}
+                                        {selectedMajorDetails.tuitionFee && (
+                                            <div className="flex items-center gap-2">
+                                                <FiDollarSign className="w-4 h-4 text-green-500" />
+                                                <strong>Tuition Fee:</strong> {selectedMajorDetails.tuitionFee}
+                                            </div>
+                                        )}
+                                        {selectedMajorDetails.url && (
+                                            <div className="flex items-center gap-2">
+                                                <FiExternalLink className="w-4 h-4 text-blue-500" />
+                                                <a 
+                                                    href={selectedMajorDetails.url} 
+                                                    target="_blank" 
+                                                    rel="noopener noreferrer"
+                                                    className="text-blue-600 hover:text-blue-800 underline"
+                                                >
+                                                    Visit Program Page
+                                                </a>
+                                            </div>
+                                        )}
+                                    </div>
+                                    
+                                    {selectedMajorDetails.description && (
+                                        <div className="mt-4">
+                                            <strong className="text-blue-900">Description:</strong>
+                                            <p className="text-blue-800 mt-1">{selectedMajorDetails.description}</p>
+                                        </div>
+                                    )}
+                                    
+                                    {selectedMajorDetails.programs && selectedMajorDetails.programs.length > 0 && (
+                                        <div className="mt-4">
+                                            <strong className="text-blue-900">Available Programs:</strong>
+                                            <div className="flex flex-wrap gap-2 mt-2">
+                                                {selectedMajorDetails.programs.map((program, index) => (
+                                                    <span key={index} className="px-3 py-1 bg-blue-200 text-blue-800 rounded-full text-xs">
+                                                        {program}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                    
+                                    {selectedMajorDetails.requirements && selectedMajorDetails.requirements.length > 0 && (
+                                        <div className="mt-4">
+                                            <strong className="text-blue-900">Requirements:</strong>
+                                            <ul className="list-disc list-inside mt-2 text-blue-800">
+                                                {selectedMajorDetails.requirements.map((req, index) => (
+                                                    <li key={index} className="text-sm">
+                                                        {typeof req === 'object' ? `${req.type} ${req.subItem} ${req.value}` : req}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                             {/* Majors Section */}
                             <div className="mb-8">
                                 <h3 className="font-bold text-lg text-black mb-4 flex items-center gap-2">
