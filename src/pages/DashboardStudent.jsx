@@ -90,6 +90,7 @@ const DashboardStudent = () => {
     const [recommendedScholarships, setRecommendedScholarships] = useState([]);
     const [loadingRecommendations, setLoadingRecommendations] = useState(false);
     const [bookmarkedUniversities, setBookmarkedUniversities] = useState([]);
+    const [bookmarkedMajors, setBookmarkedMajors] = useState([]);
     const [bookmarkedScholarships, setBookmarkedScholarships] = useState([]);
     const [recentActivities, setRecentActivities] = useState([]);
     const [applications, setApplications] = useState([]);
@@ -368,12 +369,14 @@ const DashboardStudent = () => {
                 // Get bookmark data first
                 const bookmarks = await getAllBookmarks();
                 const bookmarkedUniversitiesData = bookmarks.universities || [];
+                const bookmarkedMajorsData = bookmarks.majors || [];
                 const bookmarkedScholarshipsData = bookmarks.scholarships || [];
                 
                 setStats({
                     totalApplications: applicationCount,
-                    totalBookmarks: bookmarkedUniversitiesData.length + bookmarkedScholarshipsData.length,
+                    totalBookmarks: bookmarkedUniversitiesData.length + bookmarkedMajorsData.length + bookmarkedScholarshipsData.length,
                     totalUniversityBookmarks: bookmarkedUniversitiesData.length,
+                    totalMajorBookmarks: bookmarkedMajorsData.length,
                     totalScholarshipBookmarks: bookmarkedScholarshipsData.length,
                     totalActivities: activityCount
                 });
@@ -1168,6 +1171,7 @@ const DashboardStudent = () => {
                 console.log('🔖 Retrieved bookmarks:', bookmarks);
                 
                 setBookmarkedUniversities(bookmarks.universities || []);
+                setBookmarkedMajors(bookmarks.majors || []);
                 setBookmarkedScholarships(bookmarks.scholarships || []);
                 
                 console.log('� Universities bookmarks:', bookmarks.universities || []);
@@ -1176,6 +1180,7 @@ const DashboardStudent = () => {
             } catch (error) {
                 console.error('❌ Error fetching bookmark data:', error);
                 setBookmarkedUniversities([]);
+                setBookmarkedMajors([]);
                 setBookmarkedScholarships([]);
             }
         };
@@ -1193,6 +1198,7 @@ const DashboardStudent = () => {
                     console.log('🔄 Refreshing bookmarks for active tab');
                     const bookmarks = await getAllBookmarks();
                     setBookmarkedUniversities(bookmarks.universities || []);
+                    setBookmarkedMajors(bookmarks.majors || []);
                     setBookmarkedScholarships(bookmarks.scholarships || []);
                 } catch (error) {
                     console.error('❌ Error refreshing bookmarks:', error);
@@ -1207,11 +1213,12 @@ const DashboardStudent = () => {
     useEffect(() => {
         setStats(prevStats => ({
             ...prevStats,
-            totalBookmarks: bookmarkedUniversities.length + bookmarkedScholarships.length,
-            totalUniversityBookmarks: bookmarkedUniversities.length,  
+            totalBookmarks: bookmarkedUniversities.length + bookmarkedMajors.length + bookmarkedScholarships.length,
+            totalUniversityBookmarks: bookmarkedUniversities.length,
+            totalMajorBookmarks: bookmarkedMajors.length,
             totalScholarshipBookmarks: bookmarkedScholarships.length
         }));
-    }, [bookmarkedUniversities, bookmarkedScholarships]);
+    }, [bookmarkedUniversities, bookmarkedMajors, bookmarkedScholarships]);
 
     // Helper function to create safe edit data structure
     const createSafeEditData = () => ({
@@ -2381,7 +2388,7 @@ const DashboardStudent = () => {
                                             </div>
                                         </div>
                                         <button
-                                            onClick={() => navigate(`/university/${university.id}`)}
+                                            onClick={() => window.open(`/university/${university.id}`,'_blank')}
                                             className="w-full px-4 py-2 bg-blue-100 text-secondary cursor-pointer rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium"
                                         >
                                             View Details
@@ -2399,6 +2406,57 @@ const DashboardStudent = () => {
                                     className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                                 >
                                     Explore Universities
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Bookmarked Majors */}
+                <div className="bg-white rounded-xl border border-gray2nd">
+                    <div className="p-6 border-b border-gray2nd">
+                        <div className="flex items-center gap-3">
+                            <FaGraduationCap className="text-secondary w-6 h-6" />
+                            <h3 className="text-xl font-bold text-gray-800">Bookmarked Majors ({bookmarkedMajors.length})</h3>
+                        </div>
+                    </div>
+                    <div className="p-6">
+                        {bookmarkedMajors.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {bookmarkedMajors.map((major, index) => (
+                                    <div key={index} className="border border-gray2nd rounded-lg p-4 hover:shadow-md transition-shadow">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <FaGraduationCap className="text-secondary w-5 h-5" />
+                                            <div className="flex-1">
+                                                <h4 className="font-semibold text-gray-800">{major.majorName}</h4>
+                                                <p className="text-sm text-gray-600">{major.universityName}</p>
+                                                <p className="text-xs text-gray-500">{major.country}</p>
+                                                {major.majorCategory && (
+                                                    <span className="inline-block mt-1 px-2 py-1 bg-purple-100 text-secondary text-xs rounded-full">
+                                                        {major.majorCategory}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={() => window.open(`/major/${major.universityId}/${encodeURIComponent(major.majorName)}`, '_blank')}
+                                            className="w-full px-4 py-2 bg-purple-100 text-secondary cursor-pointer rounded-lg hover:bg-purple-200 transition-colors text-sm font-medium"
+                                        >
+                                            View Details
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8">
+                                <FaGraduationCap className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                                <p className="text-gray-500 mb-2">No majors bookmarked yet</p>
+                                <p className="text-gray-400 text-sm mb-4">Bookmark majors you're interested in to save them here</p>
+                                <button 
+                                    onClick={() => navigate('/explore-majors')}
+                                    className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                                >
+                                    Explore Majors
                                 </button>
                             </div>
                         )}

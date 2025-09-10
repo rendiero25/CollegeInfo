@@ -4,6 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { useActivityLogger } from '../hooks/useActivityLogger';
+import { useBookmark } from '../hooks/useBookmark';
 import { 
     FaGraduationCap, 
     FaUniversity, 
@@ -13,7 +14,8 @@ import {
     FaDollarSign,
     FaFileAlt,
     FaGlobe,
-    FaStar
+    FaStar,
+    FaBookmark
 } from 'react-icons/fa';
 import { FiStar } from 'react-icons/fi';
 // eslint-disable-next-line no-unused-vars
@@ -27,11 +29,13 @@ const MajorDetail = () => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
     const { log, logPageView } = useActivityLogger();
+    const { toggleMajorBookmark, checkMajorBookmark, loading: bookmarkLoading } = useBookmark();
     
     const [majorData, setMajorData] = useState(null);
     const [universityData, setUniversityData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [isBookmarked, setIsBookmarked] = useState(false);
 
     useEffect(() => {
         const loadMajorData = async () => {
@@ -112,6 +116,22 @@ const MajorDetail = () => {
         }
     }, [universityId, majorName, location.state, currentUser, logPageView]);
 
+    // Check bookmark status
+    useEffect(() => {
+        const checkBookmarkStatus = async () => {
+            if (currentUser && universityId && majorName) {
+                try {
+                    const bookmarkStatus = await checkMajorBookmark(universityId, decodeURIComponent(majorName));
+                    setIsBookmarked(bookmarkStatus);
+                } catch (error) {
+                    console.error('Error checking bookmark status:', error);
+                }
+            }
+        };
+
+        checkBookmarkStatus();
+    }, [currentUser, universityId, majorName, checkMajorBookmark]);
+
     const handleUniversityClick = () => {
         // Check if universityId exists
         const targetUniversityId = universityId || universityData?.id;
@@ -154,6 +174,41 @@ const MajorDetail = () => {
             });
         }
         window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
+    // Handle bookmark toggle
+    const handleBookmarkToggle = async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        console.log('Bookmark button clicked!', { majorData, universityData, currentUser });
+        
+        if (!majorData || !universityData) {
+            console.error('Missing data for bookmark:', { majorData: !!majorData, universityData: !!universityData });
+            return;
+        }
+        
+        try {
+            const majorBookmarkData = {
+                ...majorData,
+                universityId: universityId,
+                university: universityData
+            };
+            
+            console.log('Attempting to toggle bookmark with data:', majorBookmarkData);
+            
+            const newBookmarkStatus = await toggleMajorBookmark(majorBookmarkData);
+            setIsBookmarked(newBookmarkStatus);
+            
+            // Show feedback to user
+            if (newBookmarkStatus) {
+                console.log('Major bookmarked successfully');
+            } else {
+                console.log('Major bookmark removed');
+            }
+        } catch (error) {
+            console.error('Error toggling bookmark:', error);
+        }
     };
 
     if (loading) {
@@ -236,9 +291,40 @@ const MajorDetail = () => {
                                     <FaGraduationCap className="text-white text-2xl" />
                                 </div>
                                 <div className="flex-1">
-                                    <h1 className="text-3xl font-bold text-gray-800 mb-2">
-                                        {majorData?.majorName}
-                                    </h1>
+                                    <div className="flex justify-between items-start mb-2">
+                                        <h1 className="text-3xl font-bold text-gray-800">
+                                            {majorData?.majorName}
+                                        </h1>
+                                        {/* Bookmark Button */}
+                                        {currentUser && (
+                                            <button 
+                                                onClick={handleBookmarkToggle}
+                                                disabled={bookmarkLoading}
+                                                type="button"
+                                                style={{ 
+                                                    pointerEvents: 'auto', 
+                                                    position: 'relative', 
+                                                    zIndex: 10,
+                                                    userSelect: 'none'
+                                                }}
+                                                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-colors ease duration-300 ${
+                                                    bookmarkLoading 
+                                                        ? 'bg-gray-400 text-white cursor-not-allowed' 
+                                                        : isBookmarked 
+                                                            ? 'bg-red-600 text-white hover:bg-red-700 cursor-pointer' 
+                                                            : 'bg-secondary text-white hover:bg-primary hover:text-secondary cursor-pointer'
+                                                }`}
+                                            >
+                                                <FaBookmark className={`w-4 h-4 ${bookmarkLoading ? 'animate-pulse' : ''}`} />
+                                                {bookmarkLoading 
+                                                    ? 'Processing...' 
+                                                    : isBookmarked 
+                                                        ? 'Bookmarked' 
+                                                        : 'Bookmark'
+                                                }
+                                            </button>
+                                        )}
+                                    </div>
                                     <div className="flex flex-wrap gap-4 text-sm">
                                         <div className="flex items-center gap-1 text-purple-600">
                                             <FaList className="text-xs" />

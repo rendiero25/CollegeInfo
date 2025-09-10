@@ -16,7 +16,7 @@ const UniversityProfile = () => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
     const { logProfileView } = useActivityLogger();
-    const { toggleUniversityBookmark, checkUniversityBookmark, loading: bookmarkLoading } = useBookmark();
+    const { toggleUniversityBookmark, checkUniversityBookmark, toggleMajorBookmark, checkMajorBookmark, loading: bookmarkLoading } = useBookmark();
     const [university, setUniversity] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -52,6 +52,7 @@ const UniversityProfile = () => {
     const [hoveredProgramIndex, setHoveredProgramIndex] = useState(null);
     const [selectedProgramDetails, setSelectedProgramDetails] = useState(null);
     const [showProgramDetails, setShowProgramDetails] = useState(false);
+    const [isMajorBookmarked, setIsMajorBookmarked] = useState(false);
     
     // Timeout refs for managing hover delays
     const facultyTimeoutRef = useRef(null);
@@ -388,6 +389,22 @@ const UniversityProfile = () => {
         fetchRelatedScholarships();
     }, [university, id]);
 
+    // Check major bookmark status when selectedMajorDetails changes
+    useEffect(() => {
+        const checkMajorBookmarkStatus = async () => {
+            if (currentUser && selectedMajorDetails && id) {
+                try {
+                    const bookmarkStatus = await checkMajorBookmark(id, selectedMajorDetails.name);
+                    setIsMajorBookmarked(bookmarkStatus);
+                } catch (error) {
+                    console.error('Error checking major bookmark status:', error);
+                }
+            }
+        };
+
+        checkMajorBookmarkStatus();
+    }, [currentUser, selectedMajorDetails, id, checkMajorBookmark]);
+
     // Handle share university to child
     const handleShareToChild = async (child) => {
         if (!university || !currentUser) {
@@ -510,6 +527,44 @@ const UniversityProfile = () => {
             }
         } catch (error) {
             console.error('Error toggling bookmark:', error);
+        }
+    };
+
+    // Handle major bookmark toggle
+    const handleMajorBookmarkToggle = async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        if (!selectedMajorDetails || !university) return;
+        
+        try {
+            const majorBookmarkData = {
+                majorId: `${id}_${selectedMajorDetails.name}`, // Create unique ID
+                majorName: selectedMajorDetails.name,
+                universityId: id,
+                universityName: university.name,
+                country: university.country,
+                majorCategory: selectedMajorDetails.majorCategory || null,
+                ranking: selectedMajorDetails.ranking || 'N/A',
+                tuitionFee: selectedMajorDetails.tuitionFee || null,
+                description: selectedMajorDetails.description || null,
+                url: selectedMajorDetails.url || null,
+                bookmarkedAt: new Date().toISOString()
+            };
+            
+            console.log('Attempting to toggle major bookmark with data:', majorBookmarkData);
+            
+            const newBookmarkStatus = await toggleMajorBookmark(majorBookmarkData);
+            setIsMajorBookmarked(newBookmarkStatus);
+            
+            // Show feedback to user
+            if (newBookmarkStatus) {
+                console.log('Major bookmarked successfully');
+            } else {
+                console.log('Major bookmark removed');
+            }
+        } catch (error) {
+            console.error('Error toggling major bookmark:', error);
         }
     };
 
@@ -1244,12 +1299,35 @@ const UniversityProfile = () => {
                                                 </p>
                                             )}
                                         </div>
-                                        <button
+                                        {/* Bookmark Button */}
+                                        {currentUser && (
+                                            <button 
+                                                onClick={handleMajorBookmarkToggle}
+                                                disabled={bookmarkLoading}
+                                                type="button"
+                                                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-colors ease duration-300 ${
+                                                    bookmarkLoading 
+                                                        ? 'bg-gray-400 text-white cursor-not-allowed' 
+                                                        : isMajorBookmarked 
+                                                            ? 'bg-red-600 text-white hover:bg-red-700 cursor-pointer' 
+                                                            : 'bg-secondary text-white hover:bg-primary hover:text-secondary cursor-pointer'
+                                                }`}
+                                            >
+                                                <FaBookmark className={`w-4 h-4 ${bookmarkLoading ? 'animate-pulse' : ''}`} />
+                                                {bookmarkLoading 
+                                                    ? 'Processing...' 
+                                                    : isMajorBookmarked 
+                                                        ? 'Bookmarked' 
+                                                        : 'Bookmark'
+                                                }
+                                            </button>
+                                        )}
+                                        {/* <button
                                             onClick={() => setShowMajorDetails(false)}
                                             className="text-blue-600 hover:text-blue-800 p-1"
                                         >
                                             <FiX className="w-5 h-5" />
-                                        </button>
+                                        </button> */}
                                     </div>
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">

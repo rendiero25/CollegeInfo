@@ -1898,7 +1898,7 @@ const ExploreMajors = () => {
                                                     });
                                                     setSearchTerm('');
                                                 }}
-                                                className="cursor-pointer px-4 py-2 border border-red-500 text-red-600 rounded-full hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 transition-colors duration-200 flex items-center gap-2"
+                                                className="cursor-pointer px-4 py-2 border border-red-500 text-red-600 rounded-full hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 hover:text-white transition-colors duration-200 flex items-center gap-2"
                                             >
                                                 <FiFilter className="w-4 h-4" />
                                                 Clear Filters
@@ -2042,7 +2042,7 @@ const ExploreMajors = () => {
                                         
                                         <div className="text-center flex-1 flex flex-col justify-between w-full mt-2">
                                             {/* Major Name */}
-                                            <h3 className="text-sm font-bold text-gray-800 mb-2 group-hover:text-blue-600 transition-colors duration-300 leading-tight">
+                                            <h3 className="text-sm xl:text-lg font-bold text-gray-800 mb-2 group-hover:text-blue-600 transition-colors duration-300 leading-tight">
                                                 {major.majorName}
                                             </h3>
                                             

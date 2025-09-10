@@ -355,6 +355,186 @@ export const isScholarshipBookmarked = async (userId, scholarshipId) => {
 };
 
 /**
+ * Add major bookmark
+ * @param {string} userId - User ID
+ * @param {Object} majorData - Major data to bookmark
+ * @returns {Promise<boolean>} Success status
+ */
+export const bookmarkMajor = async (userId, majorData) => {
+    try {
+        if (!userId || !majorData) {
+            console.error('Invalid parameters for major bookmark');
+            return false;
+        }
+
+        const bookmarkRef = doc(db, 'users', userId, 'bookmark', 'bmMajor');
+        
+        // Get existing bookmarks
+        const existingBookmarks = await getMajorBookmarks(userId);
+        
+        // Create unique ID for major bookmark (combination of university and major name)
+        const majorId = `${majorData.universityId || majorData.university?.id}-${majorData.majorName}`;
+        
+        // Check if major already bookmarked
+        const isAlreadyBookmarked = existingBookmarks.some(bookmark => bookmark.id === majorId);
+        
+        if (isAlreadyBookmarked) {
+            console.log('Major already bookmarked');
+            return false;
+        }
+
+        // Create bookmark data
+        const bookmarkData = {
+            id: majorId,
+            majorName: majorData.majorName,
+            majorCategory: majorData.majorCategory || 'Other',
+            majorRanking: majorData.majorRanking || 'N/A',
+            majorDescription: majorData.majorDescription || '',
+            majorPrograms: majorData.majorPrograms || [],
+            majorRequirements: majorData.majorRequirements || [],
+            majorTuitionFee: majorData.majorTuitionFee || '',
+            majorUrl: majorData.majorUrl || '',
+            universityId: majorData.universityId || majorData.university?.id,
+            universityName: majorData.universityName || majorData.university?.name,
+            country: majorData.country || majorData.university?.country,
+            bookmarkedAt: new Date(),
+            type: 'major'
+        };
+
+        // Add to existing bookmarks
+        const updatedBookmarks = [...existingBookmarks, bookmarkData];
+        
+        await setDoc(bookmarkRef, {
+            majors: updatedBookmarks,
+            updatedAt: new Date()
+        });
+
+        console.log('Major bookmarked successfully');
+        return true;
+    } catch (error) {
+        console.error('Error bookmarking major:', error);
+        return false;
+    }
+};
+
+/**
+ * Remove major bookmark
+ * @param {string} userId - User ID
+ * @param {string} majorId - Major ID to remove
+ * @returns {Promise<boolean>} Success status
+ */
+export const removeMajorBookmark = async (userId, majorId) => {
+    try {
+        if (!userId || !majorId) {
+            console.error('Invalid parameters for removing major bookmark');
+            return false;
+        }
+
+        const bookmarkRef = doc(db, 'users', userId, 'bookmark', 'bmMajor');
+        
+        // Get existing bookmarks
+        const existingBookmarks = await getMajorBookmarks(userId);
+        
+        // Remove the major from bookmarks
+        const updatedBookmarks = existingBookmarks.filter(bookmark => bookmark.id !== majorId);
+        
+        await setDoc(bookmarkRef, {
+            majors: updatedBookmarks,
+            updatedAt: new Date()
+        });
+
+        console.log('Major bookmark removed successfully');
+        return true;
+    } catch (error) {
+        console.error('Error removing major bookmark:', error);
+        return false;
+    }
+};
+
+/**
+ * Get all major bookmarks for a user
+ * @param {string} userId - User ID
+ * @returns {Promise<Array>} Array of bookmarked majors
+ */
+export const getMajorBookmarks = async (userId) => {
+    try {
+        if (!userId) {
+            console.log('🔖 No userId provided for getMajorBookmarks');
+            return [];
+        }
+
+        // Check if user is authenticated
+        const { auth } = await import('../firebase/config');
+        const currentUser = auth.currentUser;
+        
+        if (!currentUser) {
+            console.warn('🔖 User not authenticated, cannot fetch major bookmarks');
+            return [];
+        }
+        
+        if (currentUser.uid !== userId) {
+            console.warn('🔖 User ID mismatch, security violation prevented');
+            return [];
+        }
+
+        console.log('🔖 Fetching major bookmarks for authenticated user:', userId);
+        const bookmarkRef = doc(db, 'users', userId, 'bookmark', 'bmMajor');
+        console.log('🔖 Bookmark reference path:', `users/${userId}/bookmark/bmMajor`);
+        
+        const bookmarkDoc = await getDoc(bookmarkRef);
+        console.log('🔖 Bookmark document exists:', bookmarkDoc.exists());
+        
+        if (bookmarkDoc.exists()) {
+            const data = bookmarkDoc.data();
+            console.log('🔖 Bookmark document data:', data);
+            console.log('🔖 Majors array length:', data.majors?.length || 0);
+            return data.majors || [];
+        }
+        
+        console.log('🔖 No major bookmark document found, returning empty array');
+        return [];
+    } catch (error) {
+        console.error('❌ Error getting major bookmarks:', error);
+        
+        // Handle specific Firebase errors with better guidance
+        if (error.code === 'permission-denied') {
+            console.error('🔐 PERMISSION DENIED - Major bookmark access blocked');
+            console.error('🔧 SOLUTION: Update Firebase Security Rules to allow subcollection access');
+            console.error('📋 Required rule: match /users/{userId} { match /{subcollection=**} { allow read, write: if request.auth.uid == userId; } }');
+            console.error('🌐 Go to: Firebase Console > Firestore > Rules and update the rules');
+        } else if (error.code === 'unavailable') {
+            console.warn('🌐 Firebase service unavailable. Cannot fetch major bookmarks at this time.');
+        } else if (error.code === 'failed-precondition') {
+            console.warn('📱 Firebase client is offline. Cannot fetch major bookmarks.');
+        } else {
+            console.error('❓ Unknown error fetching major bookmarks:', error.code, error.message);
+        }
+        
+        return [];
+    }
+};
+
+/**
+ * Check if major is bookmarked
+ * @param {string} userId - User ID
+ * @param {string} majorId - Major ID
+ * @returns {Promise<boolean>} Is bookmarked status
+ */
+export const isMajorBookmarked = async (userId, majorId) => {
+    try {
+        if (!userId || !majorId) {
+            return false;
+        }
+
+        const bookmarks = await getMajorBookmarks(userId);
+        return bookmarks.some(bookmark => bookmark.id === majorId);
+    } catch (error) {
+        console.error('Error checking major bookmark status:', error);
+        return false;
+    }
+};
+
+/**
  * Get total bookmark count for user
  * @param {string} userId - User ID
  * @returns {Promise<number>} Total bookmark count
@@ -365,12 +545,13 @@ export const getTotalBookmarkCount = async (userId) => {
             return 0;
         }
 
-        const [universityBookmarks, scholarshipBookmarks] = await Promise.all([
+        const [universityBookmarks, scholarshipBookmarks, majorBookmarks] = await Promise.all([
             getUniversityBookmarks(userId),
-            getScholarshipBookmarks(userId)
+            getScholarshipBookmarks(userId),
+            getMajorBookmarks(userId)
         ]);
 
-        return universityBookmarks.length + scholarshipBookmarks.length;
+        return universityBookmarks.length + scholarshipBookmarks.length + majorBookmarks.length;
     } catch (error) {
         console.error('Error getting total bookmark count:', error);
         return 0;
